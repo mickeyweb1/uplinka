@@ -3,8 +3,8 @@ import PublicLayout from '../../layouts/PublicLayout.jsx'
 import Button from '../../components/common/Button.jsx'
 
 const opportunities = [
-  { icon: Megaphone, title: 'Promote products', text: 'Discover products you believe in and earn commissions from successful referrals.' },
-  { icon: BriefcaseBusiness, title: 'Find paid work', text: 'Apply for jobs and complete practical tasks that match your skills.' },
+  { icon: Megaphone, title: 'Explore product promotion', text: 'Review product-promotion opportunities and their terms before deciding whether to participate.' },
+  { icon: BriefcaseBusiness, title: 'Search for work', text: 'Look for jobs and practical tasks that match your skills, then apply with one individual profile.' },
   { icon: Store, title: 'Grow your business', text: 'Connect with promoters and talent ready to help your organisation grow.' },
 ]
 
@@ -17,12 +17,6 @@ const categories = [
   'Creative services',
 ]
 
-const stats = [
-  { value: '2', label: 'Clear account types' },
-  { value: '36+', label: 'States to reach' },
-  { value: '1', label: 'Unified ecosystem' },
-]
-
 function HomePage() {
   return (
     <PublicLayout>
@@ -31,37 +25,37 @@ function HomePage() {
           <div className="hero-copy">
             <p className="section-eyebrow">Nigeria's opportunity network</p>
             <h1>Make room for <span>your next opportunity.</span></h1>
-            <p className="hero-lead">Bridge connects businesses with ambitious people ready to promote products, complete tasks and build meaningful careers.</p>
+            <p className="hero-lead">Uplinka brings Nigerian businesses and individuals together to explore product promotion, work and business opportunities.</p>
             <div className="hero-actions">
               <Button to="/signup">Get started <ArrowRight size={18} /></Button>
               <Button to="/login" variant="secondary">Log in</Button>
             </div>
-            <p className="hero-note">One account for promoters and job seekers.</p>
+            <p className="hero-note">Connect. Promote. Work. Grow.</p>
           </div>
           <div className="hero-panel" aria-label="Opportunity overview">
             <div className="hero-panel__top">
-              <span>Opportunity hub</span>
-              <span className="live-dot">Active</span>
+              <span>Opportunity examples</span>
+              <span className="example-label">Examples only</span>
             </div>
+            <p className="opportunity-note">Illustrative examples only—not live campaigns or available vacancies.</p>
             <div className="opportunity-card opportunity-card--featured">
-              <span className="opportunity-card__tag">Featured</span>
-              <h3>Promote a lifestyle brand</h3>
-              <p>Social promotion · Commission</p>
-              <strong>Earn up to ₦150,000</strong>
+              <span className="opportunity-card__tag">Example</span>
+              <h3>Product promotion opportunity</h3>
+              <p>Example listing · Terms would be shown by the business</p>
             </div>
             <div className="opportunity-card">
               <div>
                 <h3>Community coordinator</h3>
-                <p>Lagos · Part-time</p>
+                <p>Example job listing</p>
               </div>
-              <ArrowRight size={18} />
+              <span className="example-label">Example</span>
             </div>
             <div className="opportunity-card">
               <div>
                 <h3>Customer support task</h3>
-                <p>Remote · Paid task</p>
+                <p>Example task listing</p>
               </div>
-              <ArrowRight size={18} />
+              <span className="example-label">Example</span>
             </div>
           </div>
         </div>
@@ -104,7 +98,7 @@ function HomePage() {
             <h2>Find work that fits your ambition.</h2>
             <p>Use one profile to discover product promotion opportunities, paid tasks and jobs from organisations across the country.</p>
             <ul>
-              <li><CheckCircle2 size={18} /> Promote products and earn commissions</li>
+              <li><CheckCircle2 size={18} /> Explore product-promotion opportunities and terms</li>
               <li><CheckCircle2 size={18} /> Apply for jobs and paid tasks</li>
               <li><CheckCircle2 size={18} /> Grow skills and professional access</li>
             </ul>
@@ -118,7 +112,7 @@ function HomePage() {
           <div className="section-heading section-heading--center">
             <p className="section-eyebrow">Explore opportunity</p>
             <h2>Skills and interests meet real needs.</h2>
-            <p>Browse future opportunities by the work and interests that match you.</p>
+            <p>Example categories to show the kinds of interests a profile could include.</p>
           </div>
           <div className="category-grid">
             {categories.map((category) => (
@@ -145,17 +139,6 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="stats-section">
-        <div className="container stats-grid">
-          {stats.map((stat) => (
-            <div className="stat" key={stat.label}>
-              <strong>{stat.value}</strong>
-              <span>{stat.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
       <section className="trust-section">
         <div className="container trust-grid">
           <div>
@@ -163,7 +146,7 @@ function HomePage() {
             <h2>Clear expectations. Real connections.</h2>
           </div>
           <div className="trust-content">
-            <p>Bridge is being built around simple profiles, focused opportunity details and transparent account types. Every experience should help people understand what is available and how to participate.</p>
+            <p>Uplinka is being built around simple profiles, focused opportunity details and transparent account types. Listings shown here are examples, not current campaigns or vacancies.</p>
             <div className="trust-points">
               <span><UsersRound size={20} /> People-first profiles</span>
               <span><BriefcaseBusiness size={20} /> Practical opportunities</span>
@@ -180,7 +163,7 @@ function HomePage() {
             <h2>Ready to find or create opportunity?</h2>
           </div>
           <div className="cta-actions">
-            <Button to="/signup">Join Bridge <ArrowRight size={18} /></Button>
+            <Button to="/signup">Join Uplinka <ArrowRight size={18} /></Button>
             <Button to="/login" variant="secondary">Log in</Button>
           </div>
         </div>

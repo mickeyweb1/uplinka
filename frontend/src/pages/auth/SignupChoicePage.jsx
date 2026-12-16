@@ -1,4 +1,5 @@
 import { ArrowRight, Building2, UserRound } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import AuthLayout from '../../layouts/AuthLayout.jsx'
 import Button from '../../components/common/Button.jsx'
 
@@ -11,7 +12,7 @@ const accountTypes = [
   },
   {
     title: 'Individual account',
-    description: 'For promoters and job seekers looking to promote products or find work.',
+    description: 'One account for product promotion and paid opportunities, job searches and applications.',
     icon: UserRound,
     to: '/signup/individual',
   },
@@ -19,7 +20,7 @@ const accountTypes = [
 
 function SignupChoicePage() {
   return (
-    <AuthLayout eyebrow="Join Bridge" title="Choose your account type" description="Select the account that best describes how you want to use Bridge.">
+    <AuthLayout eyebrow="Join Uplinka" title="Choose your account type" description="Create a business profile or one individual profile for product promotion, paid opportunities and job applications.">
       <div className="account-choice-grid">
         {accountTypes.map(({ title, description, icon: Icon, to }) => (
           <article className="account-choice" key={title}>
@@ -30,7 +31,7 @@ function SignupChoicePage() {
           </article>
         ))}
       </div>
-      <p className="auth-switch">Already have an account? <a href="/login">Log in</a></p>
+      <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>
     </AuthLayout>
   )
 }

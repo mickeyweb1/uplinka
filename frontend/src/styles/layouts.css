@@ -2,6 +2,7 @@
 .app-shell main { flex: 1; }
 
 .site-header {
+  position: relative;
   height: 76px;
   border-bottom: 1px solid #edf0f5;
   background: rgba(255, 255, 255, .96);
@@ -22,6 +23,7 @@
   text-decoration: none;
 }
 .site-nav > a:not(.button):hover { color: var(--blue); }
+.site-nav > a:not(.button):focus-visible { outline: 3px solid rgba(36, 87, 214, .22); outline-offset: 4px; }
 .menu-button { display: none; }
 
 .site-footer {
@@ -123,7 +125,7 @@
   .site-nav {
     position: absolute;
     z-index: 20;
-    top: 68px;
+    top: calc(100% - 1px);
     left: 16px;
     right: 16px;
     display: none;

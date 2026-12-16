@@ -3,12 +3,12 @@ import Brand from '../components/common/Brand.jsx'
 function AuthLayout({ children, eyebrow, title, description }) {
   return (
     <main className="auth-layout">
-      <section className="auth-layout__brand" aria-label="Bridge introduction">
+      <section className="auth-layout__brand" aria-label="Uplinka introduction">
         <Brand light />
         <div className="auth-layout__brand-copy">
           <p className="auth-eyebrow">Nigeria's business ecosystem</p>
           <h2>Turn ambition into access.</h2>
-          <p>Build a business, promote great products or find work that moves you forward.</p>
+          <p>Connect. Promote. Work. Grow.</p>
         </div>
       </section>
       <section className="auth-layout__content">

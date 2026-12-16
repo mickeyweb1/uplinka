@@ -6,12 +6,12 @@ function Brand({ light = false }) {
     <Link
       className={`brand${light ? ' brand--light' : ''}`}
       to="/"
-      aria-label="Bridge home"
+      aria-label="Uplinka home"
     >
       <span className="brand__icon" aria-hidden="true">
         <Network size={20} strokeWidth={2.5} />
       </span>
-      <span>Bridge</span>
+      <span>Uplinka</span>
     </Link>
   )
 }

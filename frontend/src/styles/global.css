@@ -52,3 +52,12 @@ img { max-width: 100%; }
 @media (max-width: 640px) {
   .container { width: min(100% - 32px, 1120px); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

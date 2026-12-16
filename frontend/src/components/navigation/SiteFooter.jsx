@@ -5,8 +5,8 @@ function SiteFooter() {
     <footer className="site-footer">
       <div className="container site-footer__inner">
         <Brand />
-        <p>Building meaningful connections across Nigeria.</p>
-        <span>© {new Date().getFullYear()} Bridge</span>
+        <p>Connect. Promote. Work. Grow.</p>
+        <span>© {new Date().getFullYear()} Uplinka</span>
       </div>
     </footer>
   )
