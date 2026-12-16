@@ -137,6 +137,60 @@
 .auth-form { display: grid; gap: 18px; }
 .auth-form--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .auth-form__full, .auth-form__actions { grid-column: 1 / -1; }
+/* Registration form sections */
+
+.form-section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.form-section legend {
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.form-section__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.form-section__optional {
+  display: inline-flex;
+  margin-left: 10px;
+  border-radius: 5px;
+  padding: 4px 7px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.form-section__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.form-section + .form-section {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .form-section__grid {
+    grid-template-columns: 1fr;
+  }
+}
 .password-label { display: flex; align-items: end; justify-content: space-between; margin-bottom: -12px; }
 .password-label > span { color: var(--ink); font-size: 14px; font-weight: 700; }
 .text-button { border: 0; padding: 0; background: transparent; color: var(--blue); font-size: 13px; font-weight: 700; cursor: pointer; }
