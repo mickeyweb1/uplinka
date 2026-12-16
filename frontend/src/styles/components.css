@@ -1,3 +1,7 @@
+/* =================================
+   BRAND
+================================= */
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -15,12 +19,23 @@
   height: 36px;
   place-items: center;
   border-radius: 10px;
-  background: var(--blue);
+  background: var(--green);
   color: #fff;
 }
 
-.brand--light { color: #fff; }
-.brand--light .brand__icon { background: #fff; color: var(--blue); }
+.brand--light {
+  color: #fff;
+}
+
+.brand--light .brand__icon {
+  background: #fff;
+  color: var(--green);
+}
+
+
+/* =================================
+   BUTTONS
+================================= */
 
 .button {
   display: inline-flex;
@@ -31,50 +46,104 @@
   border: 1px solid transparent;
   border-radius: 10px;
   padding: 10px 18px;
-  background: var(--blue);
+  background: var(--green);
   color: #fff;
   font-weight: 700;
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
-  transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.button:hover { background: var(--blue-dark); transform: translateY(-1px); }
-.button:focus-visible { outline: 3px solid rgba(36, 87, 214, .22); outline-offset: 2px; }
-.button--secondary { border-color: var(--border); background: #fff; color: var(--ink); }
-.button--secondary:hover { border-color: #bdc8d9; background: var(--surface-soft); }
-.button--ghost { border: 0; background: transparent; color: var(--ink); }
-.button--ghost:hover { background: var(--surface-soft); }
-.button--full { width: 100%; }
+.button:hover {
+  background: var(--green-dark);
+  transform: translateY(-1px);
+}
 
-.form-field { display: flex; flex-direction: column; gap: 7px; }
-.form-field label, .password-label label {
+.button:focus-visible {
+  outline: 3px solid rgba(23, 107, 77, 0.22);
+  outline-offset: 3px;
+}
+
+.button--secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button--secondary:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.button--ghost {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.button--ghost:hover {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.button--full {
+  width: 100%;
+}
+
+
+/* =================================
+   FORM FIELDS
+================================= */
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.form-field label,
+.password-label label {
   color: var(--ink);
   font-size: 14px;
   font-weight: 700;
 }
 
-.form-field input, .form-field select {
+.form-field input,
+.form-field select {
   width: 100%;
   height: 48px;
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 0 13px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   outline: none;
-  transition: border-color .18s ease, box-shadow .18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.form-field input::placeholder { color: #98a2b3; }
-.form-field input:focus, .form-field select:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(36, 87, 214, .11);
+.form-field input::placeholder {
+  color: #98a29A;
+}
+
+.form-field input:focus,
+.form-field select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(23, 107, 77, 0.11);
 }
 
 
-/* Password visibility control */
+/* =================================
+   PASSWORD VISIBILITY CONTROL
+================================= */
 
 .form-field__control {
   position: relative;
@@ -102,11 +171,11 @@
 }
 
 .form-field__toggle:hover {
-  background: var(--surface-soft);
-  color: var(--blue);
+  background: var(--green-soft);
+  color: var(--green);
 }
 
 .form-field__toggle:focus-visible {
-  outline: 3px solid rgba(36, 87, 214, 0.2);
+  outline: 3px solid rgba(23, 107, 77, 0.2);
   outline-offset: 2px;
 }
