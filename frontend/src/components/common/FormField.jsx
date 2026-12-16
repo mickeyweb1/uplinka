@@ -26,7 +26,13 @@ function FormField({
         {label}
       </label>
 
-      <div className="form-field__control">
+     <div
+  className={
+    isPassword
+      ? 'form-field__control form-field__control--password'
+      : 'form-field__control'
+  }
+>
         <input
           id={id}
           type={inputType}
