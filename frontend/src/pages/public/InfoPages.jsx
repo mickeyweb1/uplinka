@@ -1,9 +1,9 @@
 import {
   ArrowRight,
-  BookOpen,
   BriefcaseBusiness,
   Building2,
   CheckCircle2,
+  ClipboardList,
   GraduationCap,
   Handshake,
   Lightbulb,
