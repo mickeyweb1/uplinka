@@ -252,3 +252,61 @@
   .cta-actions { width: 100%; flex-direction: column; }
   .cta-actions .button { width: 100%; }
 }
+
+
+/* 404 PAGE */
+
+.not-found-section {
+  display: grid;
+  min-height: 75vh;
+  place-items: center;
+  padding: 80px 0;
+  background: var(--surface-soft);
+}
+
+.not-found-content {
+  max-width: 650px;
+  text-align: center;
+}
+
+.not-found-code {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--blue);
+  font-size: clamp(80px, 15vw, 150px);
+  font-weight: 900;
+  letter-spacing: -10px;
+  line-height: 1;
+  opacity: .12;
+}
+
+.not-found-content h1 {
+  margin: 12px 0;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.1;
+  letter-spacing: -2px;
+}
+
+.not-found-content > p:not(.section-eyebrow) {
+  max-width: 480px;
+  margin: 16px auto 28px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.not-found-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .not-found-actions {
+    flex-direction: column;
+  }
+
+  .not-found-actions .button {
+    width: 100%;
+  }
+}
