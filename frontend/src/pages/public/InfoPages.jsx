@@ -14,6 +14,7 @@ import {
   Store,
   UserRound,
   UsersRound,
+  BookOpen
 } from 'lucide-react'
 
 import PublicLayout from '../../layouts/PublicLayout.jsx'
