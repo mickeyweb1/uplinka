@@ -1,12 +1,58 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 
-function FormField({ label, type = 'text', hideLabel = false, ...props }) {
-  const id = useId()
+function FormField({
+  label,
+  type = 'text',
+  hideLabel = false,
+  id: providedId,
+  ...props
+}) {
+  const generatedId = useId()
+  const id = providedId || generatedId
+
+  const [passwordVisible, setPasswordVisible] = useState(false)
+
+  const isPassword = type === 'password'
+  const inputType =
+    isPassword && passwordVisible ? 'text' : type
 
   return (
     <div className="form-field">
-      <label htmlFor={id} className={hideLabel ? 'visually-hidden' : undefined}>{label}</label>
-      <input id={id} type={type} {...props} />
+      <label
+        htmlFor={id}
+        className={hideLabel ? 'visually-hidden' : undefined}
+      >
+        {label}
+      </label>
+
+      <div className="form-field__control">
+        <input
+          id={id}
+          type={inputType}
+          {...props}
+        />
+
+        {isPassword && (
+          <button
+            type="button"
+            className="form-field__toggle"
+            aria-label={
+              passwordVisible ? 'Hide password' : 'Show password'
+            }
+            aria-pressed={passwordVisible}
+            onClick={() =>
+              setPasswordVisible((visible) => !visible)
+            }
+          >
+            {passwordVisible ? (
+              <EyeOff size={19} />
+            ) : (
+              <Eye size={19} />
+            )}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
