@@ -81,7 +81,7 @@
   width: 100%;
 }
 
-.form-field__control input {
+.form-field__control--password input {
   padding-right: 48px;
 }
 
