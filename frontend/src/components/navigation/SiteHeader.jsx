@@ -25,17 +25,6 @@ function SiteHeader() {
       <div className="container site-header__inner">
         <Brand />
 
-        <button
-          className="menu-button"
-          type="button"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={menuOpen}
-          aria-controls="site-navigation"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-
         <nav
           id="site-navigation"
           className={`site-nav${menuOpen ? ' site-nav--open' : ''}`}
@@ -58,14 +47,27 @@ function SiteHeader() {
           >
             Log in
           </Button>
+        </nav>
 
+        <div className="site-header__actions">
           <Button
             to="/signup"
             onClick={closeMenu}
           >
             Join Uplinka
           </Button>
-        </nav>
+
+          <button
+            className="menu-button"
+            type="button"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls="site-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
     </header>
   )
