@@ -13,6 +13,9 @@ import {
 
 import LoginPage from '../pages/auth/LoginPage.jsx'
 import SignupChoicePage from '../pages/auth/SignupChoicePage.jsx'
+import DashboardLayout from '../layouts/DashboardLayout.jsx'
+import IndividualDashboardPage from '../pages/dashboard/IndividualDashboardPage.jsx'
+import DashboardSectionPage from '../pages/dashboard/DashboardSectionPage.jsx'
 import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 
@@ -21,6 +24,13 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<HomePage />} />
 
+<Route
+  path="/dashboard/individual"
+  element={<DashboardLayout accountType="individual" />}
+>
+  <Route index element={<IndividualDashboardPage />} />
+  <Route path=":section" element={<DashboardSectionPage />} />
+</Route>
       <Route path="/about" element={<AboutPage />} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
       <Route path="/how-it-works" element={<HowItWorksPage />} />
