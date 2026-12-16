@@ -1,16 +1,30 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
+
 import Brand from '../common/Brand.jsx'
 import Button from '../common/Button.jsx'
 
+const navigationLinks = [
+  { label: 'About', to: '/about' },
+  { label: 'Opportunities', to: '/opportunities' },
+  { label: 'How it works', to: '/how-it-works' },
+  { label: 'For Businesses', to: '/businesses' },
+  { label: 'For Organisations', to: '/organisations' },
+]
+
 function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
+
+  function closeMenu() {
+    setMenuOpen(false)
+  }
 
   return (
     <header className="site-header">
       <div className="container site-header__inner">
         <Brand />
+
         <button
           className="menu-button"
           type="button"
@@ -21,11 +35,36 @@ function SiteHeader() {
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-        <nav id="site-navigation" className={`site-nav${menuOpen ? ' site-nav--open' : ''}`} aria-label="Main navigation">
-          <Link to="/#opportunities" onClick={() => setMenuOpen(false)}>Opportunities</Link>
-          <Link to="/#how-it-works" onClick={() => setMenuOpen(false)}>How it works</Link>
-          <Button to="/login" variant="ghost">Log in</Button>
-          <Button to="/signup">Join Uplinka</Button>
+
+        <nav
+          id="site-navigation"
+          className={`site-nav${menuOpen ? ' site-nav--open' : ''}`}
+          aria-label="Main navigation"
+        >
+          {navigationLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              onClick={closeMenu}
+            >
+              {link.label}
+            </Link>
+          ))}
+
+          <Button
+            to="/login"
+            variant="ghost"
+            onClick={closeMenu}
+          >
+            Log in
+          </Button>
+
+          <Button
+            to="/signup"
+            onClick={closeMenu}
+          >
+            Join Uplinka
+          </Button>
         </nav>
       </div>
     </header>
