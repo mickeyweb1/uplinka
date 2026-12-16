@@ -54,8 +54,8 @@ function SiteHeader() {
             to="/signup"
             onClick={closeMenu}
           >
-            Join Uplinka
-          </Button>
+  <span>Join Uplinka</span>
+</Button>
 
           <button
             className="menu-button"
