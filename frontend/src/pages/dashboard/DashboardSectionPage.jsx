@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Construction } from 'lucide-react'
 
+
+  
 const sectionInformation = {
   discover: {
     title: 'Discover opportunities',
@@ -14,22 +16,16 @@ const sectionInformation = {
       'Manage the products and services you promote.',
   },
 
-  'paid-tasks': {
-    title: 'Paid Tasks',
-    description:
-      'Explore and manage tasks published by businesses.',
-  },
-
   jobs: {
     title: 'Jobs',
     description:
       'Discover job opportunities and manage your applications.',
   },
 
-  earnings: {
-    title: 'Earnings',
+  'learn-skills': {
+    title: 'Learn Skills',
     description:
-      'View your commissions, task payments and earnings history.',
+      'Build useful skills through learning resources and practical activities. This feature is planned for a future release.',
   },
 
   profile: {
@@ -44,6 +40,7 @@ const sectionInformation = {
       'Manage your account preferences and security settings.',
   },
 }
+
 
 function DashboardSectionPage() {
   const { section } = useParams()
