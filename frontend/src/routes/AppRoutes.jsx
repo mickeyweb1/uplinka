@@ -10,6 +10,7 @@ import {
   BusinessesPage,
   OrganisationsPage,
 } from '../pages/public/InfoPages.jsx'
+import TasksEarningsPage from '../pages/dashboard/TasksEarningsPage.jsx'
 
 import LoginPage from '../pages/auth/LoginPage.jsx'
 import SignupChoicePage from '../pages/auth/SignupChoicePage.jsx'
@@ -29,6 +30,15 @@ function AppRoutes() {
   element={<DashboardLayout accountType="individual" />}
 >
   <Route index element={<IndividualDashboardPage />} />
+    <Route
+
+    path="tasks-earnings"
+
+    element={<TasksEarningsPage />}
+
+  />
+
+
   <Route path=":section" element={<DashboardSectionPage />} />
 </Route>
       <Route path="/about" element={<AboutPage />} />
