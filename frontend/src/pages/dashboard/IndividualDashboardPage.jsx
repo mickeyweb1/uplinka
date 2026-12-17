@@ -37,29 +37,31 @@ const statistics = [
   },
 ]
 
+
 const quickActions = [
   {
     title: 'Discover opportunities',
     description:
-      'Explore products and services that you can promote and earn commissions from.',
+      'Browse product promotions, services and business referral opportunities.',
     icon: Compass,
-    to: '/opportunities',
+    to: '/dashboard/individual/discover',
   },
   {
-    title: 'Explore paid tasks',
+    title: 'Manage my promotions',
     description:
-      'Discover tasks businesses publish and understand their requirements.',
-    icon: ClipboardList,
-    to: '/opportunities',
+      'Review the promotional opportunities you have saved.',
+    icon: Megaphone,
+    to: '/dashboard/individual/promotions',
   },
   {
-    title: 'Find jobs',
+    title: 'Tasks & Earnings',
     description:
-      'Explore job opportunities from businesses and organisations.',
-    icon: Briefcase,
-    to: '/opportunities',
+      'Explore paid tasks and review your earnings activity.',
+    icon: Wallet,
+    to: '/dashboard/individual/tasks-earnings',
   },
 ]
+
 
 function IndividualDashboardPage() {
   return (
