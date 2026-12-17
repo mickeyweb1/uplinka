@@ -1,8 +1,10 @@
+
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 
 import DashboardSidebar from '../components/dashboard/DashboardSidebar.jsx'
 import DashboardHeader from '../components/dashboard/DashboardHeader.jsx'
+import DashboardMobileNav from '../components/dashboard/DashboardMobileNav.jsx'
 
 function DashboardLayout({ accountType = 'individual' }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -39,6 +41,8 @@ function DashboardLayout({ accountType = 'individual' }) {
           <Outlet />
         </main>
       </div>
+
+      <DashboardMobileNav />
     </div>
   )
 }
