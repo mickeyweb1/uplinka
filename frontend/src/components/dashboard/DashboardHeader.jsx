@@ -1,7 +1,13 @@
+
 import { Link } from 'react-router-dom'
 import { Menu, ArrowUpRight } from 'lucide-react'
 
-function DashboardHeader({ onMenuClick }) {
+function DashboardHeader({
+  onMenuClick,
+  accountType = 'individual',
+}) {
+  const isBusiness = accountType === 'business'
+
   return (
     <header className="dashboard-header">
       <div className="dashboard-header__left">
@@ -16,10 +22,12 @@ function DashboardHeader({ onMenuClick }) {
 
         <div>
           <p className="dashboard-header__eyebrow">
-            INDIVIDUAL WORKSPACE
+            {isBusiness ? 'BUSINESS WORKSPACE' : 'INDIVIDUAL WORKSPACE'}
           </p>
 
-          <h1>Dashboard</h1>
+          <h1>
+            {isBusiness ? 'Business dashboard' : 'Dashboard'}
+          </h1>
         </div>
       </div>
 
