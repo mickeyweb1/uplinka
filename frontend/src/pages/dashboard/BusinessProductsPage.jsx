@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
+  CheckCircle2,
   ImagePlus,
   Package,
   Pencil,
@@ -29,7 +30,6 @@ const categories = [
   'Professional Services',
   'Repairs & Maintenance',
   'Technology',
-  'Other',
 ]
 
 const MAX_IMAGE_SIZE = 1.5 * 1024 * 1024
@@ -38,6 +38,7 @@ const emptyForm = {
   type: 'product',
   name: '',
   category: '',
+  categoryOther: '',
   description: '',
   priceMode: 'fixed',
   price: '',
@@ -108,6 +109,24 @@ function BusinessProductsPage() {
     }))
   }
 
+  function changeType(type) {
+    setForm((current) => ({
+      ...current,
+      type,
+    }))
+  }
+
+  function changeCategory(event) {
+    const category = event.target.value
+
+    setForm((current) => ({
+      ...current,
+      category,
+      categoryOther:
+        category === 'Other' ? current.categoryOther : '',
+    }))
+  }
+
   function resetForm() {
     setForm({ ...emptyForm })
     setEditingId(null)
@@ -155,6 +174,16 @@ function BusinessProductsPage() {
     setError('')
     setSuccess('')
 
+    const finalCategory =
+      form.category === 'Other'
+        ? form.categoryOther.trim()
+        : form.category
+
+    if (!finalCategory) {
+      setError('Please choose or enter a category.')
+      return
+    }
+
     const existingProduct = products.find(
       (product) => product.id === editingId
     )
@@ -165,7 +194,7 @@ function BusinessProductsPage() {
       id: editingId || createId(),
       type: form.type,
       name: form.name.trim(),
-      category: form.category,
+      category: finalCategory,
       description: form.description.trim(),
       priceMode: form.priceMode,
       price:
@@ -188,6 +217,7 @@ function BusinessProductsPage() {
     }
 
     setProducts(result.products)
+
     setSuccess(
       isEditing
         ? 'Your draft listing has been updated.'
@@ -198,12 +228,23 @@ function BusinessProductsPage() {
   }
 
   function handleEdit(product) {
+    const savedCategory = product.category || ''
+    const isStandardCategory = categories.includes(savedCategory)
+
     setEditingId(product.id)
 
     setForm({
       type: product.type,
       name: product.name,
-      category: product.category,
+      category: isStandardCategory
+        ? savedCategory
+        : savedCategory
+          ? 'Other'
+          : '',
+      categoryOther:
+        !isStandardCategory && savedCategory !== 'Other'
+          ? savedCategory
+          : '',
       description: product.description,
       priceMode: product.priceMode,
       price:
@@ -297,8 +338,6 @@ function BusinessProductsPage() {
       )}
 
       <div className="business-products-layout">
-        {/* LISTING FORM */}
-
         <form
           className="business-product-form"
           onSubmit={handleSubmit}
@@ -328,21 +367,67 @@ function BusinessProductsPage() {
             )}
           </div>
 
-          <div className="business-product-field">
-            <label htmlFor="listing-type">
-              Listing type
-            </label>
+          {/* PRODUCT OR SERVICE SELECTION */}
 
-            <select
-              id="listing-type"
-              name="type"
-              value={form.type}
-              onChange={updateField}
-            >
-              <option value="product">Product</option>
-              <option value="service">Service</option>
-            </select>
+          <div className="business-product-field">
+            <label>What are you adding?</label>
+
+            <div className="business-product-type-options">
+              <button
+                type="button"
+                className={`business-product-type-card ${
+                  form.type === 'product' ? 'is-selected' : ''
+                }`}
+                onClick={() => changeType('product')}
+                aria-pressed={form.type === 'product'}
+              >
+                <span className="business-product-type-card__icon">
+                  <Package size={25} />
+                </span>
+
+                <span className="business-product-type-card__content">
+                  <strong>Product</strong>
+                  <small>
+                    Physical goods your business sells.
+                  </small>
+                </span>
+
+                <span className="business-product-type-card__check">
+                  {form.type === 'product' && (
+                    <CheckCircle2 size={20} />
+                  )}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`business-product-type-card ${
+                  form.type === 'service' ? 'is-selected' : ''
+                }`}
+                onClick={() => changeType('service')}
+                aria-pressed={form.type === 'service'}
+              >
+                <span className="business-product-type-card__icon">
+                  <Store size={25} />
+                </span>
+
+                <span className="business-product-type-card__content">
+                  <strong>Service</strong>
+                  <small>
+                    Services or professional work you provide.
+                  </small>
+                </span>
+
+                <span className="business-product-type-card__check">
+                  {form.type === 'service' && (
+                    <CheckCircle2 size={20} />
+                  )}
+                </span>
+              </button>
+            </div>
           </div>
+
+          {/* NAME */}
 
           <div className="business-product-field">
             <label htmlFor="listing-name">
@@ -367,6 +452,8 @@ function BusinessProductsPage() {
             />
           </div>
 
+          {/* CATEGORY */}
+
           <div className="business-product-field">
             <label htmlFor="listing-category">
               Category
@@ -376,7 +463,7 @@ function BusinessProductsPage() {
               id="listing-category"
               name="category"
               value={form.category}
-              onChange={updateField}
+              onChange={changeCategory}
               required
             >
               <option value="">Choose a category</option>
@@ -386,8 +473,36 @@ function BusinessProductsPage() {
                   {category}
                 </option>
               ))}
+
+              <option value="Other">Other</option>
             </select>
+
+            {form.category === 'Other' && (
+              <div className="business-product-custom-category">
+                <label htmlFor="listing-custom-category">
+                  Enter your category
+                </label>
+
+                <input
+                  id="listing-custom-category"
+                  name="categoryOther"
+                  type="text"
+                  value={form.categoryOther}
+                  onChange={updateField}
+                  placeholder="e.g. Sports equipment"
+                  maxLength={60}
+                  required
+                  autoFocus
+                />
+
+                <span className="business-product-help">
+                  Enter the category that best describes your listing.
+                </span>
+              </div>
+            )}
           </div>
+
+          {/* PRICING */}
 
           <div className="business-product-field">
             <label>Pricing</label>
@@ -441,6 +556,8 @@ function BusinessProductsPage() {
             </div>
           )}
 
+          {/* DESCRIPTION */}
+
           <div className="business-product-field">
             <label htmlFor="listing-description">
               Description
@@ -461,6 +578,8 @@ function BusinessProductsPage() {
               {form.description.length}/1000 characters
             </span>
           </div>
+
+          {/* IMAGE */}
 
           <div className="business-product-field">
             <label htmlFor="listing-image">
