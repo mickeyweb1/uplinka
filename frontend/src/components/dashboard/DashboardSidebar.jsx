@@ -1,11 +1,12 @@
+
 import { Link, NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
   Compass,
   Megaphone,
-  ClipboardList,
+  WalletCards,
   Briefcase,
-  Wallet,
+  BookOpen,
   User,
   Settings,
   ArrowLeft,
@@ -17,9 +18,9 @@ const individualLinks = [
   { label: 'Overview', path: '', icon: LayoutDashboard },
   { label: 'Discover', path: 'discover', icon: Compass },
   { label: 'My Promotions', path: 'promotions', icon: Megaphone },
-  { label: 'Paid Tasks', path: 'paid-tasks', icon: ClipboardList },
+  { label: 'Tasks & Earnings', path: 'tasks-earnings', icon: WalletCards },
   { label: 'Jobs', path: 'jobs', icon: Briefcase },
-  { label: 'Earnings', path: 'earnings', icon: Wallet },
+  { label: 'Learn Skills', path: 'learn-skills', icon: BookOpen },
   { label: 'My Profile', path: 'profile', icon: User },
   { label: 'Settings', path: 'settings', icon: Settings },
 ]
@@ -48,6 +49,7 @@ function DashboardSidebar({
       <nav className="dashboard-sidebar__nav">
         {links.map((item) => {
           const Icon = item.icon
+
           const destination = item.path
             ? `${basePath}/${item.path}`
             : basePath
@@ -64,6 +66,12 @@ function DashboardSidebar({
             >
               <Icon size={19} strokeWidth={1.9} />
               <span>{item.label}</span>
+
+              {item.path === 'learn-skills' && (
+                <span className="dashboard-nav-link__soon">
+                  Soon
+                </span>
+              )}
             </NavLink>
           )
         })}
