@@ -18,36 +18,53 @@ import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
+
 import IndividualDashboardPage from '../pages/dashboard/IndividualDashboardPage.jsx'
 import DashboardSectionPage from '../pages/dashboard/DashboardSectionPage.jsx'
 import DiscoverPage from '../pages/dashboard/DiscoverPage.jsx'
 import PromotionsPage from '../pages/dashboard/PromotionsPage.jsx'
 import TasksEarningsPage from '../pages/dashboard/TasksEarningsPage.jsx'
 
+import BusinessDashboardPage from '../pages/dashboard/BusinessDashboardPage.jsx'
+import BusinessDashboardSectionPage from '../pages/dashboard/BusinessDashboardSectionPage.jsx'
+
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
 
+      {/* INDIVIDUAL DASHBOARD */}
       <Route
         path="/dashboard/individual"
         element={<DashboardLayout accountType="individual" />}
       >
         <Route index element={<IndividualDashboardPage />} />
-
         <Route path="discover" element={<DiscoverPage />} />
         <Route path="promotions" element={<PromotionsPage />} />
         <Route path="tasks-earnings" element={<TasksEarningsPage />} />
-
         <Route path=":section" element={<DashboardSectionPage />} />
       </Route>
 
+      {/* BUSINESS DASHBOARD */}
+      <Route
+        path="/dashboard/business"
+        element={<DashboardLayout accountType="business" />}
+      >
+        <Route index element={<BusinessDashboardPage />} />
+        <Route
+          path=":section"
+          element={<BusinessDashboardSectionPage />}
+        />
+      </Route>
+
+      {/* PUBLIC PAGES */}
       <Route path="/about" element={<AboutPage />} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
       <Route path="/how-it-works" element={<HowItWorksPage />} />
       <Route path="/businesses" element={<BusinessesPage />} />
       <Route path="/organisations" element={<OrganisationsPage />} />
 
+      {/* AUTHENTICATION */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupChoicePage />} />
       <Route path="/signup/business" element={<BusinessSignupPage />} />
