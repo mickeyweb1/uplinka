@@ -6,9 +6,11 @@ import {
   Megaphone,
   WalletCards,
   User,
+  Package,
+  Users,
 } from 'lucide-react'
 
-const navigationItems = [
+const individualItems = [
   {
     label: 'Home',
     path: '/dashboard/individual',
@@ -37,7 +39,39 @@ const navigationItems = [
   },
 ]
 
-function DashboardMobileNav() {
+const businessItems = [
+  {
+    label: 'Home',
+    path: '/dashboard/business',
+    icon: House,
+    end: true,
+  },
+  {
+    label: 'Products',
+    path: '/dashboard/business/products',
+    icon: Package,
+  },
+  {
+    label: 'Campaigns',
+    path: '/dashboard/business/campaigns',
+    icon: Megaphone,
+  },
+  {
+    label: 'Promoters',
+    path: '/dashboard/business/promoters',
+    icon: Users,
+  },
+  {
+    label: 'Profile',
+    path: '/dashboard/business/profile',
+    icon: User,
+  },
+]
+
+function DashboardMobileNav({ accountType = 'individual' }) {
+  const navigationItems =
+    accountType === 'business' ? businessItems : individualItems
+
   return (
     <nav
       className="dashboard-mobile-nav"
