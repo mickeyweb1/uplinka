@@ -2635,3 +2635,154 @@
     flex-direction: column;
   }
 }
+
+
+/* =================================
+   PRODUCT / SERVICE TYPE SELECTION
+================================= */
+
+.business-product-type-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.business-product-type-card {
+  display: flex;
+  min-width: 0;
+  min-height: 100px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color .2s ease,
+    background .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
+}
+
+.business-product-type-card:hover {
+  border-color: #B9D2C0;
+  transform: translateY(-2px);
+}
+
+.business-product-type-card.is-selected {
+  border-color: var(--green);
+  background: var(--green-soft);
+  box-shadow: 0 0 0 2px rgba(23, 107, 77, .06);
+}
+
+.business-product-type-card:focus-visible {
+  outline: 3px solid rgba(23, 107, 77, .2);
+  outline-offset: 3px;
+}
+
+.business-product-type-card__icon {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--green);
+}
+
+.business-product-type-card.is-selected
+.business-product-type-card__icon {
+  background: #fff;
+}
+
+.business-product-type-card__content {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+
+.business-product-type-card__content strong {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.business-product-type-card__content small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.business-product-type-card__check {
+  display: grid;
+  width: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--green);
+}
+
+
+/* Custom category field */
+
+.business-product-custom-category {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid #D5E3D8;
+  border-radius: 9px;
+  background: var(--green-soft);
+  animation: business-category-appear .2s ease;
+}
+
+.business-product-custom-category > label {
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.business-product-custom-category input {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.business-product-custom-category input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(23, 107, 77, .09);
+}
+
+@keyframes business-category-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* Responsive type selection */
+
+@media (max-width: 480px) {
+  .business-product-type-options {
+    grid-template-columns: 1fr;
+  }
+
+  .business-product-type-card {
+    min-height: 85px;
+  }
+}
