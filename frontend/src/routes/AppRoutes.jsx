@@ -15,6 +15,7 @@ import {
 import LoginPage from '../pages/auth/LoginPage.jsx'
 import SignupChoicePage from '../pages/auth/SignupChoicePage.jsx'
 import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
+import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
@@ -44,17 +45,19 @@ function AppRoutes() {
         <Route path=":section" element={<DashboardSectionPage />} />
       </Route>
 
-      {/* BUSINESS DASHBOARD */}
-      <Route
-        path="/dashboard/business"
-        element={<DashboardLayout accountType="business" />}
-      >
-        <Route index element={<BusinessDashboardPage />} />
-        <Route
-          path=":section"
-          element={<BusinessDashboardSectionPage />}
-        />
-      </Route>
+<Route
+  path="/dashboard/business"
+  element={<DashboardLayout accountType="business" />}
+>
+  <Route index element={<BusinessDashboardPage />} />
+
+  <Route path="products" element={<BusinessProductsPage />} />
+
+  <Route
+    path=":section"
+    element={<BusinessDashboardSectionPage />}
+  />
+</Route>
 
       {/* PUBLIC PAGES */}
       <Route path="/about" element={<AboutPage />} />
