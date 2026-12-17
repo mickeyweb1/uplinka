@@ -18,6 +18,7 @@ import SignupChoicePage from '../pages/auth/SignupChoicePage.jsx'
 import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
 
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 
@@ -73,6 +74,10 @@ function AppRoutes() {
       <Route path="/signup" element={<SignupChoicePage />} />
       <Route path="/signup/business" element={<BusinessSignupPage />} />
       <Route path="/signup/individual" element={<IndividualSignupPage />} />
+      <Route
+  path="/admin-preview"
+  element={<AdminDashboardPage />}
+/>
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
