@@ -720,3 +720,222 @@
     transition: none;
   }
 }
+
+
+/* =================================
+   SIDEBAR FUTURE FEATURE LABEL
+================================= */
+
+.dashboard-nav-link__soon {
+  margin-left: auto;
+  border-radius: 20px;
+  padding: 4px 7px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+
+/* =================================
+   TASKS & EARNINGS PAGE
+================================= */
+
+.tasks-earnings-heading {
+  margin-bottom: 25px;
+}
+
+.tasks-earnings-heading h2 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 36px);
+  letter-spacing: -1.2px;
+}
+
+.tasks-earnings-heading > p:last-child {
+  max-width: 650px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.tasks-earnings-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 25px;
+  border: 1px solid #E8DDC9;
+  border-radius: 11px;
+  padding: 15px;
+  background: #FBF6EC;
+  color: #71634F;
+}
+
+.tasks-earnings-notice svg {
+  flex: 0 0 auto;
+}
+
+.tasks-earnings-notice p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+
+/* Tabs */
+
+.tasks-earnings-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tasks-earnings-tabs button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0 22px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.tasks-earnings-tabs button:hover {
+  color: var(--green);
+}
+
+.tasks-earnings-tabs button.active {
+  border-bottom-color: var(--green);
+  color: var(--green-dark);
+}
+
+
+/* Main panel */
+
+.tasks-earnings-panel {
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 25px;
+  background: var(--surface);
+}
+
+.tasks-earnings-panel__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 23px;
+  color: var(--green);
+}
+
+.tasks-earnings-panel__heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.tasks-earnings-panel__heading p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+
+/* Options */
+
+.tasks-earnings-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.tasks-earnings-options article {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--page-background);
+}
+
+.tasks-earnings-option-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.tasks-earnings-options h4 {
+  margin: 15px 0 7px;
+  font-size: 15px;
+}
+
+.tasks-earnings-options p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+
+/* Empty state */
+
+.tasks-earnings-empty {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 25px;
+  color: var(--green);
+  text-align: center;
+}
+
+.tasks-earnings-empty h3 {
+  margin: 13px 0 7px;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.tasks-earnings-empty p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .tasks-earnings-panel {
+    padding: 17px;
+  }
+
+  .tasks-earnings-tabs button {
+    flex: 1;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .tasks-earnings-options {
+    grid-template-columns: 1fr;
+  }
+
+  .tasks-earnings-panel__heading h3 {
+    font-size: 18px;
+  }
+}
