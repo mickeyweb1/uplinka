@@ -2269,3 +2269,369 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+
+/* =================================
+   BUSINESS CAMPAIGN MANAGEMENT
+================================= */
+
+.business-campaigns-page {
+  display: grid;
+  gap: 22px;
+}
+
+.business-campaigns-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.business-campaigns-heading h2 {
+  margin: 0;
+  font-size: clamp(27px, 4vw, 36px);
+  letter-spacing: -1.2px;
+}
+
+.business-campaigns-heading > div > p:last-child {
+  max-width: 650px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.business-campaigns-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  border: 1px solid #E8DDC9;
+  border-radius: 11px;
+  padding: 14px 16px;
+  background: #FBF6EC;
+  color: #71634F;
+}
+
+.business-campaigns-notice svg {
+  flex: 0 0 auto;
+}
+
+.business-campaigns-notice p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.business-campaigns-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, .95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: 19px;
+}
+
+.business-campaign-form,
+.business-campaign-list {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  background: var(--surface);
+}
+
+.business-campaign-form__heading,
+.business-campaign-list__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.business-campaign-form__heading h3,
+.business-campaign-list__heading h3 {
+  margin: 5px 0 0;
+  font-size: 18px;
+}
+
+.business-campaign-list__heading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.business-campaign-list__heading > span {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.business-campaign-selected-product {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #D5E3D8;
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.business-campaign-selected-product > svg {
+  flex: 0 0 auto;
+}
+
+.business-campaign-selected-product div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.business-campaign-selected-product strong {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.business-campaign-selected-product span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.business-campaign-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+.business-campaign-section-title h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.business-campaign-section-title p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.business-campaign-reward-input {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px;
+  background: var(--surface);
+}
+
+.business-campaign-reward-input:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(23, 107, 77, .09);
+}
+
+.business-campaign-reward-input span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.business-campaign-reward-input input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 0 !important;
+  outline: 0;
+  box-shadow: none !important;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.business-campaign-estimate {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border: 1px solid #D5E3D8;
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.business-campaign-estimate svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.business-campaign-estimate p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.business-campaign-approval {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 13px;
+  background: var(--page-background);
+}
+
+.business-campaign-approval strong {
+  font-size: 11px;
+}
+
+.business-campaign-approval p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.business-campaign-approval > span {
+  flex: 0 0 auto;
+  border-radius: 20px;
+  padding: 6px 8px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+
+/* Saved campaigns */
+
+.business-campaign-list__items {
+  display: grid;
+  gap: 13px;
+}
+
+.business-campaign-card {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 16px;
+  background: var(--page-background);
+}
+
+.business-campaign-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.business-campaign-card__top > span:last-child {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.business-campaign-draft {
+  border-radius: 20px;
+  padding: 5px 8px;
+  background: #F5F1E8;
+  color: #79684B;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.business-campaign-card h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+
+.business-campaign-card > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.business-campaign-card__product {
+  font-weight: 750;
+}
+
+.business-campaign-card__reward {
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.business-campaign-card__approval {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.business-campaign-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 11px;
+}
+
+.business-campaign-card__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.business-campaign-card__actions button:first-child:hover {
+  border-color: #B9D2C0;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.business-campaign-card__actions button:last-child:hover {
+  border-color: #E7C9C5;
+  background: #FBF0EE;
+  color: #A33D32;
+}
+
+
+/* Responsive */
+
+@media (max-width: 1050px) {
+  .business-campaigns-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .business-campaigns-heading {
+    flex-direction: column;
+  }
+
+  .business-campaign-form,
+  .business-campaign-list {
+    padding: 16px;
+  }
+
+  .business-campaign-approval {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
