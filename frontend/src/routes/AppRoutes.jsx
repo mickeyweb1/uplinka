@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 
 import HomePage from '../pages/public/HomePage.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
+import BusinessCampaignsPage from '../pages/dashboard/BusinessCampaignsPage.jsx'
 
 import {
   AboutPage,
@@ -52,6 +53,7 @@ function AppRoutes() {
   <Route index element={<BusinessDashboardPage />} />
 
   <Route path="products" element={<BusinessProductsPage />} />
+  <Route path="campaigns" element={<BusinessCampaignsPage />} />
 
   <Route
     path=":section"
