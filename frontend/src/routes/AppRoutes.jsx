@@ -25,9 +25,8 @@ import DiscoverPage from '../pages/dashboard/DiscoverPage.jsx'
 import PromotionsPage from '../pages/dashboard/PromotionsPage.jsx'
 import TasksEarningsPage from '../pages/dashboard/TasksEarningsPage.jsx'
 
-import BusinessDashboardPage from '../pages/dashboard/BusinessDashboardPage.jsx'
-import BusinessDashboardSectionPage from '../pages/dashboard/BusinessDashboardSectionPage.jsx'
-
+import BusinessDashboardPage from '../components/dashboard/BusinessDashboardPage.jsx'
+import BusinessDashboardSectionPage from '../components/dashboard/BusinessDashboardSectionPage.jsx'
 function AppRoutes() {
   return (
     <Routes>
