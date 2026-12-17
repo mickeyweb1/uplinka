@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react'
 import { getBusinessProducts } from '../../data/businessProducts.js'
+import { getBusinessCampaigns } from '../../data/businessCampaigns.js'
 
 const statistics = [
   {
@@ -83,6 +84,7 @@ const setupSteps = [
 function BusinessDashboardPage() {
 
   const productCount = getBusinessProducts().length
+  const campaignCount = getBusinessCampaigns().length
   
   return (
     <div className="business-dashboard">
@@ -106,14 +108,14 @@ function BusinessDashboardPage() {
       </section>
 
       <div className="dashboard-preview-notice">
-        <span className="dashboard-preview-notice__dot" />
+  <span className="dashboard-preview-notice__dot" />
 
-        <p>
-          Dashboard preview: business listings, campaign activity,
-          sales and promoter records will become live when the
-          backend is connected. No business data has been saved yet.
-        </p>
-      </div>
+  <p>
+    Product and campaign drafts are stored in this browser.
+    Promoter applications, verified sales, commission tracking
+    and payments will become available when the backend is connected.
+  </p>
+</div>
 
       <section className="dashboard-section">
         <div className="dashboard-section__heading">
@@ -140,17 +142,22 @@ function BusinessDashboardPage() {
                   </div>
                 </div>
 
-                <h3>
+  <h3>
   {stat.label === 'Products & services'
     ? productCount
-    : stat.value}
+    : stat.label === 'Campaign drafts'
+      ? campaignCount
+      : stat.value}
 </h3>
 
 <p>
   {stat.label === 'Products & services'
     ? 'Saved draft listings'
-    : stat.note}
+    : stat.label === 'Campaign drafts'
+      ? 'Saved campaign setups'
+      : stat.note}
 </p>
+                
               </article>
             )
           })}
