@@ -1539,3 +1539,141 @@
   }
 }
 
+
+/* =================================
+   BUSINESS DASHBOARD
+================================= */
+
+.business-dashboard {
+  display: grid;
+  gap: 26px;
+}
+
+.business-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border: 1px solid #DCE8DE;
+  border-radius: 17px;
+  padding: 32px;
+  background: linear-gradient(115deg, #E8F0EA, #F6F7F1);
+}
+
+.business-welcome h2 {
+  max-width: 700px;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(27px, 3vw, 38px);
+  letter-spacing: -1.4px;
+}
+
+.business-welcome > div:first-child > p:last-child {
+  max-width: 650px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.business-welcome__icon {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(23, 107, 77, .16);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .72);
+  color: var(--green);
+}
+
+
+/* Business setup checklist */
+
+.business-setup-list {
+  display: grid;
+  gap: 11px;
+}
+
+.business-setup-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 17px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
+}
+
+.business-setup-item:hover {
+  transform: translateY(-2px);
+  border-color: #B9D2C0;
+  box-shadow: 0 9px 22px rgba(32, 41, 35, .05);
+}
+
+.business-setup-item__number {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.business-setup-item__content {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+
+.business-setup-item__content strong {
+  font-size: 13px;
+}
+
+.business-setup-item__content > span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.business-setup-item > svg {
+  flex: 0 0 auto;
+  color: var(--green);
+}
+
+
+/* Business dashboard responsive layout */
+
+@media (max-width: 640px) {
+  .business-welcome {
+    align-items: flex-start;
+    padding: 23px;
+  }
+
+  .business-welcome h2 {
+    font-size: 29px;
+  }
+
+  .business-welcome__icon {
+    width: 45px;
+    height: 45px;
+  }
+
+  .business-setup-item {
+    gap: 11px;
+    padding: 14px;
+  }
+}
