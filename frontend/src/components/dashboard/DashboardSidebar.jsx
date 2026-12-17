@@ -10,6 +10,11 @@ import {
   User,
   Settings,
   ArrowLeft,
+  Building2,
+  Package,
+  Users,
+  BarChart3,
+  ClipboardList,
 } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
@@ -25,14 +30,26 @@ const individualLinks = [
   { label: 'Settings', path: 'settings', icon: Settings },
 ]
 
+const businessLinks = [
+  { label: 'Overview', path: '', icon: LayoutDashboard },
+  { label: 'Products & Services', path: 'products', icon: Package },
+  { label: 'Campaigns', path: 'campaigns', icon: Megaphone },
+  { label: 'Promoters', path: 'promoters', icon: Users },
+  { label: 'Sales & Referrals', path: 'sales', icon: BarChart3 },
+  { label: 'Tasks & Jobs', path: 'work', icon: ClipboardList },
+  { label: 'Business Profile', path: 'profile', icon: Building2 },
+  { label: 'Settings', path: 'settings', icon: Settings },
+]
+
 function DashboardSidebar({
   accountType = 'individual',
   isOpen,
   onNavigate,
 }) {
   const basePath = `/dashboard/${accountType}`
+  const isBusiness = accountType === 'business'
 
-  const links = individualLinks
+  const links = isBusiness ? businessLinks : individualLinks
 
   return (
     <aside
@@ -61,13 +78,15 @@ function DashboardSidebar({
               end={item.path === ''}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `dashboard-nav-link${isActive ? ' dashboard-nav-link--active' : ''}`
+                `dashboard-nav-link${
+                  isActive ? ' dashboard-nav-link--active' : ''
+                }`
               }
             >
               <Icon size={19} strokeWidth={1.9} />
               <span>{item.label}</span>
 
-              {item.path === 'learn-skills' && (
+              {!isBusiness && item.path === 'learn-skills' && (
                 <span className="dashboard-nav-link__soon">
                   Soon
                 </span>
@@ -80,12 +99,16 @@ function DashboardSidebar({
       <div className="dashboard-sidebar__bottom">
         <div className="dashboard-account-card">
           <div className="dashboard-account-card__avatar">
-            I
+            {isBusiness ? 'B' : 'I'}
           </div>
 
           <div>
-            <strong>Individual account</strong>
-            <span>Personal workspace</span>
+            <strong>
+              {isBusiness ? 'Business account' : 'Individual account'}
+            </strong>
+            <span>
+              {isBusiness ? 'Business workspace' : 'Personal workspace'}
+            </span>
           </div>
         </div>
 
