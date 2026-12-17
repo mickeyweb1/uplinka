@@ -9,6 +9,7 @@ import {
   Package,
   Users,
 } from 'lucide-react'
+import { getBusinessProducts } from '../../data/businessProducts.js'
 
 const statistics = [
   {
@@ -80,6 +81,9 @@ const setupSteps = [
 ]
 
 function BusinessDashboardPage() {
+
+  const productCount = getBusinessProducts().length
+  
   return (
     <div className="business-dashboard">
       <section className="business-welcome">
@@ -136,8 +140,17 @@ function BusinessDashboardPage() {
                   </div>
                 </div>
 
-                <h3>{stat.value}</h3>
-                <p>{stat.note}</p>
+                <h3>
+  {stat.label === 'Products & services'
+    ? productCount
+    : stat.value}
+</h3>
+
+<p>
+  {stat.label === 'Products & services'
+    ? 'Saved draft listings'
+    : stat.note}
+</p>
               </article>
             )
           })}
