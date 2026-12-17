@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BarChart3,
   Building2,
-  ClipboardList,
   Clock,
   Megaphone,
   Package,
