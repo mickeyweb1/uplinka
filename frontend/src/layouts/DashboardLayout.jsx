@@ -35,14 +35,17 @@ function DashboardLayout({ accountType = 'individual' }) {
       )}
 
       <div className="dashboard-main">
-        <DashboardHeader onMenuClick={toggleSidebar} />
+        <DashboardHeader
+          onMenuClick={toggleSidebar}
+          accountType={accountType}
+        />
 
         <main className="dashboard-content">
           <Outlet />
         </main>
       </div>
 
-      <DashboardMobileNav />
+      <DashboardMobileNav accountType={accountType} />
     </div>
   )
 }
