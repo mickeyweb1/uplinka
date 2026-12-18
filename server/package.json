@@ -7,7 +7,10 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "create:admin": "node scripts/createAdmin.js"
+    "create:admin": "node scripts/createAdmin.js",
+    "reset:admin": "node scripts/resetAdminPassword.js",
+    "reset:admin-password": "node scripts/resetAdminPassword.js",
+    "check:admin": "node scripts/checkAdminCredentials.js"
   },
   "keywords": [],
   "type": "module",
