@@ -8,11 +8,13 @@ import {
 } from "react";
 
 import { apiRequest } from "../services/api.js";
+import { useLocation } from "react-router-dom";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const location = useLocation();
   const [status, setStatus] = useState("checking");
 
   const refreshUser = useCallback(async () => {
@@ -29,9 +31,16 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
+useEffect(() => {
+  // Admin pages must not check normal user authentication.
+  if (location.pathname.startsWith("/admin")) {
+    setUser(null);
+    setStatus("ready");
+    return;
+  }
+
+  refreshUser();
+}, [location.pathname, refreshUser]);
 
   const register = async (details) => {
     const result = await apiRequest("/api/auth/register", {
@@ -58,11 +67,11 @@ export function AuthProvider({ children }) {
   };
 
 const logout = async () => {
-  await apiRequest("/api/admin/auth/logout", {
+  await apiRequest("/api/auth/logout", {
     method: "POST",
   });
 
-  setAdmin(null);
+  setUser(null);
   setStatus("ready");
 };
 

@@ -7,6 +7,8 @@ import authRoutes from "./routes/authRoutes.js";
 import connectDatabase from "./config/database.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
+import sellerApplicationRoutes from "./routes/sellerApplicationRoutes.js";
+import adminSellerApplicationRoutes from "./routes/adminSellerApplicationRoutes.js";
 
 
 dotenv.config();
@@ -62,6 +64,9 @@ app.get("/", (req, res) => {
 // Admin authentication routes
 app.use("/api/admin/auth", adminAuthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/seller-applications", sellerApplicationRoutes);
+
+app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 
 const PORT = process.env.PORT || 5000;

@@ -10,22 +10,24 @@ function DashboardHeader({
 }) {
   const isBusiness = accountType === "business";
 
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
 
   const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const [error, setError] = useState("");
 
   async function handleLogout() {
+    setError("");
     setLoggingOut(true);
-    setLogoutError("");
 
     try {
       await logout();
 
-      navigate("/login", { replace: true });
-    } catch (error) {
-      setLogoutError(error.message || "Unable to log out. Please try again.");
+      navigate("/login", {
+        replace: true,
+      });
+    } catch (err) {
+      setError(err.message || "Unable to log out. Please try again.");
     } finally {
       setLoggingOut(false);
     }
@@ -45,7 +47,9 @@ function DashboardHeader({
 
         <div>
           <p className="dashboard-header__eyebrow">
-            {isBusiness ? "BUSINESS WORKSPACE" : "INDIVIDUAL WORKSPACE"}
+            {isBusiness
+              ? "BUSINESS WORKSPACE"
+              : "INDIVIDUAL WORKSPACE"}
           </p>
 
           <h1>
@@ -55,11 +59,6 @@ function DashboardHeader({
       </div>
 
       <div className="dashboard-header__actions">
-        <div className="dashboard-header__account">
-          <strong>{user?.name || "Uplinka user"}</strong>
-          <span>{user?.email || ""}</span>
-        </div>
-
         <Link to="/" className="dashboard-website-link">
           <span>Visit website</span>
           <ArrowUpRight size={17} />
@@ -72,13 +71,14 @@ function DashboardHeader({
           disabled={loggingOut}
         >
           <LogOut size={16} />
-          {loggingOut ? "Logging out..." : "Logout"}
+
+          {loggingOut ? "Signing out..." : "Logout"}
         </button>
       </div>
 
-      {logoutError && (
-        <p className="dashboard-logout-error" role="alert">
-          {logoutError}
+      {error && (
+        <p className="dashboard-header__error" role="alert">
+          {error}
         </p>
       )}
     </header>

@@ -22,6 +22,7 @@ import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
 import ProtectedUserRoute from "../components/auth/ProtectedUserRoute.jsx";
+import SellerApplicationPage from "../pages/dashboard/SellerApplicationPage.jsx";
 
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 
@@ -66,6 +67,11 @@ function AppRoutes() {
 
   <Route path="products" element={<BusinessProductsPage />} />
   <Route path="campaigns" element={<BusinessCampaignsPage />} />
+
+  <Route
+  path="seller-application"
+  element={<SellerApplicationPage />}
+/>
 
   <Route
     path=":section"

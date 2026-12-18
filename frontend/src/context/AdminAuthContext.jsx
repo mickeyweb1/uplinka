@@ -8,10 +8,12 @@ import {
 } from "react";
 
 import { apiRequest } from "../services/api.js";
+import { useLocation } from "react-router-dom";
 
 const AdminAuthContext = createContext(null);
 
 export function AdminAuthProvider({ children }) {
+  const location = useLocation();
   const [admin, setAdmin] = useState(null);
   const [status, setStatus] = useState("checking");
 
@@ -31,9 +33,21 @@ export function AdminAuthProvider({ children }) {
   }, []);
 
   // Check for an existing session when the application loads.
-  useEffect(() => {
+useEffect(() => {
+  const isProtectedAdminPage =
+    location.pathname === "/admin" ||
+    (
+      location.pathname.startsWith("/admin/") &&
+      location.pathname !== "/admin/login"
+    );
+
+  if (isProtectedAdminPage) {
     refreshAdmin();
-  }, [refreshAdmin]);
+  } else {
+    setAdmin(null);
+    setStatus("ready");
+  }
+}, [location.pathname, refreshAdmin]);
 
   // Admin login.
   const login = async ({ email, password }) => {
@@ -49,16 +63,14 @@ export function AdminAuthProvider({ children }) {
   };
 
   // Admin logout.
-  const logout = async () => {
-    try {
-      await apiRequest("/api/admin/auth/logout", {
-        method: "POST",
-      });
-    } finally {
-      setAdmin(null);
-      setStatus("ready");
-    }
-  };
+const logout = async () => {
+  await apiRequest("/api/admin/auth/logout", {
+    method: "POST",
+  });
+
+  setAdmin(null);
+  setStatus("ready");
+};
 
   const value = useMemo(
     () => ({

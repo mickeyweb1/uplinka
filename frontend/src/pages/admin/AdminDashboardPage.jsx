@@ -5,6 +5,7 @@ import { LogOut } from 'lucide-react'
 import { useAdminAuth } from '../../context/AdminAuthContext.jsx'
 import AdminUsersPanel from '../../components/admin/AdminUsersPanel.jsx'
 import { apiRequest } from '../../services/api.js'
+import AdminSellerApplicationsPanel from "../../components/admin/AdminSellerApplicationsPanel.jsx";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -226,6 +227,7 @@ function AdminDashboardPage() {
   const [overviewStats, setOverviewStats] = useState(null)
 const [overviewLoading, setOverviewLoading] = useState(true)
 const [overviewError, setOverviewError] = useState("")
+const [sellerPendingCount, setSellerPendingCount] = useState(0);
 
 useEffect(() => {
   let cancelled = false
@@ -256,6 +258,42 @@ useEffect(() => {
     cancelled = true
   }
 }, [])
+
+useEffect(() => {
+  let cancelled = false;
+
+  const loadPendingSellerCount = async () => {
+    try {
+      const result = await apiRequest(
+        "/api/admin/seller-applications?status=pending&limit=1"
+      );
+
+      if (!cancelled) {
+        setSellerPendingCount(result.pagination.total);
+      }
+    } catch (error) {
+      console.error("Unable to load pending seller count:", error.message);
+    }
+  };
+
+  loadPendingSellerCount();
+
+  const refreshCount = () => loadPendingSellerCount();
+
+  window.addEventListener(
+    "uplinka:seller-applications-updated",
+    refreshCount
+  );
+
+  return () => {
+    cancelled = true;
+
+    window.removeEventListener(
+      "uplinka:seller-applications-updated",
+      refreshCount
+    );
+  };
+}, []);
 
     const { admin, logout } = useAdminAuth()
   const navigate = useNavigate()
@@ -289,7 +327,7 @@ useEffect(() => {
   )
 
   const pendingCounts = useMemo(() => ({
-    sellers: sellers.filter((item) => item.status === 'Pending').length,
+    sellers: sellerPendingCount,
     products: products.filter((item) => item.status === 'Pending').length,
     complaints: complaints.filter(
       (item) => item.status === 'New' || item.status === 'Under review'
@@ -297,7 +335,7 @@ useEffect(() => {
     instructors: instructors.filter(
       (item) => item.status === 'Pending'
     ).length,
-  }), [sellers, products, complaints, instructors])
+  }), [sellerPendingCount, products, complaints, instructors]);
 
   const totalPending =
     pendingCounts.sellers +
@@ -431,7 +469,7 @@ useEffect(() => {
             <AlertTriangle size={19} />
             <p>
               <strong>Preview dashboard.</strong> The records below are
-              sample data. Actions only change this page temporarily and
+              LIVE + PREVIEW. Actions only change this page temporarily and
               reset when it refreshes. No real accounts or applications
               are being managed.
             </p>
@@ -676,19 +714,9 @@ useEffect(() => {
             </>
           )}
 
-          {activeSection === 'sellers' && (
-            <ReviewSection
-              title="Seller applications"
-              description="Review businesses requesting permission to sell on Uplinka Marketplace."
-              records={sellers}
-              query={search}
-              kind="sellers"
-              onAction={(id, status) =>
-                handleReviewAction('sellers', id, status)
-              }
-              emptyMessage="There are no seller applications matching this search."
-            />
-          )}
+{activeSection === "sellers" && (
+  <AdminSellerApplicationsPanel search={search} />
+)}
 
           {activeSection === 'products' && (
             <ReviewSection

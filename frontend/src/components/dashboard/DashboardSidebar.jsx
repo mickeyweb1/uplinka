@@ -15,6 +15,7 @@ import {
   Users,
   BarChart3,
   ClipboardList,
+  BadgeCheck,
 } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
@@ -39,6 +40,11 @@ const businessLinks = [
   { label: 'Tasks & Jobs', path: 'work', icon: ClipboardList },
   { label: 'Business Profile', path: 'profile', icon: Building2 },
   { label: 'Settings', path: 'settings', icon: Settings },
+  {
+  label: "Seller Verification",
+  path: "seller-application",
+  icon: BadgeCheck,
+},
 ]
 
 function DashboardSidebar({
