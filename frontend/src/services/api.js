@@ -1,5 +1,6 @@
 const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:5000" : "")
 ).replace(/\/+$/, "");
 
 export async function apiRequest(path, options = {}) {
@@ -13,6 +14,12 @@ export async function apiRequest(path, options = {}) {
   ) {
     headers.set("Content-Type", "application/json");
   }
+
+  if (!API_BASE_URL) {
+  throw new Error(
+    "VITE_API_URL is missing. Check your Vercel environment variables."
+  );
+}
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
