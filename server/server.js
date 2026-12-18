@@ -9,6 +9,7 @@ import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
 import sellerApplicationRoutes from "./routes/sellerApplicationRoutes.js";
 import adminSellerApplicationRoutes from "./routes/adminSellerApplicationRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
 
 
 dotenv.config();
@@ -68,6 +69,7 @@ app.use("/api/seller-applications", sellerApplicationRoutes);
 
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
+app.use("/api/products", productRoutes);
 
 const PORT = process.env.PORT || 5000;
 
