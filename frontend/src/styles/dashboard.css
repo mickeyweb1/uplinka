@@ -3812,3 +3812,87 @@
     flex-direction: column;
   }
 }
+
+/* DASHBOARD ACCOUNT AND LOGOUT */
+
+.dashboard-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.dashboard-header__account {
+  display: grid;
+  gap: 4px;
+  max-width: 180px;
+}
+
+.dashboard-header__account strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-header__account span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-logout-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #E8D2CF;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #FFF8F7;
+  color: #9C4036;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.dashboard-logout-button:hover {
+  background: #F9ECEA;
+}
+
+.dashboard-logout-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dashboard-logout-error {
+  position: absolute;
+  top: 100%;
+  right: 20px;
+  z-index: 100;
+  border: 1px solid #E9C9C5;
+  border-radius: 8px;
+  padding: 10px;
+  background: #FBF0EE;
+  color: #963E35;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .dashboard-header__actions {
+    gap: 9px;
+  }
+
+  .dashboard-header__account {
+    display: none;
+  }
+
+  .dashboard-logout-button {
+    min-height: 35px;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+}

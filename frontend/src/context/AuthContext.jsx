@@ -57,16 +57,14 @@ export function AuthProvider({ children }) {
     return result.user;
   };
 
-  const logout = async () => {
-    try {
-      await apiRequest("/api/auth/logout", {
-        method: "POST",
-      });
-    } finally {
-      setUser(null);
-      setStatus("ready");
-    }
-  };
+const logout = async () => {
+  await apiRequest("/api/admin/auth/logout", {
+    method: "POST",
+  });
+
+  setAdmin(null);
+  setStatus("ready");
+};
 
   const value = useMemo(
     () => ({
