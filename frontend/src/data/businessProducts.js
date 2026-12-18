@@ -1,76 +1,62 @@
+import { apiRequest } from "../services/api.js";
 
-const STORAGE_KEY = 'uplinka_business_products_v1'
+const LEGACY_STORAGE_KEY = "uplinka_business_products_v1";
 
-export function getBusinessProducts() {
+// Count old browser drafts so they are not forgotten during migration.
+export function getLegacyBusinessProductCount() {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    const parsed = stored ? JSON.parse(stored) : []
+    const stored = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : [];
 
-    if (!Array.isArray(parsed)) return []
-
-    return parsed.filter(
-      (item) =>
-        item &&
-        typeof item.id === 'string' &&
-        typeof item.name === 'string'
-    )
+    return Array.isArray(parsed) ? parsed.length : 0;
   } catch {
-    return []
+    return 0;
   }
 }
 
-export function saveBusinessProduct(product) {
-  const currentProducts = getBusinessProducts()
+// GET BUSINESS LISTINGS FROM MONGODB
+export async function getBusinessProducts() {
+  const result = await apiRequest("/api/products");
 
-  const alreadyExists = currentProducts.some(
-    (item) => item.id === product.id
-  )
-
-  const updatedProducts = alreadyExists
-    ? currentProducts.map((item) =>
-        item.id === product.id ? product : item
-      )
-    : [product, ...currentProducts]
-
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedProducts)
-    )
-
-    return {
-      success: true,
-      products: updatedProducts,
-    }
-  } catch {
-    return {
-      success: false,
-      products: currentProducts,
-    }
-  }
+  return Array.isArray(result.products)
+    ? result.products
+    : [];
 }
 
-export function deleteBusinessProduct(id) {
-  const currentProducts = getBusinessProducts()
+// CREATE OR UPDATE A LISTING
+export async function saveBusinessProduct(product) {
+  const isEditing = Boolean(product.id);
 
-  const updatedProducts = currentProducts.filter(
-    (item) => item.id !== id
-  )
+  const payload = {
+    type: product.type,
+    name: product.name,
+    category: product.category,
+    description: product.description,
+    priceMode: product.priceMode,
+    price: product.price,
+    imageUrl: product.imageUrl || "",
+  };
 
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedProducts)
-    )
+  const endpoint = isEditing
+    ? "/api/products/" + encodeURIComponent(product.id)
+    : "/api/products";
 
-    return {
-      success: true,
-      products: updatedProducts,
+  const result = await apiRequest(endpoint, {
+    method: isEditing ? "PATCH" : "POST",
+    body: JSON.stringify(payload),
+  });
+
+  return result.product;
+}
+
+// DELETE A LISTING
+export async function deleteBusinessProduct(id) {
+  await apiRequest(
+    "/api/products/" + encodeURIComponent(id),
+    {
+      method: "DELETE",
     }
-  } catch {
-    return {
-      success: false,
-      products: currentProducts,
-    }
-  }
+  );
+
+  return true;
 }
