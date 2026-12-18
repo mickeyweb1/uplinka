@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
+      maxlength: 100,
     },
 
     email: {
@@ -14,6 +15,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      maxlength: 254,
     },
 
     password: {
@@ -37,6 +39,18 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    profile: {
+      phone: { type: String, trim: true, maxlength: 30 },
+      state: { type: String, trim: true, maxlength: 80 },
+      city: { type: String, trim: true, maxlength: 80 },
+      skills: { type: String, trim: true, maxlength: 500 },
+    },
+
+    businessProfile: {
+      industry: { type: String, trim: true, maxlength: 100 },
+      businessType: { type: String, trim: true, maxlength: 100 },
     },
   },
   {

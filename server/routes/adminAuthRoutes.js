@@ -9,8 +9,11 @@ import {
 
 import authenticate from "../middleware/authenticate.js";
 import requireAdmin from "../middleware/requireAdmin.js";
+import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
 
 const router = express.Router();
+router.use(requireTrustedOrigin);
+
 
 // Limit repeated login attempts.
 const loginLimiter = rateLimit({

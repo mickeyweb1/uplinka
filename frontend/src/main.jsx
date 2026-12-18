@@ -6,6 +6,7 @@ import './styles/layouts.css'
 import './styles/dashboard.css'
 import './styles/pages.css'
 import './styles/admin-auth.css'
+import "./styles/auth-feedback.css";
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

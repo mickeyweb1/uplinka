@@ -1,53 +1,85 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import AuthLayout from '../../layouts/AuthLayout.jsx'
-import FormField from '../../components/common/FormField.jsx'
-import SelectField from '../../components/common/SelectField.jsx'
-import Button from '../../components/common/Button.jsx'
+import AuthLayout from "../../layouts/AuthLayout.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import SelectField from "../../components/common/SelectField.jsx";
+import Button from "../../components/common/Button.jsx";
 
-import nigerianStates from '../../data/nigerianStates.js'
+import nigerianStates from "../../data/nigerianStates.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const industries = [
-  'Agriculture',
-  'Education',
-  'Financial services',
-  'Health',
-  'Technology',
-  'Manufacturing',
-  'Retail',
-  'Construction',
-  'Transportation',
-  'Entertainment',
-  'Other',
-]
+  "Agriculture",
+  "Education",
+  "Financial services",
+  "Health",
+  "Technology",
+  "Manufacturing",
+  "Retail",
+  "Construction",
+  "Transportation",
+  "Entertainment",
+  "Other",
+];
 
 const businessTypes = [
-  'Sole proprietorship',
-  'Partnership',
-  'Limited liability company',
-  'Non-profit organisation',
-  'Other',
-]
+  "Sole proprietorship",
+  "Partnership",
+  "Limited liability company",
+  "Non-profit organisation",
+  "Other",
+];
 
 function BusinessSignupPage() {
-  const [submitted, setSubmitted] = useState(false)
+  const { register } = useAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    setSubmitted(true)
-  }
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    setError("");
+    setLoading(true);
+
+    const form = new FormData(event.currentTarget);
+
+    try {
+      await register({
+        name: form.get("businessName"),
+        email: form.get("businessEmail"),
+        password: form.get("password"),
+        accountType: "business",
+
+        profile: {
+          phone: form.get("phone"),
+          state: form.get("state"),
+          city: form.get("city"),
+        },
+
+        businessProfile: {
+          industry: form.get("industry"),
+          businessType: form.get("businessType"),
+        },
+      });
+
+      navigate("/dashboard/business", { replace: true });
+    } catch (err) {
+      setError(err.message || "Unable to create your account.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <AuthLayout
       eyebrow="Business account"
       title="Create your business account"
-      description="Set up your business account. You can complete your business profile later."
+      description="Set up your business account and start building opportunities on Uplinka."
     >
       <form className="auth-form" onSubmit={handleSubmit}>
-
-        {/* ACCOUNT DETAILS */}
-
         <fieldset className="form-section">
           <legend>Account details</legend>
 
@@ -85,18 +117,14 @@ function BusinessSignupPage() {
           </div>
         </fieldset>
 
-        {/* BUSINESS PROFILE */}
-
         <fieldset className="form-section">
           <legend>
             Business information
-            <span className="form-section__optional">
-              Optional
-            </span>
+            <span className="form-section__optional">Optional</span>
           </legend>
 
           <p className="form-section__hint">
-            Add these details now or complete them after registration.
+            You can complete these details now or update them later.
           </p>
 
           <div className="form-section__grid">
@@ -112,7 +140,7 @@ function BusinessSignupPage() {
               label="Country"
               name="country"
               defaultValue="Nigeria"
-              options={['Nigeria']}
+              options={["Nigeria"]}
             />
 
             <SelectField
@@ -145,26 +173,28 @@ function BusinessSignupPage() {
           </div>
         </fieldset>
 
+        {error && (
+          <p className="auth-form-error" role="alert">
+            {error}
+          </p>
+        )}
+
         <div className="auth-form__actions">
-          <Button type="submit" className="button--full">
-            Create business account
+          <Button
+            type="submit"
+            className="button--full"
+            disabled={loading}
+          >
+            {loading ? "Creating account..." : "Create business account"}
           </Button>
         </div>
       </form>
-
-      {submitted && (
-        <p className="form-feedback" role="status" aria-live="polite">
-          Your required details passed browser validation.
-          Account creation will become available when the backend
-          is connected. Your information has not been saved.
-        </p>
-      )}
 
       <p className="auth-switch">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
     </AuthLayout>
-  )
+  );
 }
 
-export default BusinessSignupPage
+export default BusinessSignupPage;

@@ -21,6 +21,7 @@ import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
+import ProtectedUserRoute from "../components/auth/ProtectedUserRoute.jsx";
 
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 
@@ -39,9 +40,13 @@ function AppRoutes() {
 
       {/* INDIVIDUAL DASHBOARD */}
       <Route
-        path="/dashboard/individual"
-        element={<DashboardLayout accountType="individual" />}
-      >
+  path="/dashboard/individual"
+  element={
+    <ProtectedUserRoute accountType="individual">
+      <DashboardLayout accountType="individual" />
+    </ProtectedUserRoute>
+  }
+>
         <Route index element={<IndividualDashboardPage />} />
         <Route path="discover" element={<DiscoverPage />} />
         <Route path="promotions" element={<PromotionsPage />} />
@@ -51,7 +56,11 @@ function AppRoutes() {
 
 <Route
   path="/dashboard/business"
-  element={<DashboardLayout accountType="business" />}
+  element={
+    <ProtectedUserRoute accountType="business">
+      <DashboardLayout accountType="business" />
+    </ProtectedUserRoute>
+  }
 >
   <Route index element={<BusinessDashboardPage />} />
 

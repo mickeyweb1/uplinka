@@ -1,20 +1,54 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import AuthLayout from '../../layouts/AuthLayout.jsx'
-import FormField from '../../components/common/FormField.jsx'
-import SelectField from '../../components/common/SelectField.jsx'
-import Button from '../../components/common/Button.jsx'
+import AuthLayout from "../../layouts/AuthLayout.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import SelectField from "../../components/common/SelectField.jsx";
+import Button from "../../components/common/Button.jsx";
 
-import nigerianStates from '../../data/nigerianStates.js'
+import nigerianStates from "../../data/nigerianStates.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 function IndividualSignupPage() {
-  const [submitted, setSubmitted] = useState(false)
+  const { register } = useAuth();
+  const navigate = useNavigate();
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    setSubmitted(true)
-  }
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    setError("");
+    setLoading(true);
+
+    const form = new FormData(event.currentTarget);
+
+    const firstName = form.get("firstName")?.trim();
+    const lastName = form.get("lastName")?.trim();
+
+    try {
+      await register({
+        name: `${firstName} ${lastName}`.trim(),
+        email: form.get("email"),
+        password: form.get("password"),
+        accountType: "individual",
+
+        profile: {
+          phone: form.get("phone"),
+          state: form.get("state"),
+          city: form.get("city"),
+          skills: form.get("skills"),
+        },
+      });
+
+      navigate("/dashboard/individual", { replace: true });
+    } catch (err) {
+      setError(err.message || "Unable to create your account.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <AuthLayout
@@ -23,9 +57,6 @@ function IndividualSignupPage() {
       description="One account gives you access to product promotion, paid tasks and job opportunities."
     >
       <form className="auth-form" onSubmit={handleSubmit}>
-
-        {/* ACCOUNT DETAILS */}
-
         <fieldset className="form-section">
           <legend>Personal details</legend>
 
@@ -71,19 +102,14 @@ function IndividualSignupPage() {
           </div>
         </fieldset>
 
-        {/* PROFILE DETAILS */}
-
         <fieldset className="form-section">
           <legend>
             Profile information
-            <span className="form-section__optional">
-              Optional
-            </span>
+            <span className="form-section__optional">Optional</span>
           </legend>
 
           <p className="form-section__hint">
-            These details help businesses and employers understand
-            your interests and location.
+            You can complete these details now or update them later.
           </p>
 
           <div className="form-section__grid">
@@ -99,7 +125,7 @@ function IndividualSignupPage() {
               label="Country"
               name="country"
               defaultValue="Nigeria"
-              options={['Nigeria']}
+              options={["Nigeria"]}
             />
 
             <SelectField
@@ -124,26 +150,28 @@ function IndividualSignupPage() {
           </div>
         </fieldset>
 
+        {error && (
+          <p className="auth-form-error" role="alert">
+            {error}
+          </p>
+        )}
+
         <div className="auth-form__actions">
-          <Button type="submit" className="button--full">
-            Create individual account
+          <Button
+            type="submit"
+            className="button--full"
+            disabled={loading}
+          >
+            {loading ? "Creating account..." : "Create individual account"}
           </Button>
         </div>
       </form>
-
-      {submitted && (
-        <p className="form-feedback" role="status" aria-live="polite">
-          Your required details passed browser validation.
-          Account creation will become available when the backend
-          is connected. Your information has not been saved.
-        </p>
-      )}
 
       <p className="auth-switch">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
     </AuthLayout>
-  )
+  );
 }
 
-export default IndividualSignupPage
+export default IndividualSignupPage;

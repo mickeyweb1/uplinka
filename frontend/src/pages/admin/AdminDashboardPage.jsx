@@ -1,8 +1,10 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAdminAuth } from '../../context/AdminAuthContext.jsx'
+import AdminUsersPanel from '../../components/admin/AdminUsersPanel.jsx'
+import { apiRequest } from '../../services/api.js'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -220,6 +222,40 @@ function ReviewSection({
 }
 
 function AdminDashboardPage() {
+
+  const [overviewStats, setOverviewStats] = useState(null)
+const [overviewLoading, setOverviewLoading] = useState(true)
+const [overviewError, setOverviewError] = useState("")
+
+useEffect(() => {
+  let cancelled = false
+
+  const loadOverview = async () => {
+    try {
+      const result = await apiRequest(
+        "/api/admin/dashboard/overview"
+      )
+
+      if (!cancelled) {
+        setOverviewStats(result.stats)
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setOverviewError(error.message)
+      }
+    } finally {
+      if (!cancelled) {
+        setOverviewLoading(false)
+      }
+    }
+  }
+
+  loadOverview()
+
+  return () => {
+    cancelled = true
+  }
+}, [])
 
     const { admin, logout } = useAdminAuth()
   const navigate = useNavigate()
@@ -447,51 +483,80 @@ function AdminDashboardPage() {
                 </div>
               </section>
 
-              <section className="admin-stats-grid">
-                <article className="admin-stat-card">
-                  <span className="admin-stat-card__icon is-green">
-                    <Store size={19} />
-                  </span>
-                  <span className="admin-stat-card__label">
-                    Seller applications
-                  </span>
-                  <strong>{pendingCounts.sellers}</strong>
-                  <small>Awaiting review</small>
-                </article>
+{overviewError && (
+  <div className="admin-preview-warning" role="alert">
+    <AlertTriangle size={19} />
+    <p>{overviewError}</p>
+  </div>
+)}
 
-                <article className="admin-stat-card">
-                  <span className="admin-stat-card__icon is-blue">
-                    <PackageCheck size={19} />
-                  </span>
-                  <span className="admin-stat-card__label">
-                    Product submissions
-                  </span>
-                  <strong>{pendingCounts.products}</strong>
-                  <small>Awaiting review</small>
-                </article>
+<section className="admin-stats-grid">
 
-                <article className="admin-stat-card">
-                  <span className="admin-stat-card__icon is-orange">
-                    <Flag size={19} />
-                  </span>
-                  <span className="admin-stat-card__label">
-                    Open complaints
-                  </span>
-                  <strong>{pendingCounts.complaints}</strong>
-                  <small>Need attention</small>
-                </article>
+  <article className="admin-stat-card">
+    <span className="admin-stat-card__icon is-green">
+      <Users size={19} />
+    </span>
 
-                <article className="admin-stat-card">
-                  <span className="admin-stat-card__icon is-purple">
-                    <GraduationCap size={19} />
-                  </span>
-                  <span className="admin-stat-card__label">
-                    Instructor requests
-                  </span>
-                  <strong>{pendingCounts.instructors}</strong>
-                  <small>Awaiting review</small>
-                </article>
-              </section>
+    <span className="admin-stat-card__label">
+      Registered accounts
+    </span>
+
+    <strong>
+      {overviewLoading ? "..." : overviewStats?.totalAccounts ?? 0}
+    </strong>
+
+    <small>Individual and Business accounts</small>
+  </article>
+
+  <article className="admin-stat-card">
+    <span className="admin-stat-card__icon is-blue">
+      <Users size={19} />
+    </span>
+
+    <span className="admin-stat-card__label">
+      Individual accounts
+    </span>
+
+    <strong>
+      {overviewLoading ? "..." : overviewStats?.individualAccounts ?? 0}
+    </strong>
+
+    <small>Registered individuals</small>
+  </article>
+
+  <article className="admin-stat-card">
+    <span className="admin-stat-card__icon is-orange">
+      <Store size={19} />
+    </span>
+
+    <span className="admin-stat-card__label">
+      Business accounts
+    </span>
+
+    <strong>
+      {overviewLoading ? "..." : overviewStats?.businessAccounts ?? 0}
+    </strong>
+
+    <small>Registered businesses</small>
+  </article>
+
+  <article className="admin-stat-card">
+    <span className="admin-stat-card__icon is-purple">
+      <ShieldCheck size={19} />
+    </span>
+
+    <span className="admin-stat-card__label">
+      Active accounts
+    </span>
+
+    <strong>
+      {overviewLoading ? "..." : overviewStats?.activeAccounts ?? 0}
+    </strong>
+
+    <small>Accounts currently active</small>
+  </article>
+
+</section>
 
               <section className="admin-overview-grid">
                 <div className="admin-panel">
@@ -696,28 +761,9 @@ function AdminDashboardPage() {
             </section>
           )}
 
-          {activeSection === 'users' && (
-            <section className="admin-content-section">
-              <div className="admin-section-heading">
-                <div>
-                  <h2>Platform users</h2>
-                  <p>
-                    A future view of individual and business accounts.
-                  </p>
-                </div>
-              </div>
-
-              <div className="admin-empty-state">
-                <Users size={29} />
-                <h3>User management is not connected yet</h3>
-                <p>
-                  Once authentication and the user database are implemented,
-                  this section will show registered accounts, account types,
-                  verification status and account restrictions.
-                </p>
-              </div>
-            </section>
-          )}
+{activeSection === 'users' && (
+  <AdminUsersPanel search={search} />
+)}
 
           {activeSection === 'settings' && (
             <section className="admin-content-section">

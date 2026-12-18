@@ -3,9 +3,11 @@ import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
-
+import authRoutes from "./routes/authRoutes.js";
 import connectDatabase from "./config/database.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
+import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
+
 
 dotenv.config();
 
@@ -59,6 +61,8 @@ app.get("/", (req, res) => {
 
 // Admin authentication routes
 app.use("/api/admin/auth", adminAuthRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/admin/dashboard", adminDashboardRoutes);
 
 const PORT = process.env.PORT || 5000;
 

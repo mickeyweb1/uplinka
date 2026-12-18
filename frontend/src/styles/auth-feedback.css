@@ -1,0 +1,10 @@
+.auth-form-error {
+  margin: 0;
+  border: 1px solid #E9C9C5;
+  border-radius: 9px;
+  padding: 12px;
+  background: #FBF0EE;
+  color: #963E35;
+  font-size: 12px;
+  line-height: 1.7;
+}
