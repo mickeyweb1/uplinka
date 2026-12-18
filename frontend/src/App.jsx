@@ -1,12 +1,16 @@
-import { BrowserRouter } from 'react-router-dom'
-import AppRoutes from './routes/AppRoutes.jsx'
+import { BrowserRouter } from "react-router-dom";
+
+import AppRoutes from "./routes/AppRoutes.jsx";
+import { AdminAuthProvider } from "./context/AdminAuthContext.jsx";
 
 function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <AdminAuthProvider>
+        <AppRoutes />
+      </AdminAuthProvider>
     </BrowserRouter>
-  )
+  );
 }
 
-export default App
+export default App;

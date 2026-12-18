@@ -15,6 +15,8 @@ import {
 
 import LoginPage from '../pages/auth/LoginPage.jsx'
 import SignupChoicePage from '../pages/auth/SignupChoicePage.jsx'
+import AdminLoginPage from "../pages/admin/AdminLoginPage.jsx";
+import ProtectedAdminRoute from "../components/auth/ProtectedAdminRoute.jsx";
 import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
@@ -74,7 +76,24 @@ function AppRoutes() {
       <Route path="/signup" element={<SignupChoicePage />} />
       <Route path="/signup/business" element={<BusinessSignupPage />} />
       <Route path="/signup/individual" element={<IndividualSignupPage />} />
-      <Route
+{/* ADMIN AUTHENTICATION */}
+<Route
+  path="/admin/login"
+  element={<AdminLoginPage />}
+/>
+
+{/* PROTECTED ADMIN DASHBOARD */}
+<Route
+  path="/admin"
+  element={
+    <ProtectedAdminRoute>
+      <AdminDashboardPage />
+    </ProtectedAdminRoute>
+  }
+/>
+
+{/* OLD FRONTEND PREVIEW */}
+<Route
   path="/admin-preview"
   element={<AdminDashboardPage />}
 />

@@ -1,6 +1,8 @@
 
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -218,6 +220,25 @@ function ReviewSection({
 }
 
 function AdminDashboardPage() {
+
+    const { admin, logout } = useAdminAuth()
+  const navigate = useNavigate()
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  const adminInitial = (admin?.name || admin?.email || 'A')
+    .charAt(0)
+    .toUpperCase()
+
+  async function handleLogout() {
+    setLoggingOut(true)
+
+    try {
+      await logout()
+    } finally {
+      navigate('/admin/login', { replace: true })
+    }
+  }
+
   const [activeSection, setActiveSection] = useState('overview')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
@@ -323,11 +344,12 @@ function AdminDashboardPage() {
 
         <div className="admin-sidebar__bottom">
           <div className="admin-user-card">
-            <div className="admin-user-avatar">A</div>
-            <div>
-              <strong>Platform Admin</strong>
-              <span>Preview account</span>
-            </div>
+            <div className="admin-user-avatar">{adminInitial}</div>
+
+<div>
+  <strong>{admin?.name || 'Administrator'}</strong>
+  <span>{admin?.email || 'Admin account'}</span>
+</div>
           </div>
 
           <Link to="/" className="admin-back-link">
@@ -347,11 +369,25 @@ function AdminDashboardPage() {
           </div>
 
           <div className="admin-topbar__right">
-            <span className="admin-preview-tag">
-              PREVIEW MODE
-            </span>
-            <div className="admin-topbar__avatar">A</div>
-          </div>
+  <span className="admin-preview-tag">
+    SAMPLE DATA
+  </span>
+
+  <div className="admin-topbar__avatar">
+    {adminInitial}
+  </div>
+
+  <button
+    type="button"
+    className="admin-logout-button"
+    onClick={handleLogout}
+    disabled={loggingOut}
+  >
+    <LogOut size={15} />
+    {loggingOut ? 'Signing out...' : 'Logout'}
+  </button>
+</div>
+
         </header>
 
         <div className="admin-page-content">
