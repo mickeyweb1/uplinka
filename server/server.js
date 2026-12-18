@@ -78,7 +78,7 @@ const startServer = async () => {
 
   await connectDatabase();
 
-  app.listen(PORT, () => {
+ app.listen(PORT, "0.0.0.0", () => {
     console.log(`Uplinka server running on port ${PORT}`);
 
     console.log("Allowed frontend origins:", allowedOrigins);
