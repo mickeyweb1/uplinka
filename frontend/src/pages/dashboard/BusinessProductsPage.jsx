@@ -1,6 +1,6 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -11,227 +11,229 @@ import {
   Store,
   Trash2,
   X,
-} from 'lucide-react'
+} from "lucide-react";
 
 import {
   getBusinessProducts,
   saveBusinessProduct,
   deleteBusinessProduct,
-} from '../../data/businessProducts.js'
+  getLegacyBusinessProductCount,
+} from "../../data/businessProducts.js";
 
 const categories = [
-  'Agriculture',
-  'Beauty & Personal Care',
-  'Education',
-  'Electronics',
-  'Fashion',
-  'Food & Beverages',
-  'Home & Living',
-  'Professional Services',
-  'Repairs & Maintenance',
-  'Technology',
-]
-
-const MAX_IMAGE_SIZE = 1.5 * 1024 * 1024
+  "Agriculture",
+  "Beauty & Personal Care",
+  "Education",
+  "Electronics",
+  "Fashion",
+  "Food & Beverages",
+  "Home & Living",
+  "Professional Services",
+  "Repairs & Maintenance",
+  "Technology",
+];
 
 const emptyForm = {
-  type: 'product',
-  name: '',
-  category: '',
-  categoryOther: '',
-  description: '',
-  priceMode: 'fixed',
-  price: '',
-  image: '',
-}
+  type: "product",
+  name: "",
+  category: "",
+  categoryOther: "",
+  description: "",
+  priceMode: "fixed",
+  price: "",
+  imageUrl: "",
+};
 
 function formatPrice(product) {
-  if (product.priceMode === 'quote') {
-    return 'Price on request'
+  if (product.priceMode === "quote") {
+    return "Price on request";
   }
 
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
     maximumFractionDigits: 2,
-  }).format(product.price)
-}
-
-function readImageFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = () => reject(
-      new Error('The selected image could not be read.')
-    )
-
-    reader.readAsDataURL(file)
-  })
-}
-
-function createId() {
-  if (globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID()
-  }
-
-  return `draft-${Date.now()}-${Math.random()
-    .toString(16)
-    .slice(2)}`
+  }).format(Number(product.price));
 }
 
 function BusinessProductsPage() {
-  const [products, setProducts] = useState(
-    () => getBusinessProducts()
-  )
+  const [products, setProducts] = useState([]);
+  const [form, setForm] = useState({ ...emptyForm });
 
-  const [form, setForm] = useState({ ...emptyForm })
-  const [editingId, setEditingId] = useState(null)
-  const [activeFilter, setActiveFilter] = useState('all')
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [editingId, setEditingId] = useState(null);
+  const [activeFilter, setActiveFilter] = useState("all");
 
-  const imageInputRef = useRef(null)
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
-  const isEditing = Boolean(editingId)
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [legacyDraftCount] = useState(() =>
+    getLegacyBusinessProductCount()
+  );
+
+  const isEditing = Boolean(editingId);
+
+  // LOAD PRODUCTS FROM MONGODB
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      setIsLoading(true);
+      setError("");
+
+      try {
+        const savedProducts = await getBusinessProducts();
+
+        if (!cancelled) {
+          setProducts(savedProducts);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.message || "Unable to load your listings."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadProducts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredProducts = products.filter((product) => {
-    if (activeFilter === 'all') return true
-    return product.type === activeFilter
-  })
+    if (activeFilter === "all") return true;
+
+    return product.type === activeFilter;
+  });
 
   function updateField(event) {
-    const { name, value } = event.target
+    const { name, value } = event.target;
 
     setForm((current) => ({
       ...current,
       [name]: value,
-    }))
+    }));
   }
 
   function changeType(type) {
     setForm((current) => ({
       ...current,
       type,
-    }))
+    }));
   }
 
   function changeCategory(event) {
-    const category = event.target.value
+    const category = event.target.value;
 
     setForm((current) => ({
       ...current,
       category,
       categoryOther:
-        category === 'Other' ? current.categoryOther : '',
-    }))
+        category === "Other" ? current.categoryOther : "",
+    }));
   }
 
   function resetForm() {
-    setForm({ ...emptyForm })
-    setEditingId(null)
-    setError('')
-
-    if (imageInputRef.current) {
-      imageInputRef.current.value = ''
-    }
+    setForm({ ...emptyForm });
+    setEditingId(null);
+    setError("");
   }
 
-  async function handleImageChange(event) {
-    const file = event.target.files?.[0]
+  // CREATE OR UPDATE LISTING
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-    if (!file) return
-
-    setError('')
-
-    if (!file.type.startsWith('image/')) {
-      setError('Please select a valid image file.')
-      event.target.value = ''
-      return
-    }
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      setError('Please choose an image smaller than 1.5 MB.')
-      event.target.value = ''
-      return
-    }
-
-    try {
-      const image = await readImageFile(file)
-
-      setForm((current) => ({
-        ...current,
-        image,
-      }))
-    } catch {
-      setError('The image could not be loaded. Try another file.')
-    }
-  }
-
-  function handleSubmit(event) {
-    event.preventDefault()
-
-    setError('')
-    setSuccess('')
+    setError("");
+    setSuccess("");
 
     const finalCategory =
-      form.category === 'Other'
+      form.category === "Other"
         ? form.categoryOther.trim()
-        : form.category
+        : form.category;
 
     if (!finalCategory) {
-      setError('Please choose or enter a category.')
-      return
+      setError("Please choose or enter a category.");
+      return;
     }
 
-    const existingProduct = products.find(
-      (product) => product.id === editingId
-    )
+    if (
+      form.priceMode === "fixed" &&
+      (!Number.isFinite(Number(form.price)) ||
+        Number(form.price) <= 0)
+    ) {
+      setError("Enter a valid price greater than zero.");
+      return;
+    }
 
-    const now = new Date().toISOString()
+    const currentEditingId = editingId;
 
-    const product = {
-      id: editingId || createId(),
+    const productData = {
+      id: currentEditingId || undefined,
       type: form.type,
       name: form.name.trim(),
       category: finalCategory,
       description: form.description.trim(),
       priceMode: form.priceMode,
       price:
-        form.priceMode === 'fixed'
+        form.priceMode === "fixed"
           ? Number(form.price)
           : null,
-      image: form.image,
-      status: 'draft',
-      createdAt: existingProduct?.createdAt || now,
-      updatedAt: now,
-    }
+      imageUrl: form.imageUrl.trim(),
+    };
 
-    const result = saveBusinessProduct(product)
+    setIsSaving(true);
 
-    if (!result.success) {
+    try {
+      const savedProduct = await saveBusinessProduct(productData);
+
+      setProducts((current) => {
+        const alreadyExists = current.some(
+          (item) => item.id === savedProduct.id
+        );
+
+        if (alreadyExists) {
+          return current.map((item) =>
+            item.id === savedProduct.id
+              ? savedProduct
+              : item
+          );
+        }
+
+        return [savedProduct, ...current];
+      });
+
+      setSuccess(
+        currentEditingId
+          ? "Your draft listing has been updated."
+          : "Your listing has been saved to your account."
+      );
+
+      resetForm();
+    } catch (err) {
       setError(
-        'Could not save this listing in browser storage. Try a smaller image or remove the image and save again.'
-      )
-      return
+        err.message || "Could not save your listing."
+      );
+    } finally {
+      setIsSaving(false);
     }
-
-    setProducts(result.products)
-
-    setSuccess(
-      isEditing
-        ? 'Your draft listing has been updated.'
-        : 'Your listing has been saved as a draft.'
-    )
-
-    resetForm()
   }
 
+  // EDIT LISTING
   function handleEdit(product) {
-    const savedCategory = product.category || ''
-    const isStandardCategory = categories.includes(savedCategory)
+    const savedCategory = product.category || "";
+    const isStandardCategory = categories.includes(savedCategory);
 
-    setEditingId(product.id)
+    setEditingId(product.id);
 
     setForm({
       type: product.type,
@@ -239,55 +241,61 @@ function BusinessProductsPage() {
       category: isStandardCategory
         ? savedCategory
         : savedCategory
-          ? 'Other'
-          : '',
+          ? "Other"
+          : "",
       categoryOther:
-        !isStandardCategory && savedCategory !== 'Other'
+        !isStandardCategory && savedCategory
           ? savedCategory
-          : '',
-      description: product.description,
-      priceMode: product.priceMode,
+          : "",
+      description: product.description || "",
+      priceMode: product.priceMode || "fixed",
       price:
-        product.priceMode === 'fixed'
+        product.priceMode === "fixed"
           ? String(product.price)
-          : '',
-      image: product.image || '',
-    })
+          : "",
+      imageUrl: product.imageUrl || "",
+    });
 
-    setError('')
-    setSuccess('')
-
-    if (imageInputRef.current) {
-      imageInputRef.current.value = ''
-    }
+    setError("");
+    setSuccess("");
 
     window.scrollTo({
       top: 0,
-      behavior: 'smooth',
-    })
+      behavior: "smooth",
+    });
   }
 
-  function handleDelete(id) {
+  // DELETE LISTING
+  async function handleDelete(id) {
     const confirmed = window.confirm(
-      'Remove this draft listing? This cannot be undone.'
-    )
+      "Remove this draft listing? This cannot be undone."
+    );
 
-    if (!confirmed) return
+    if (!confirmed) return;
 
-    const result = deleteBusinessProduct(id)
+    setError("");
+    setSuccess("");
+    setDeletingId(id);
 
-    if (!result.success) {
-      setError('Could not remove this listing. Please try again.')
-      return
+    try {
+      await deleteBusinessProduct(id);
+
+      setProducts((current) =>
+        current.filter((product) => product.id !== id)
+      );
+
+      if (editingId === id) {
+        resetForm();
+      }
+
+      setSuccess("Draft listing removed.");
+    } catch (err) {
+      setError(
+        err.message || "Could not remove this listing."
+      );
+    } finally {
+      setDeletingId(null);
     }
-
-    setProducts(result.products)
-
-    if (editingId === id) {
-      resetForm()
-    }
-
-    setSuccess('Draft listing removed.')
   }
 
   return (
@@ -301,9 +309,8 @@ function BusinessProductsPage() {
           <h2>Products & Services</h2>
 
           <p>
-            Add the products and services your business offers.
-            Your listings will be saved as drafts until publishing
-            is connected.
+            Manage the products and services your business offers.
+            Your listings are now saved to your Uplinka account.
           </p>
         </div>
 
@@ -320,24 +327,47 @@ function BusinessProductsPage() {
         <Package size={19} />
 
         <p>
-          Draft mode: these listings are saved only in this browser.
-          They are not visible to promoters or customers yet.
+          Database mode: your listings are saved to your account.
+          They remain private drafts and are not visible to
+          promoters or customers yet.
         </p>
       </div>
 
+      {legacyDraftCount > 0 && (
+        <div className="business-products-notice">
+          <ImagePlus size={19} />
+
+          <p>
+            You have {legacyDraftCount} previous browser
+            {legacyDraftCount === 1 ? " draft" : " drafts"}.
+            They have not been migrated to your account yet.
+            They have not been deleted. Keep this browser data
+            until we complete the migration.
+          </p>
+        </div>
+      )}
+
       {error && (
-        <div className="business-products-message is-error" role="alert">
+        <div
+          className="business-products-message is-error"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <div className="business-products-message is-success" role="status">
+        <div
+          className="business-products-message is-success"
+          role="status"
+        >
           {success}
         </div>
       )}
 
       <div className="business-products-layout">
+        {/* PRODUCT FORM */}
+
         <form
           className="business-product-form"
           onSubmit={handleSubmit}
@@ -345,13 +375,13 @@ function BusinessProductsPage() {
           <div className="business-product-form__heading">
             <div>
               <span className="business-products-step">
-                {isEditing ? 'EDIT LISTING' : 'NEW LISTING'}
+                {isEditing ? "EDIT LISTING" : "NEW LISTING"}
               </span>
 
               <h3>
                 {isEditing
-                  ? 'Update your listing'
-                  : 'Add a product or service'}
+                  ? "Update your listing"
+                  : "Add a product or service"}
               </h3>
             </div>
 
@@ -367,7 +397,7 @@ function BusinessProductsPage() {
             )}
           </div>
 
-          {/* PRODUCT OR SERVICE SELECTION */}
+          {/* TYPE */}
 
           <div className="business-product-field">
             <label>What are you adding?</label>
@@ -375,11 +405,12 @@ function BusinessProductsPage() {
             <div className="business-product-type-options">
               <button
                 type="button"
-                className={`business-product-type-card ${
-                  form.type === 'product' ? 'is-selected' : ''
-                }`}
-                onClick={() => changeType('product')}
-                aria-pressed={form.type === 'product'}
+                className={
+                  "business-product-type-card " +
+                  (form.type === "product" ? "is-selected" : "")
+                }
+                onClick={() => changeType("product")}
+                aria-pressed={form.type === "product"}
               >
                 <span className="business-product-type-card__icon">
                   <Package size={25} />
@@ -393,7 +424,7 @@ function BusinessProductsPage() {
                 </span>
 
                 <span className="business-product-type-card__check">
-                  {form.type === 'product' && (
+                  {form.type === "product" && (
                     <CheckCircle2 size={20} />
                   )}
                 </span>
@@ -401,11 +432,12 @@ function BusinessProductsPage() {
 
               <button
                 type="button"
-                className={`business-product-type-card ${
-                  form.type === 'service' ? 'is-selected' : ''
-                }`}
-                onClick={() => changeType('service')}
-                aria-pressed={form.type === 'service'}
+                className={
+                  "business-product-type-card " +
+                  (form.type === "service" ? "is-selected" : "")
+                }
+                onClick={() => changeType("service")}
+                aria-pressed={form.type === "service"}
               >
                 <span className="business-product-type-card__icon">
                   <Store size={25} />
@@ -419,7 +451,7 @@ function BusinessProductsPage() {
                 </span>
 
                 <span className="business-product-type-card__check">
-                  {form.type === 'service' && (
+                  {form.type === "service" && (
                     <CheckCircle2 size={20} />
                   )}
                 </span>
@@ -431,9 +463,9 @@ function BusinessProductsPage() {
 
           <div className="business-product-field">
             <label htmlFor="listing-name">
-              {form.type === 'product'
-                ? 'Product name'
-                : 'Service name'}
+              {form.type === "product"
+                ? "Product name"
+                : "Service name"}
             </label>
 
             <input
@@ -443,9 +475,9 @@ function BusinessProductsPage() {
               value={form.name}
               onChange={updateField}
               placeholder={
-                form.type === 'product'
-                  ? 'e.g. Wireless headphones'
-                  : 'e.g. Website design service'
+                form.type === "product"
+                  ? "e.g. Wireless headphones"
+                  : "e.g. Website design service"
               }
               maxLength={90}
               required
@@ -477,7 +509,7 @@ function BusinessProductsPage() {
               <option value="Other">Other</option>
             </select>
 
-            {form.category === 'Other' && (
+            {form.category === "Other" && (
               <div className="business-product-custom-category">
                 <label htmlFor="listing-custom-category">
                   Enter your category
@@ -492,7 +524,6 @@ function BusinessProductsPage() {
                   placeholder="e.g. Sports equipment"
                   maxLength={60}
                   required
-                  autoFocus
                 />
 
                 <span className="business-product-help">
@@ -513,7 +544,7 @@ function BusinessProductsPage() {
                   type="radio"
                   name="priceMode"
                   value="fixed"
-                  checked={form.priceMode === 'fixed'}
+                  checked={form.priceMode === "fixed"}
                   onChange={updateField}
                 />
                 Fixed price
@@ -524,7 +555,7 @@ function BusinessProductsPage() {
                   type="radio"
                   name="priceMode"
                   value="quote"
-                  checked={form.priceMode === 'quote'}
+                  checked={form.priceMode === "quote"}
                   onChange={updateField}
                 />
                 Price on request
@@ -532,7 +563,7 @@ function BusinessProductsPage() {
             </div>
           </div>
 
-          {form.priceMode === 'fixed' && (
+          {form.priceMode === "fixed" && (
             <div className="business-product-field">
               <label htmlFor="listing-price">
                 Price (NGN)
@@ -579,40 +610,44 @@ function BusinessProductsPage() {
             </span>
           </div>
 
-          {/* IMAGE */}
+          {/* IMAGE URL */}
 
           <div className="business-product-field">
-            <label htmlFor="listing-image">
-              Listing image
+            <label htmlFor="listing-image-url">
+              Listing image URL
               <span className="business-product-optional">
                 Optional
               </span>
             </label>
 
             <input
-              ref={imageInputRef}
-              id="listing-image"
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
+              id="listing-image-url"
+              name="imageUrl"
+              type="url"
+              value={form.imageUrl}
+              onChange={updateField}
+              placeholder="https://example.com/product-image.jpg"
             />
 
             <span className="business-product-help">
-              Choose an image up to 1.5 MB. This is stored in
-              your browser for this preview.
+              Add a publicly accessible image URL. Direct image
+              uploads will be added with cloud storage.
             </span>
           </div>
 
-          {form.image && (
+          {form.imageUrl && (
             <div className="business-product-image-preview">
-              <img src={form.image} alt="Listing preview" />
+              <img
+                src={form.imageUrl}
+                alt="Listing preview"
+              />
 
               <button
                 type="button"
                 onClick={() =>
                   setForm((current) => ({
                     ...current,
-                    image: '',
+                    imageUrl: "",
                   }))
                 }
               >
@@ -625,8 +660,11 @@ function BusinessProductsPage() {
           <button
             type="submit"
             className="business-product-submit"
+            disabled={isSaving}
           >
-            {isEditing ? (
+            {isSaving ? (
+              "Saving..."
+            ) : isEditing ? (
               <>
                 <Pencil size={17} />
                 Update draft
@@ -650,9 +688,10 @@ function BusinessProductsPage() {
           <div className="business-product-list__heading">
             <div>
               <h3>Your listings</h3>
+
               <p>
-                {products.length}{' '}
-                {products.length === 1 ? 'listing' : 'listings'} saved
+                {products.length}{" "}
+                {products.length === 1 ? "listing" : "listings"} saved
               </p>
             </div>
 
@@ -661,17 +700,19 @@ function BusinessProductsPage() {
             </span>
           </div>
 
+          {/* FILTERS */}
+
           <div className="business-product-filters">
             {[
-              { label: 'All', value: 'all' },
-              { label: 'Products', value: 'product' },
-              { label: 'Services', value: 'service' },
+              { label: "All", value: "all" },
+              { label: "Products", value: "product" },
+              { label: "Services", value: "service" },
             ].map((filter) => (
               <button
                 key={filter.value}
                 type="button"
                 className={
-                  activeFilter === filter.value ? 'active' : ''
+                  activeFilter === filter.value ? "active" : ""
                 }
                 aria-pressed={activeFilter === filter.value}
                 onClick={() => setActiveFilter(filter.value)}
@@ -681,7 +722,11 @@ function BusinessProductsPage() {
             ))}
           </div>
 
-          {filteredProducts.length > 0 ? (
+          {isLoading ? (
+            <div className="business-product-empty">
+              <p>Loading your listings...</p>
+            </div>
+          ) : filteredProducts.length > 0 ? (
             <div className="business-product-list__items">
               {filteredProducts.map((product) => (
                 <article
@@ -689,21 +734,24 @@ function BusinessProductsPage() {
                   key={product.id}
                 >
                   <div className="business-product-card__image">
-                    {product.image ? (
-                      <img src={product.image} alt={product.name} />
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                      />
+                    ) : product.type === "product" ? (
+                      <Package size={24} />
                     ) : (
-                      product.type === 'product'
-                        ? <Package size={24} />
-                        : <Store size={24} />
+                      <Store size={24} />
                     )}
                   </div>
 
                   <div className="business-product-card__details">
                     <div className="business-product-card__badges">
                       <span>
-                        {product.type === 'product'
-                          ? 'Product'
-                          : 'Service'}
+                        {product.type === "product"
+                          ? "Product"
+                          : "Service"}
                       </span>
 
                       <span className="business-product-draft">
@@ -718,13 +766,13 @@ function BusinessProductsPage() {
                     <strong>{formatPrice(product)}</strong>
 
                     <small>
-                      Updated{' '}
+                      Updated{" "}
                       {new Date(product.updatedAt).toLocaleDateString(
-                        'en-NG',
+                        "en-NG",
                         {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
                         }
                       )}
                     </small>
@@ -734,7 +782,7 @@ function BusinessProductsPage() {
                     <button
                       type="button"
                       onClick={() => handleEdit(product)}
-                      aria-label={`Edit ${product.name}`}
+                      aria-label={"Edit " + product.name}
                       title="Edit listing"
                     >
                       <Pencil size={17} />
@@ -743,7 +791,8 @@ function BusinessProductsPage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(product.id)}
-                      aria-label={`Delete ${product.name}`}
+                      disabled={deletingId === product.id}
+                      aria-label={"Delete " + product.name}
                       title="Delete listing"
                     >
                       <Trash2 size={17} />
@@ -755,7 +804,7 @@ function BusinessProductsPage() {
           ) : (
             <div className="business-product-empty">
               <div>
-                {activeFilter === 'service' ? (
+                {activeFilter === "service" ? (
                   <Store size={26} />
                 ) : (
                   <ImagePlus size={26} />
@@ -764,20 +813,20 @@ function BusinessProductsPage() {
 
               <h4>
                 {products.length === 0
-                  ? 'No listings yet'
-                  : 'No listings in this category'}
+                  ? "No listings yet"
+                  : "No listings in this category"}
               </h4>
 
               <p>
                 {products.length === 0
-                  ? 'Add your first product or service using the form.'
-                  : 'Try another filter to see your saved listings.'}
+                  ? "Add your first product or service using the form."
+                  : "Try another filter to see your saved listings."}
               </p>
 
               {products.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveFilter('all')}
+                  onClick={() => setActiveFilter("all")}
                 >
                   Show all listings
                 </button>
@@ -787,7 +836,7 @@ function BusinessProductsPage() {
         </div>
       </div>
     </section>
-  )
+  );
 }
 
-export default BusinessProductsPage
+export default BusinessProductsPage;
