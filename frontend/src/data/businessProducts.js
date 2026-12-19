@@ -23,6 +23,85 @@ export async function getBusinessProducts() {
     : [];
 }
 
+// UPLOAD PRODUCT IMAGE TO CLOUDINARY
+export function uploadBusinessProductImage(file, onProgress = () => {}) {
+  return new Promise((resolve, reject) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      reject(new Error("Choose a JPG, PNG, or WebP image."));
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error("Image must be 5 MB or smaller."));
+      return;
+    }
+
+    const uploadUrl = import.meta.env.DEV
+      ? "http://localhost:5000/api/products/upload-image"
+      : "/api/products/upload-image";
+
+    const xhr = new XMLHttpRequest();
+    const formData = new FormData();
+
+    formData.append("image", file);
+
+    xhr.open("POST", uploadUrl);
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        const percentage = Math.round(
+          (event.loaded / event.total) * 100
+        );
+
+        onProgress(percentage);
+      }
+    };
+
+    xhr.onload = () => {
+      let result = {};
+
+      try {
+        result = JSON.parse(xhr.responseText);
+      } catch {
+        result = {};
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(
+          new Error(
+            result.message || "Unable to upload image."
+          )
+        );
+        return;
+      }
+
+      if (!result.imageUrl) {
+        reject(new Error("The server did not return an image URL."));
+        return;
+      }
+
+      resolve(result);
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error while uploading image."));
+    };
+
+    xhr.onabort = () => {
+      reject(new Error("Image upload was cancelled."));
+    };
+
+    xhr.send(formData);
+  });
+}
+
 // CREATE OR UPDATE A LISTING
 export async function saveBusinessProduct(product) {
   const isEditing = Boolean(product.id);
