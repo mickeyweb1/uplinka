@@ -659,17 +659,25 @@ useEffect(() => {
                   </div>
 
                   <button
-                    type="button"
-                    className="admin-quick-link"
-                    onClick={() => openSection('sellers')}
-                  >
-                    <span className="admin-quick-link__icon">
-                      <Store size={18} />
-                    </span>
-                    <span>
-                      <strong>Seller applications</strong>
-                      <small>{pendingCounts.sellers} waiting for review</small>
-                      <button
+  type="button"
+  className="admin-quick-link"
+  onClick={() => openSection("sellers")}
+>
+  <span className="admin-quick-link__icon">
+    <Store size={18} />
+  </span>
+
+  <span>
+    <strong>Seller applications</strong>
+    <small>
+      {pendingCounts.sellers} waiting for review
+    </small>
+  </span>
+
+  <ArrowUpRight size={17} />
+</button>
+
+<button
   type="button"
   className="admin-quick-link"
   onClick={() => openSection("campaigns")}
@@ -687,6 +695,7 @@ useEffect(() => {
 
   <ArrowUpRight size={17} />
 </button>
+                  
                     </span>
                     <ArrowUpRight size={17} />
                   </button>
