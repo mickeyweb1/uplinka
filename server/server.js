@@ -49,12 +49,9 @@ const corsOptions = {
 };
 
 app.use(helmet());
-
 app.use(cors(corsOptions));
 
 app.use(express.json({ limit: "1mb" }));
-app.use("/api/admin/campaigns", adminCampaignRoutes);
-
 app.use(cookieParser());
 
 // API health check
@@ -65,11 +62,13 @@ app.get("/", (req, res) => {
   });
 });
 
-// Admin authentication routes
+// Routes
 app.use("/api/admin/auth", adminAuthRoutes);
 app.use("/api/auth", authRoutes);
+
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/campaigns", campaignRoutes);
+app.use("/api/admin/campaigns", adminCampaignRoutes);
 
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
