@@ -651,28 +651,74 @@ async function handleImageChange(event) {
 
           {/* IMAGE URL */}
 
-          <div className="business-product-field">
-            <label htmlFor="listing-image-url">
-              Listing image URL
-              <span className="business-product-optional">
-                Optional
-              </span>
-            </label>
+{/* PRODUCT IMAGE UPLOAD */}
 
-            <input
-              id="listing-image-url"
-              name="imageUrl"
-              type="url"
-              value={form.imageUrl}
-              onChange={updateField}
-              placeholder="https://example.com/product-image.jpg"
-            />
+<div className="business-product-field">
+  <label htmlFor="listing-image">
+    Listing image
 
-            <span className="business-product-help">
-              Add a publicly accessible image URL. Direct image
-              uploads will be added with cloud storage.
-            </span>
-          </div>
+    <span className="business-product-optional">
+      Optional
+    </span>
+  </label>
+
+  <input
+    id="listing-image"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    onChange={handleImageChange}
+    disabled={isUploadingImage || isSaving}
+  />
+
+  <span className="business-product-help">
+    Choose an image from your phone or computer.
+    JPG, PNG and WebP are supported. Maximum size: 5 MB.
+  </span>
+
+  {isUploadingImage && (
+    <div className="business-product-upload-status">
+      <div
+        className="business-product-upload-progress"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={uploadProgress}
+      >
+        <div
+          className="business-product-upload-progress__bar"
+          style={{ width: `${uploadProgress}%` }}
+        />
+      </div>
+
+      <span>
+        Uploading image... {uploadProgress}%
+      </span>
+    </div>
+  )}
+
+  {form.imageUrl && (
+    <div className="business-product-image-preview">
+      <img
+        src={form.imageUrl}
+        alt="Listing preview"
+      />
+
+      <button
+        type="button"
+        disabled={isUploadingImage}
+        onClick={() =>
+          setForm((current) => ({
+            ...current,
+            imageUrl: "",
+          }))
+        }
+      >
+        <X size={15} />
+        Remove image
+      </button>
+    </div>
+  )}
+</div>
 
           {form.imageUrl && (
             <div className="business-product-image-preview">
