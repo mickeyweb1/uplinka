@@ -4417,3 +4417,270 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Campaign review status */
+
+.business-campaign-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 20px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.business-campaign-status--draft {
+  background: #F5F1E8;
+  color: #79684B;
+}
+
+.business-campaign-status--pending {
+  background: #FBF1E6;
+  color: #946126;
+}
+
+.business-campaign-status--active {
+  background: #E8F0EA;
+  color: #176B4D;
+}
+
+.business-campaign-status--rejected {
+  background: #F9ECEA;
+  color: #A04439;
+}
+
+.business-campaign-status--paused {
+  background: #EAF0F8;
+  color: #426C9B;
+}
+
+.business-campaign-review-note {
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px;
+  background: #F1F4F1;
+  color: #526158;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.business-campaign-rejection {
+  border: 1px solid #EBD2CE;
+  border-radius: 9px;
+  padding: 11px;
+  background: #FBF0EE;
+}
+
+.business-campaign-rejection strong {
+  color: #9C4036;
+  font-size: 12px;
+}
+
+.business-campaign-rejection p {
+  margin: 6px 0;
+  color: #694842;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.business-campaign-rejection small {
+  color: #94635C;
+  font-size: 10px;
+}
+
+/* Admin campaign review panel */
+
+.admin-campaign-review-list {
+  display: grid;
+  gap: 13px;
+}
+
+.admin-campaign-review-card__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.admin-campaign-review-card__heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.admin-campaign-review-card__heading p {
+  margin: 6px 0 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-campaign-review-card__reward {
+  flex: 0 0 auto;
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #E8F0EA;
+  color: #176B4D;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.admin-campaign-review-card__business,
+.admin-campaign-review-card__product {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--admin-border);
+  padding-top: 11px;
+}
+
+.admin-campaign-review-card__business strong,
+.admin-campaign-review-card__product strong {
+  color: var(--admin-ink);
+  font-size: 12px;
+}
+
+.admin-campaign-review-card__business span,
+.admin-campaign-review-card__product small {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-campaign-review-card__product > span,
+.admin-campaign-review-card__description strong {
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+.admin-campaign-review-card__description p {
+  margin: 6px 0 0;
+  color: #4F5D55;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.admin-campaign-review-card__policy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-campaign-reject-form {
+  display: grid;
+  gap: 9px;
+  border: 1px solid #EBD2CE;
+  border-radius: 9px;
+  padding: 13px;
+  background: #FBF7F6;
+}
+
+.admin-campaign-reject-form label {
+  color: var(--admin-ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.admin-campaign-reject-form textarea {
+  width: 100%;
+  min-height: 95px;
+  resize: vertical;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  padding: 10px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.admin-campaign-reject-form > span {
+  color: var(--admin-muted);
+  font-size: 10px;
+}
+
+.admin-campaign-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-campaign-toolbar p {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.admin-campaign-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--admin-border);
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: #fff;
+  color: var(--admin-ink);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-campaign-toolbar button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.admin-campaign-feedback {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+  padding: 11px 13px;
+  font-size: 11px;
+}
+
+.admin-campaign-feedback span {
+  flex: 1;
+}
+
+.admin-campaign-feedback button {
+  display: inline-flex;
+  border: 0;
+  padding: 2px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.admin-campaign-feedback.is-success {
+  background: #E8F0EA;
+  color: #176B4D;
+}
+
+.admin-campaign-feedback.is-error {
+  background: #F9ECEA;
+  color: #A04439;
+}
+
+@media (max-width: 640px) {
+  .admin-campaign-review-card__heading {
+    flex-direction: column;
+  }
+
+  .admin-campaign-review-card__reward {
+    width: fit-content;
+  }
+
+  .admin-campaign-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-campaign-toolbar button {
+    width: 100%;
+    justify-content: center;
+  }
+}
