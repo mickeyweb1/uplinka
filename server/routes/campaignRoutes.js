@@ -8,6 +8,7 @@ import {
   createCampaign,
   updateCampaign,
   deleteCampaign,
+  submitCampaignForReview,
 } from "../controllers/campaignController.js";
 
 const router = express.Router();
@@ -30,6 +31,10 @@ router.use(requireBusinessAccount);
 router.get("/", getMyCampaigns);
 
 router.post("/", createCampaign);
+router.post(
+  "/:campaignId/submit-review",
+  submitCampaignForReview
+);
 
 router.patch("/:campaignId", updateCampaign);
 
