@@ -18,6 +18,7 @@ import {
   saveBusinessProduct,
   deleteBusinessProduct,
   getLegacyBusinessProductCount,
+  uploadBusinessProductImage
 } from "../../data/businessProducts.js";
 
 const categories = [
@@ -65,6 +66,8 @@ function BusinessProductsPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+const [uploadProgress, setUploadProgress] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
 
   const [error, setError] = useState("");
@@ -118,6 +121,42 @@ function BusinessProductsPage() {
 
   function updateField(event) {
     const { name, value } = event.target;
+
+    // SELECT AND UPLOAD PRODUCT IMAGE
+async function handleImageChange(event) {
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+
+  if (!file) return;
+
+  setError("");
+  setSuccess("");
+
+  setIsUploadingImage(true);
+  setUploadProgress(0);
+
+  try {
+    const result = await uploadBusinessProductImage(
+      file,
+      setUploadProgress
+    );
+
+    setForm((current) => ({
+      ...current,
+      imageUrl: result.imageUrl,
+    }));
+
+    setSuccess(
+      "Image uploaded successfully. Save your listing to keep it."
+    );
+  } catch (err) {
+    setError(err.message || "Unable to upload image.");
+  } finally {
+    setIsUploadingImage(false);
+    setUploadProgress(0);
+    input.value = "";
+  }
+}
 
     setForm((current) => ({
       ...current,
@@ -660,7 +699,7 @@ function BusinessProductsPage() {
           <button
             type="submit"
             className="business-product-submit"
-            disabled={isSaving}
+           disabled={isSaving || isUploadingImage}
           >
             {isSaving ? (
               "Saving..."
