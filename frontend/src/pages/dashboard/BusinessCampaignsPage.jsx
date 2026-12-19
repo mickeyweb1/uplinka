@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -56,10 +56,13 @@ function formatReward(campaign) {
 }
 
 function BusinessCampaignsPage() {
-  const [products] = useState(() => getBusinessProducts())
-  const [campaigns, setCampaigns] = useState(
-    () => getBusinessCampaigns()
-  )
+const [products, setProducts] = useState([])
+const [isLoadingProducts, setIsLoadingProducts] = useState(true)
+const [productLoadError, setProductLoadError] = useState('')
+
+const [campaigns, setCampaigns] = useState(
+  () => getBusinessCampaigns()
+)
 
   const [form, setForm] = useState({ ...emptyForm })
   const [editingId, setEditingId] = useState(null)
@@ -73,6 +76,41 @@ function BusinessCampaignsPage() {
   )
 
   const rewardNumber = Number(form.rewardValue)
+
+  useEffect(() => {
+  let cancelled = false
+
+  async function loadProducts() {
+    setIsLoadingProducts(true)
+    setProductLoadError('')
+
+    try {
+      const result = await getBusinessProducts()
+
+      if (!cancelled) {
+        setProducts(
+          Array.isArray(result) ? result : []
+        )
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setProductLoadError(
+          error.message || 'Unable to load your products and services.'
+        )
+      }
+    } finally {
+      if (!cancelled) {
+        setIsLoadingProducts(false)
+      }
+    }
+  }
+
+  loadProducts()
+
+  return () => {
+    cancelled = true
+  }
+}, [])
 
   const estimatedReward =
     selectedProduct?.priceMode === 'fixed' &&
@@ -258,7 +296,20 @@ function BusinessCampaignsPage() {
         </div>
       )}
 
-      {products.length === 0 ? (
+      {isLoadingProducts ? (
+  <div className="business-product-empty">
+    <Package size={26} />
+    <h4>Loading your products...</h4>
+    <p>Connecting to your saved business listings.</p>
+  </div>
+) : productLoadError ? (
+  <div
+    className="business-products-message is-error"
+    role="alert"
+  >
+    {productLoadError}
+  </div>
+) : products.length === 0 ? (
         <div className="business-product-empty">
           <div>
             <Package size={27} />
