@@ -76,6 +76,23 @@ const campaignSchema = new mongoose.Schema(
       enum: ["manual"],
       default: "manual",
     },
+    reviewNote: {
+  type: String,
+  trim: true,
+  maxlength: 1000,
+  default: "",
+},
+
+reviewedBy: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
+
+reviewedAt: {
+  type: Date,
+  default: null,
+},
 
     status: {
       type: String,
