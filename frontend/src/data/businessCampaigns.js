@@ -56,5 +56,16 @@ export async function deleteBusinessCampaign(id) {
     }
   );
 
+  // SUBMIT CAMPAIGN FOR ADMIN REVIEW
+export async function submitBusinessCampaignForReview(id) {
+  const result = await apiRequest(
+    `/api/campaigns/${encodeURIComponent(id)}/submit-review`,
+    {
+      method: "POST",
+    }
+  );
+
+  return result.campaign;
+}
   return true;
 }
