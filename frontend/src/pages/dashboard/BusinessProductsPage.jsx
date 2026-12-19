@@ -119,10 +119,16 @@ const [uploadProgress, setUploadProgress] = useState(0);
     return product.type === activeFilter;
   });
 
-  function updateField(event) {
-    const { name, value } = event.target;
+function updateField(event) {
+  const { name, value } = event.target;
 
-    // SELECT AND UPLOAD PRODUCT IMAGE
+  setForm((current) => ({
+    ...current,
+    [name]: value,
+  }));
+}
+
+// SELECT AND UPLOAD PRODUCT IMAGE
 async function handleImageChange(event) {
   const input = event.currentTarget;
   const file = input.files?.[0];
@@ -157,12 +163,6 @@ async function handleImageChange(event) {
     input.value = "";
   }
 }
-
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  }
 
   function changeType(type) {
     setForm((current) => ({
@@ -719,28 +719,6 @@ async function handleImageChange(event) {
     </div>
   )}
 </div>
-
-          {form.imageUrl && (
-            <div className="business-product-image-preview">
-              <img
-                src={form.imageUrl}
-                alt="Listing preview"
-              />
-
-              <button
-                type="button"
-                onClick={() =>
-                  setForm((current) => ({
-                    ...current,
-                    imageUrl: "",
-                  }))
-                }
-              >
-                <X size={15} />
-                Remove image
-              </button>
-            </div>
-          )}
 
           <button
             type="submit"
