@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
+import { getCloudinary } from "../config/cloudinary.js";
 
 const cleanText = (value, maxLength = 200) => {
   if (typeof value !== "string") return "";
@@ -20,6 +21,87 @@ const serializeProduct = (product) => ({
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
 });
+
+const hasValidImageSignature = (buffer) => {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) {
+    return false;
+  }
+
+  const isJpeg =
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff;
+
+  const isPng = buffer
+    .subarray(0, 8)
+    .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+
+  const isWebp =
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP";
+
+  return isJpeg || isPng || isWebp;
+};
+
+// UPLOAD PRODUCT IMAGE TO CLOUDINARY
+export const uploadProductImage = async (req, res) => {
+  try {
+    if (!hasValidImageSignature(req.file?.buffer)) {
+      return res.status(400).json({
+        success: false,
+        message: "The selected file is not a valid supported image.",
+      });
+    }
+
+    const cloudinary = getCloudinary();
+
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: `uplinka/products/${req.user._id}`,
+          resource_type: "image",
+          allowed_formats: ["jpg", "jpeg", "png", "webp"],
+          transformation: [
+            {
+              width: 1600,
+              height: 1600,
+              crop: "limit",
+              quality: "auto",
+              fetch_format: "auto",
+            },
+          ],
+        },
+        (error, uploadedImage) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve(uploadedImage);
+          }
+        }
+      );
+
+      stream.end(req.file.buffer);
+    });
+
+    if (!result?.secure_url) {
+      throw new Error("Cloudinary did not return an image URL.");
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Image uploaded successfully.",
+      imageUrl: result.secure_url,
+      publicId: result.public_id,
+    });
+  } catch (error) {
+    console.error("Product image upload failed:", error.message);
+
+    return res.status(502).json({
+      success: false,
+      message: "Image upload failed. Please try again.",
+    });
+  }
+};
 
 const validateProductInput = (body = {}) => {
   const input =

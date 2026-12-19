@@ -2,6 +2,15 @@ import express from "express";
 
 import authenticate from "../middleware/authenticate.js";
 import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
+import handleProductImageUpload from "../middleware/uploadProductImage.js";
+
+import {
+  getMyProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  uploadProductImage,
+} from "../controllers/productController.js";
 
 import {
   getMyProducts,
@@ -26,6 +35,11 @@ const requireBusinessAccount = (req, res, next) => {
 router.use(requireTrustedOrigin);
 router.use(authenticate);
 router.use(requireBusinessAccount);
+router.post(
+  "/upload-image",
+  handleProductImageUpload,
+  uploadProductImage
+);
 
 router.get("/", getMyProducts);
 
