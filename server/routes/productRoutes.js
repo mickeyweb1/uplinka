@@ -12,13 +12,6 @@ import {
   uploadProductImage,
 } from "../controllers/productController.js";
 
-import {
-  getMyProducts,
-  createProduct,
-  updateProduct,
-  deleteProduct,
-} from "../controllers/productController.js";
-
 const router = express.Router();
 
 const requireBusinessAccount = (req, res, next) => {
@@ -35,12 +28,15 @@ const requireBusinessAccount = (req, res, next) => {
 router.use(requireTrustedOrigin);
 router.use(authenticate);
 router.use(requireBusinessAccount);
+
+// Upload product image
 router.post(
   "/upload-image",
   handleProductImageUpload,
   uploadProductImage
 );
 
+// Product routes
 router.get("/", getMyProducts);
 
 router.post("/", createProduct);
