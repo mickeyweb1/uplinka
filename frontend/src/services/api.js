@@ -1,9 +1,6 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? "http://localhost:5000"
-    : "https://uplinkay.onrender.com")
-).replace(/\/+$/, "");
+const API_BASE_URL = import.meta.env.DEV
+  ? "http://localhost:5000"
+  : "";
 
 export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
