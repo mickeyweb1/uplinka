@@ -725,59 +725,121 @@ async function handleDelete(id) {
   </div>
 ) : campaigns.length > 0 ? (
               <div className="business-campaign-list__items">
-                {campaigns.map((campaign) => (
-                  <article
-                    className="business-campaign-card"
-                    key={campaign.id}
-                  >
-                    <div className="business-campaign-card__top">
-                      <span className="business-campaign-draft">
-                        Draft
-                      </span>
+                {campaigns.map((campaign) => {
+  const status = campaign.status || "draft";
 
-                      <span>
-                        {campaign.productType === 'service'
-                          ? 'Service'
-                          : 'Product'}
-                      </span>
-                    </div>
+  const statusLabels = {
+    draft: "Draft",
+    pending: "Pending review",
+    active: "Approved",
+    rejected: "Rejected",
+    paused: "Paused",
+  };
 
-                    <h4>{campaign.title}</h4>
+  const canEdit = ["draft", "rejected"].includes(status);
 
-                    <p className="business-campaign-card__product">
-                      Linked listing: {campaign.productName}
-                    </p>
+  return (
+    <article
+      className="business-campaign-card"
+      key={campaign.id}
+    >
+      <div className="business-campaign-card__top">
+        <span
+          className={`business-campaign-status business-campaign-status--${status}`}
+        >
+          {statusLabels[status] || "Draft"}
+        </span>
 
-                    <p>{campaign.description}</p>
+        <span>
+          {campaign.productType === "service"
+            ? "Service"
+            : "Product"}
+        </span>
+      </div>
 
-                    <div className="business-campaign-card__reward">
-                      {formatReward(campaign)}
-                    </div>
+      <h4>{campaign.title}</h4>
 
-                    <div className="business-campaign-card__approval">
-                      Manual promoter approval
-                    </div>
+      <p className="business-campaign-card__product">
+        Linked listing: {campaign.productName}
+      </p>
 
-                    <div className="business-campaign-card__actions">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(campaign)}
-                      >
-                        <Pencil size={15} />
-                        Edit
-                      </button>
+      <p>{campaign.description}</p>
 
-                     <button
-  type="button"
-  onClick={() => handleDelete(campaign.id)}
-  disabled={deletingId === campaign.id}
->
-  <Trash2 size={15} />
-  {deletingId === campaign.id ? "Deleting..." : "Delete"}
-</button>
-                    </div>
-                  </article>
-                ))}
+      <div className="business-campaign-card__reward">
+        {formatReward(campaign)}
+      </div>
+
+      <div className="business-campaign-card__approval">
+        Manual promoter approval
+      </div>
+
+      {status === "pending" && (
+        <p className="business-campaign-review-note">
+          Your campaign has been submitted and is waiting for admin review.
+        </p>
+      )}
+
+      {status === "rejected" && campaign.reviewNote && (
+        <div className="business-campaign-rejection">
+          <strong>Admin feedback</strong>
+          <p>{campaign.reviewNote}</p>
+          <small>Edit the campaign and save it again to resubmit.</small>
+        </div>
+      )}
+
+      {status === "active" && (
+        <p className="business-campaign-review-note">
+          Your campaign has been approved. Promoter discovery and campaign
+          tracking are still being connected.
+        </p>
+      )}
+
+      {status === "paused" && (
+        <p className="business-campaign-review-note">
+          This campaign is currently paused.
+        </p>
+      )}
+
+      <div className="business-campaign-card__actions">
+        {status === "draft" && (
+          <button
+            type="button"
+            onClick={() => handleSubmitForReview(campaign)}
+            disabled={submittingId === campaign.id}
+          >
+            <Send size={15} />
+            {submittingId === campaign.id
+              ? "Submitting..."
+              : "Submit for review"}
+          </button>
+        )}
+
+        {canEdit && (
+          <>
+            <button
+              type="button"
+              onClick={() => handleEdit(campaign)}
+            >
+              <Pencil size={15} />
+              Edit
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleDelete(campaign.id)}
+              disabled={deletingId === campaign.id}
+            >
+              <Trash2 size={15} />
+              {deletingId === campaign.id
+                ? "Deleting..."
+                : "Delete"}
+            </button>
+          </>
+        )}
+      </div>
+    </article>
+  );
+})}
               </div>
             ) : (
               <div className="business-product-empty">
