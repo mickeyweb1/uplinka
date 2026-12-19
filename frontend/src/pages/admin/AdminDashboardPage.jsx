@@ -6,6 +6,7 @@ import { useAdminAuth } from '../../context/AdminAuthContext.jsx'
 import AdminUsersPanel from '../../components/admin/AdminUsersPanel.jsx'
 import { apiRequest } from '../../services/api.js'
 import AdminSellerApplicationsPanel from "../../components/admin/AdminSellerApplicationsPanel.jsx";
+import AdminCampaignReviewsPanel from "../../components/admin/AdminCampaignReviewsPanel.jsx";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -30,6 +31,7 @@ const navigation = [
   { id: 'products', label: 'Product reviews', icon: PackageCheck },
   { id: 'complaints', label: 'Complaints', icon: Flag },
   { id: 'instructors', label: 'Instructor requests', icon: GraduationCap },
+  { id: "campaigns", label: "Campaign reviews", icon: Megaphone },
   { id: 'academy', label: 'Academy', icon: BookOpen },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'settings', label: 'Platform settings', icon: Settings },
@@ -259,6 +261,45 @@ useEffect(() => {
   }
 }, [])
 
+  useEffect(() => {
+  let cancelled = false;
+
+  const loadPendingCampaignCount = async () => {
+    try {
+      const result = await apiRequest(
+        "/api/admin/campaigns?status=pending&limit=1"
+      );
+
+      if (!cancelled) {
+        setCampaignPendingCount(
+          result.pagination?.total || 0
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Unable to load campaign count:",
+        error.message
+      );
+    }
+  };
+
+  loadPendingCampaignCount();
+
+  window.addEventListener(
+    "uplinka:campaigns-updated",
+    loadPendingCampaignCount
+  );
+
+  return () => {
+    cancelled = true;
+
+    window.removeEventListener(
+      "uplinka:campaigns-updated",
+      loadPendingCampaignCount
+    );
+  };
+}, []);
+
 useEffect(() => {
   let cancelled = false;
 
@@ -328,6 +369,7 @@ useEffect(() => {
 
   const pendingCounts = useMemo(() => ({
     sellers: sellerPendingCount,
+    campaigns: campaignPendingCount,
     products: products.filter((item) => item.status === 'Pending').length,
     complaints: complaints.filter(
       (item) => item.status === 'New' || item.status === 'Under review'
@@ -338,10 +380,11 @@ useEffect(() => {
   }), [sellerPendingCount, products, complaints, instructors]);
 
   const totalPending =
-    pendingCounts.sellers +
-    pendingCounts.products +
-    pendingCounts.complaints +
-    pendingCounts.instructors
+  pendingCounts.sellers +
+  pendingCounts.campaigns +
+  pendingCounts.products +
+  pendingCounts.complaints +
+  pendingCounts.instructors;
 
   function updateRecord(setter, id, status, label) {
     setter((current) =>
