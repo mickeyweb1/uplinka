@@ -319,6 +319,40 @@ async function handleDelete(id) {
   }
 }
 
+  async function handleSubmitForReview(campaign) {
+  const confirmed = window.confirm(
+    `Submit "${campaign.title}" for admin review?\n\n` +
+    "You will not be able to edit it while it is being reviewed."
+  );
+
+  if (!confirmed) return;
+
+  setError("");
+  setSuccess("");
+  setSubmittingId(campaign.id);
+
+  try {
+    const updatedCampaign =
+      await submitBusinessCampaignForReview(campaign.id);
+
+    setCampaigns((current) =>
+      current.map((item) =>
+        item.id === updatedCampaign.id
+          ? updatedCampaign
+          : item
+      )
+    );
+
+    setSuccess("Campaign submitted successfully. It is now awaiting admin review.");
+  } catch (error) {
+    setError(
+      error.message || "Unable to submit campaign for review."
+    );
+  } finally {
+    setSubmittingId(null);
+  }
+}
+
   return (
     <section className="business-campaigns-page">
       <div className="business-campaigns-heading">
@@ -662,10 +696,10 @@ async function handleDelete(id) {
   )}
 </button>
 
-            <p className="business-product-form__footnote">
-              Saving this draft does not publish the campaign
-              or activate tracking and payments.
-            </p>
+           <p className="business-product-form__footnote">
+  Save your campaign as a draft first. You can then submit it
+  for admin review from your campaign list.
+</p>
           </form>
 
           <div className="business-campaign-list">
