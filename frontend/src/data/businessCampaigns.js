@@ -1,77 +1,60 @@
+import { apiRequest } from "../services/api.js";
 
-const STORAGE_KEY = 'uplinka_business_campaigns_v1'
+const LEGACY_STORAGE_KEY = "uplinka_business_campaigns_v1";
 
-export function getBusinessCampaigns() {
+export function getLegacyBusinessCampaignCount() {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    const parsed = stored ? JSON.parse(stored) : []
+    const stored = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : [];
 
-    if (!Array.isArray(parsed)) return []
-
-    return parsed.filter(
-      (campaign) =>
-        campaign &&
-        typeof campaign.id === 'string' &&
-        typeof campaign.productId === 'string' &&
-        typeof campaign.title === 'string'
-    )
+    return Array.isArray(parsed) ? parsed.length : 0;
   } catch {
-    return []
+    return 0;
   }
 }
 
-export function saveBusinessCampaign(campaign) {
-  const currentCampaigns = getBusinessCampaigns()
+// GET CAMPAIGNS FROM MONGODB
+export async function getBusinessCampaigns() {
+  const result = await apiRequest("/api/campaigns");
 
-  const exists = currentCampaigns.some(
-    (item) => item.id === campaign.id
-  )
-
-  const updatedCampaigns = exists
-    ? currentCampaigns.map((item) =>
-        item.id === campaign.id ? campaign : item
-      )
-    : [campaign, ...currentCampaigns]
-
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedCampaigns)
-    )
-
-    return {
-      success: true,
-      campaigns: updatedCampaigns,
-    }
-  } catch {
-    return {
-      success: false,
-      campaigns: currentCampaigns,
-    }
-  }
+  return Array.isArray(result.campaigns)
+    ? result.campaigns
+    : [];
 }
 
-export function deleteBusinessCampaign(id) {
-  const currentCampaigns = getBusinessCampaigns()
+// CREATE OR UPDATE CAMPAIGN
+export async function saveBusinessCampaign(campaign) {
+  const isEditing = Boolean(campaign.id);
 
-  const updatedCampaigns = currentCampaigns.filter(
-    (campaign) => campaign.id !== id
-  )
+  const payload = {
+    productId: campaign.productId,
+    title: campaign.title,
+    description: campaign.description,
+    rewardType: campaign.rewardType,
+    rewardValue: campaign.rewardValue,
+    requirements: campaign.requirements,
+  };
 
-  try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedCampaigns)
-    )
+  const endpoint = isEditing
+    ? "/api/campaigns/" + encodeURIComponent(campaign.id)
+    : "/api/campaigns";
 
-    return {
-      success: true,
-      campaigns: updatedCampaigns,
+  const result = await apiRequest(endpoint, {
+    method: isEditing ? "PATCH" : "POST",
+    body: JSON.stringify(payload),
+  });
+
+  return result.campaign;
+}
+
+// DELETE CAMPAIGN
+export async function deleteBusinessCampaign(id) {
+  await apiRequest(
+    "/api/campaigns/" + encodeURIComponent(id),
+    {
+      method: "DELETE",
     }
-  } catch {
-    return {
-      success: false,
-      campaigns: currentCampaigns,
-    }
-  }
+  );
+
+  return true;
 }
