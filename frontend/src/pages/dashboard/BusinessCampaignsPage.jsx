@@ -284,32 +284,37 @@ async function handleSubmit(event) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function handleDelete(id) {
-    const confirmed = window.confirm(
-      'Delete this campaign draft? This cannot be undone.'
-    )
+async function handleDelete(id) {
+  const confirmed = window.confirm(
+    "Delete this campaign draft? This cannot be undone."
+  );
 
-    if (!confirmed) return
+  if (!confirmed) return;
 
-    const result = deleteBusinessCampaign(id)
+  setError("");
+  setSuccess("");
+  setDeletingId(id);
 
-    if (!result.success) {
-      setError('Could not delete this campaign. Please try again.')
-      return
-    }
+  try {
+    await deleteBusinessCampaign(id);
 
-   setCampaigns(
-  Array.isArray(result.campaigns)
-    ? result.campaigns
-    : []
-)
+    setCampaigns((current) =>
+      current.filter((campaign) => campaign.id !== id)
+    );
 
     if (editingId === id) {
-      resetForm()
+      resetForm();
     }
 
-    setSuccess('Campaign draft deleted.')
+    setSuccess("Campaign draft deleted.");
+  } catch (error) {
+    setError(
+      error.message || "Could not delete this campaign."
+    );
+  } finally {
+    setDeletingId(null);
   }
+}
 
   return (
     <section className="business-campaigns-page">
@@ -337,18 +342,7 @@ async function handleSubmit(event) {
         </Link>
       </div>
 
-<div className="business-campaigns-notice">
-  <Megaphone size={19} />
-
-  <p>
-    Your campaign drafts are saved to your Uplinka account
-    and can be accessed across your devices. They remain
-    private and are not visible to promoters. Campaign
-    tracking and payments are not active yet.
-  </p>
-</div>
-
-      {legacyCampaignCount > 0 && (
+            {legacyCampaignCount > 0 && (
   <div className="business-products-notice">
     <ClipboardList size={19} />
 
@@ -360,6 +354,17 @@ async function handleSubmit(event) {
     </p>
   </div>
 )}
+
+<div className="business-campaigns-notice">
+  <Megaphone size={19} />
+
+  <p>
+    Your campaign drafts are saved to your Uplinka account
+    and can be accessed across your devices. They remain
+    private and are not visible to promoters. Campaign
+    tracking and payments are not active yet.
+  </p>
+</div>
 
       {error && (
         <div className="business-products-message is-error" role="alert">
