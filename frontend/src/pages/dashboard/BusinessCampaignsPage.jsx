@@ -60,9 +60,13 @@ const [products, setProducts] = useState([])
 const [isLoadingProducts, setIsLoadingProducts] = useState(true)
 const [productLoadError, setProductLoadError] = useState('')
 
-const [campaigns, setCampaigns] = useState(
-  () => getBusinessCampaigns()
-)
+const [campaigns, setCampaigns] = useState(() => {
+  const savedCampaigns = getBusinessCampaigns()
+
+  return Array.isArray(savedCampaigns)
+    ? savedCampaigns
+    : []
+})
 
   const [form, setForm] = useState({ ...emptyForm })
   const [editingId, setEditingId] = useState(null)
@@ -70,10 +74,18 @@ const [campaigns, setCampaigns] = useState(
   const [success, setSuccess] = useState('')
 
   const isEditing = Boolean(editingId)
+  // Always work with arrays, even if an unexpected value is received.
+const productList = Array.isArray(products)
+  ? products
+  : []
 
-  const selectedProduct = products.find(
-    (product) => product.id === form.productId
-  )
+const campaignList = Array.isArray(campaigns)
+  ? campaigns
+  : []
+
+const selectedProduct = productList.find(
+  (product) => product.id === form.productId
+)
 
   const rewardNumber = Number(form.rewardValue)
 
@@ -141,9 +153,9 @@ const [campaigns, setCampaigns] = useState(
     setError('')
     setSuccess('')
 
-    const product = products.find(
-      (item) => item.id === form.productId
-    )
+const product = productList.find(
+  (item) => item.id === form.productId
+)
 
     if (!product) {
       setError('Select one of your saved products or services first.')
@@ -165,9 +177,9 @@ const [campaigns, setCampaigns] = useState(
       return
     }
 
-    const existingCampaign = campaigns.find(
-      (campaign) => campaign.id === editingId
-    )
+const existingCampaign = campaignList.find(
+  (campaign) => campaign.id === editingId
+)
 
     const now = new Date().toISOString()
 
@@ -198,7 +210,11 @@ const [campaigns, setCampaigns] = useState(
       return
     }
 
-    setCampaigns(result.campaigns)
+    setCampaigns(
+  Array.isArray(result.campaigns)
+    ? result.campaigns
+    : []
+)
     setSuccess(
       isEditing
         ? 'Campaign draft updated.'
@@ -239,7 +255,11 @@ const [campaigns, setCampaigns] = useState(
       return
     }
 
-    setCampaigns(result.campaigns)
+   setCampaigns(
+  Array.isArray(result.campaigns)
+    ? result.campaigns
+    : []
+)
 
     if (editingId === id) {
       resetForm()
