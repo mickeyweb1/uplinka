@@ -18,6 +18,7 @@ import {
   getBusinessCampaigns,
   saveBusinessCampaign,
   deleteBusinessCampaign,
+  getLegacyBusinessCampaignCount,
 } from '../../data/businessCampaigns.js'
 
 const emptyForm = {
@@ -59,14 +60,19 @@ function BusinessCampaignsPage() {
 const [products, setProducts] = useState([])
 const [isLoadingProducts, setIsLoadingProducts] = useState(true)
 const [productLoadError, setProductLoadError] = useState('')
+  
+const [campaigns, setCampaigns] = useState([]);
 
-const [campaigns, setCampaigns] = useState(() => {
-  const savedCampaigns = getBusinessCampaigns()
+const [isLoadingCampaigns, setIsLoadingCampaigns] = useState(true);
+const [campaignLoadError, setCampaignLoadError] = useState("");
 
-  return Array.isArray(savedCampaigns)
-    ? savedCampaigns
-    : []
-})
+const [isSaving, setIsSaving] = useState(false);
+const [deletingId, setDeletingId] = useState(null);
+
+const [legacyCampaignCount] = useState(() =>
+  getLegacyBusinessCampaignCount()
+);
+
 
   const [form, setForm] = useState({ ...emptyForm })
   const [editingId, setEditingId] = useState(null)
@@ -124,6 +130,40 @@ const selectedProduct = productList.find(
   }
 }, [])
 
+  // LOAD CAMPAIGNS FROM MONGODB
+useEffect(() => {
+  let cancelled = false;
+
+  async function loadCampaigns() {
+    setIsLoadingCampaigns(true);
+    setCampaignLoadError("");
+
+    try {
+      const result = await getBusinessCampaigns();
+
+      if (!cancelled) {
+        setCampaigns(Array.isArray(result) ? result : []);
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setCampaignLoadError(
+          error.message || "Unable to load your campaigns."
+        );
+      }
+    } finally {
+      if (!cancelled) {
+        setIsLoadingCampaigns(false);
+      }
+    }
+  }
+
+  loadCampaigns();
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
+
   const estimatedReward =
     selectedProduct?.priceMode === 'fixed' &&
     Number(selectedProduct.price) > 0 &&
@@ -148,81 +188,84 @@ const selectedProduct = productList.find(
     setError('')
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
-    setError('')
-    setSuccess('')
+async function handleSubmit(event) {
+  event.preventDefault();
 
-const product = productList.find(
-  (item) => item.id === form.productId
-)
+  setError("");
+  setSuccess("");
 
-    if (!product) {
-      setError('Select one of your saved products or services first.')
-      return
-    }
+  const product = productList.find(
+    (item) => item.id === form.productId
+  );
 
-    const rewardValue = Number(form.rewardValue)
-
-    if (!Number.isFinite(rewardValue) || rewardValue <= 0) {
-      setError('Enter a valid commission amount.')
-      return
-    }
-
-    if (
-      form.rewardType === 'percentage' &&
-      rewardValue > 100
-    ) {
-      setError('Percentage commission cannot be more than 100%.')
-      return
-    }
-
-const existingCampaign = campaignList.find(
-  (campaign) => campaign.id === editingId
-)
-
-    const now = new Date().toISOString()
-
-    const campaign = {
-      id: editingId || createId(),
-      productId: product.id,
-      productName: product.name,
-      productType: product.type,
-      productPrice: product.price,
-      productPriceMode: product.priceMode,
-      title: form.title.trim(),
-      description: form.description.trim(),
-      rewardType: form.rewardType,
-      rewardValue,
-      requirements: form.requirements.trim(),
-      approvalMode: 'manual',
-      status: 'draft',
-      createdAt: existingCampaign?.createdAt || now,
-      updatedAt: now,
-    }
-
-    const result = saveBusinessCampaign(campaign)
-
-    if (!result.success) {
-      setError(
-        'Could not save this campaign in browser storage. Try again.'
-      )
-      return
-    }
-
-    setCampaigns(
-  Array.isArray(result.campaigns)
-    ? result.campaigns
-    : []
-)
-    setSuccess(
-      isEditing
-        ? 'Campaign draft updated.'
-        : 'Campaign draft saved successfully.'
-    )
-
-    resetForm()
+  if (!product) {
+    setError("Select one of your saved products or services first.");
+    return;
   }
+
+  const rewardValue = Number(form.rewardValue);
+
+  if (!Number.isFinite(rewardValue) || rewardValue <= 0) {
+    setError("Enter a valid commission amount.");
+    return;
+  }
+
+  if (
+    form.rewardType === "percentage" &&
+    rewardValue > 100
+  ) {
+    setError("Percentage commission cannot be more than 100%.");
+    return;
+  }
+
+  const currentEditingId = editingId;
+
+  const campaignData = {
+    id: currentEditingId || undefined,
+    productId: product.id,
+    title: form.title.trim(),
+    description: form.description.trim(),
+    rewardType: form.rewardType,
+    rewardValue,
+    requirements: form.requirements.trim(),
+  };
+
+  setIsSaving(true);
+
+  try {
+    const savedCampaign = await saveBusinessCampaign(campaignData);
+
+    setCampaigns((current) => {
+      const exists = current.some(
+        (item) => item.id === savedCampaign.id
+      );
+
+      if (exists) {
+        return current.map((item) =>
+          item.id === savedCampaign.id
+            ? savedCampaign
+            : item
+        );
+      }
+
+      return [savedCampaign, ...current];
+    });
+
+    setSuccess(
+      currentEditingId
+        ? "Campaign draft updated."
+        : "Campaign draft saved successfully."
+    );
+
+    resetForm();
+  } catch (error) {
+    setError(
+      error.message || "Could not save your campaign."
+    );
+  } finally {
+    setIsSaving(false);
+  }
+}
 
   function handleEdit(campaign) {
     setEditingId(campaign.id)
@@ -294,15 +337,29 @@ const existingCampaign = campaignList.find(
         </Link>
       </div>
 
-      <div className="business-campaigns-notice">
-        <Megaphone size={19} />
+<div className="business-campaigns-notice">
+  <Megaphone size={19} />
 
-        <p>
-          Draft mode: campaigns are saved in this browser only.
-          They are not visible to promoters, and no commission is
-          tracked or paid. Promoter approval will be manual.
-        </p>
-      </div>
+  <p>
+    Your campaign drafts are saved to your Uplinka account
+    and can be accessed across your devices. They remain
+    private and are not visible to promoters. Campaign
+    tracking and payments are not active yet.
+  </p>
+</div>
+
+      {legacyCampaignCount > 0 && (
+  <div className="business-products-notice">
+    <ClipboardList size={19} />
+
+    <p>
+      You have {legacyCampaignCount} previous campaign
+      {legacyCampaignCount === 1 ? " draft" : " drafts"}
+      saved in this browser. They have not been deleted,
+      but they have not been migrated to MongoDB.
+    </p>
+  </div>
+)}
 
       {error && (
         <div className="business-products-message is-error" role="alert">
@@ -577,22 +634,25 @@ const existingCampaign = campaignList.find(
               <span>Manual review</span>
             </div>
 
-            <button
-              type="submit"
-              className="business-product-submit"
-            >
-              {isEditing ? (
-                <>
-                  <Pencil size={17} />
-                  Update campaign draft
-                </>
-              ) : (
-                <>
-                  <Plus size={18} />
-                  Save campaign draft
-                </>
-              )}
-            </button>
+           <button
+  type="submit"
+  className="business-product-submit"
+  disabled={isSaving}
+>
+  {isSaving ? (
+    "Saving..."
+  ) : isEditing ? (
+    <>
+      <Pencil size={17} />
+      Update campaign draft
+    </>
+  ) : (
+    <>
+      <Plus size={18} />
+      Save campaign draft
+    </>
+  )}
+</button>
 
             <p className="business-product-form__footnote">
               Saving this draft does not publish the campaign
@@ -613,7 +673,15 @@ const existingCampaign = campaignList.find(
               <span>{campaigns.length}</span>
             </div>
 
-            {campaigns.length > 0 ? (
+            {isLoadingCampaigns ? (
+  <div className="business-product-empty">
+    <p>Loading your campaigns...</p>
+  </div>
+) : campaignLoadError ? (
+  <div className="business-products-message is-error">
+    {campaignLoadError}
+  </div>
+) : campaigns.length > 0 ? (
               <div className="business-campaign-list__items">
                 {campaigns.map((campaign) => (
                   <article
@@ -657,13 +725,14 @@ const existingCampaign = campaignList.find(
                         Edit
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(campaign.id)}
-                      >
-                        <Trash2 size={15} />
-                        Delete
-                      </button>
+                     <button
+  type="button"
+  onClick={() => handleDelete(campaign.id)}
+  disabled={deletingId === campaign.id}
+>
+  <Trash2 size={15} />
+  {deletingId === campaign.id ? "Deleting..." : "Delete"}
+</button>
                     </div>
                   </article>
                 ))}
