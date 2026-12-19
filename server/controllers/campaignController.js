@@ -34,7 +34,6 @@ reviewedAt: campaign.reviewedAt || null,
   updatedAt: campaign.updatedAt,
 });
 
-// SUBMIT CAMPAIGN FOR ADMIN REVIEW
 export const submitCampaignForReview = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.campaignId)) {
@@ -45,15 +44,10 @@ export const submitCampaignForReview = async (req, res) => {
     }
 
     const campaign = await Campaign.findOne({
-  _id: req.params.campaignId,
-  owner: req.user._id,
-  status: { $in: ["draft", "rejected"] },
-});
-
-campaign.status = "draft";
-campaign.reviewNote = "";
-campaign.reviewedBy = null;
-campaign.reviewedAt = null;
+      _id: req.params.campaignId,
+      owner: req.user._id,
+      status: "draft",
+    });
 
     if (!campaign) {
       return res.status(404).json({
@@ -228,7 +222,7 @@ export const updateCampaign = async (req, res) => {
     const campaign = await Campaign.findOne({
       _id: req.params.campaignId,
       owner: req.user._id,
-      status: "draft",
+      status: { $in: ["draft", "rejected"] },
     });
 
     if (!campaign) {
@@ -264,6 +258,10 @@ export const updateCampaign = async (req, res) => {
     campaign.productType = product.type;
     campaign.productPrice = product.price;
     campaign.productPriceMode = product.priceMode;
+    campaign.status = "draft";
+campaign.reviewNote = "";
+campaign.reviewedBy = null;
+campaign.reviewedAt = null;
 
     campaign.title = validation.data.title;
     campaign.description = validation.data.description;
@@ -301,7 +299,7 @@ export const deleteCampaign = async (req, res) => {
     const campaign = await Campaign.findOneAndDelete({
       _id: req.params.campaignId,
       owner: req.user._id,
-      status: "draft",
+     status: { $in: ["draft", "rejected"] },
     });
 
     if (!campaign) {
