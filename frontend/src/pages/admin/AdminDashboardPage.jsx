@@ -23,6 +23,7 @@ import {
   Store,
   Users,
   XCircle,
+  Megaphone,
 } from 'lucide-react'
 
 const navigation = [
@@ -229,7 +230,7 @@ function AdminDashboardPage() {
   const [overviewStats, setOverviewStats] = useState(null)
 const [overviewLoading, setOverviewLoading] = useState(true)
 const [overviewError, setOverviewError] = useState("")
-const [sellerPendingCount, setSellerPendingCount] = useState(0);
+const [campaignPendingCount, setCampaignPendingCount] = useState(0);
 
 useEffect(() => {
   let cancelled = false
@@ -377,7 +378,13 @@ useEffect(() => {
     instructors: instructors.filter(
       (item) => item.status === 'Pending'
     ).length,
-  }), [sellerPendingCount, products, complaints, instructors]);
+}), [
+  sellerPendingCount,
+  campaignPendingCount,
+  products,
+  complaints,
+  instructors,
+]);
 
   const totalPending =
   pendingCounts.sellers +
@@ -662,6 +669,24 @@ useEffect(() => {
                     <span>
                       <strong>Seller applications</strong>
                       <small>{pendingCounts.sellers} waiting for review</small>
+                      <button
+  type="button"
+  className="admin-quick-link"
+  onClick={() => openSection("campaigns")}
+>
+  <span className="admin-quick-link__icon">
+    <Megaphone size={18} />
+  </span>
+
+  <span>
+    <strong>Campaign reviews</strong>
+    <small>
+      {pendingCounts.campaigns} waiting for review
+    </small>
+  </span>
+
+  <ArrowUpRight size={17} />
+</button>
                     </span>
                     <ArrowUpRight size={17} />
                   </button>
@@ -759,6 +784,10 @@ useEffect(() => {
 
 {activeSection === "sellers" && (
   <AdminSellerApplicationsPanel search={search} />
+)}
+
+{activeSection === "campaigns" && (
+  <AdminCampaignReviewsPanel search={search} />
 )}
 
           {activeSection === 'products' && (

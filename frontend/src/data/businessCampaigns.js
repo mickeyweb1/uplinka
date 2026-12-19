@@ -13,7 +13,6 @@ export function getLegacyBusinessCampaignCount() {
   }
 }
 
-// GET CAMPAIGNS FROM MONGODB
 export async function getBusinessCampaigns() {
   const result = await apiRequest("/api/campaigns");
 
@@ -22,7 +21,6 @@ export async function getBusinessCampaigns() {
     : [];
 }
 
-// CREATE OR UPDATE CAMPAIGN
 export async function saveBusinessCampaign(campaign) {
   const isEditing = Boolean(campaign.id);
 
@@ -36,7 +34,7 @@ export async function saveBusinessCampaign(campaign) {
   };
 
   const endpoint = isEditing
-    ? "/api/campaigns/" + encodeURIComponent(campaign.id)
+    ? `/api/campaigns/${encodeURIComponent(campaign.id)}`
     : "/api/campaigns";
 
   const result = await apiRequest(endpoint, {
@@ -47,16 +45,17 @@ export async function saveBusinessCampaign(campaign) {
   return result.campaign;
 }
 
-// DELETE CAMPAIGN
 export async function deleteBusinessCampaign(id) {
   await apiRequest(
-    "/api/campaigns/" + encodeURIComponent(id),
+    `/api/campaigns/${encodeURIComponent(id)}`,
     {
       method: "DELETE",
     }
   );
 
-  // SUBMIT CAMPAIGN FOR ADMIN REVIEW
+  return true;
+}
+
 export async function submitBusinessCampaignForReview(id) {
   const result = await apiRequest(
     `/api/campaigns/${encodeURIComponent(id)}/submit-review`,
@@ -66,6 +65,4 @@ export async function submitBusinessCampaignForReview(id) {
   );
 
   return result.campaign;
-}
-  return true;
 }
