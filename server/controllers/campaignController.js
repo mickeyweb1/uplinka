@@ -15,6 +15,8 @@ const serializeCampaign = (campaign) => ({
   productName: campaign.productName,
   productType: campaign.productType,
   productPrice: campaign.productPrice,
+  reviewNote: campaign.reviewNote || "",
+reviewedAt: campaign.reviewedAt || null,
   productPriceMode: campaign.productPriceMode,
 
   title: campaign.title,
@@ -31,6 +33,56 @@ const serializeCampaign = (campaign) => ({
   createdAt: campaign.createdAt,
   updatedAt: campaign.updatedAt,
 });
+
+// SUBMIT CAMPAIGN FOR ADMIN REVIEW
+export const submitCampaignForReview = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.campaignId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid campaign ID.",
+      });
+    }
+
+    const campaign = await Campaign.findOne({
+  _id: req.params.campaignId,
+  owner: req.user._id,
+  status: { $in: ["draft", "rejected"] },
+});
+
+campaign.status = "draft";
+campaign.reviewNote = "";
+campaign.reviewedBy = null;
+campaign.reviewedAt = null;
+
+    if (!campaign) {
+      return res.status(404).json({
+        success: false,
+        message: "Campaign draft not found.",
+      });
+    }
+
+    campaign.status = "pending";
+    campaign.reviewNote = "";
+    campaign.reviewedBy = null;
+    campaign.reviewedAt = null;
+
+    await campaign.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Campaign submitted for review.",
+      campaign: serializeCampaign(campaign),
+    });
+  } catch (error) {
+    console.error("Campaign submission error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to submit campaign for review.",
+    });
+  }
+};
 
 const validateCampaignInput = (body = {}) => {
   const productId = cleanText(body.productId, 40);
