@@ -1,12 +1,24 @@
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, Megaphone, ShoppingBag, Store, UsersRound } from 'lucide-react'
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CheckCircle2,
+  ClipboardList,
+  Eye,
+  Handshake,
+  Layers,
+  MapPin,
+  Megaphone,
+  Rocket,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  UserPlus,
+  UsersRound,
+} from 'lucide-react'
 import PublicLayout from '../../layouts/PublicLayout.jsx'
 import Button from '../../components/common/Button.jsx'
-
-const opportunities = [
-  { icon: Megaphone, title: 'Explore product promotion', text: 'Review product-promotion opportunities and their terms before deciding whether to participate.' },
-  { icon: BriefcaseBusiness, title: 'Search for work', text: 'Look for jobs and practical tasks that match your skills, then apply with one individual profile.' },
-  { icon: Store, title: 'Grow your business', text: 'Connect with promoters and talent ready to help your organisation grow.' },
-]
+import Reveal from '../../components/common/Reveal.jsx'
 
 const categories = [
   'Social media promotion',
@@ -15,70 +27,198 @@ const categories = [
   'Technology',
   'Community management',
   'Creative services',
+  'Content writing',
+  'Delivery and logistics',
+  'Events and outreach',
+  'Training and education',
+]
+
+const stats = [
+  { value: '2', label: 'account types: Individual and Business' },
+  { value: '4', label: 'ways to take part: promote, refer, task, work' },
+  { value: '1', label: 'profile that carries across every opportunity' },
+  { value: '36 + FCT', label: 'states we are building to reach' },
+]
+
+const opportunityTypes = [
+  {
+    icon: Megaphone,
+    title: 'Product promotion',
+    text: 'Promote products and services under campaign terms you can read before you join.',
+  },
+  {
+    icon: Handshake,
+    title: 'Referrals',
+    text: 'Introduce customers to a business and be rewarded when the lead qualifies.',
+  },
+  {
+    icon: ClipboardList,
+    title: 'Paid tasks',
+    text: 'Take on focused pieces of work with clear requirements, deadlines and pay.',
+  },
+  {
+    icon: BriefcaseBusiness,
+    title: 'Jobs',
+    text: 'Apply to roles from businesses and organisations using your individual profile.',
+  },
+]
+
+const steps = [
+  { icon: UserPlus, title: 'Create the account that fits', text: 'Pick Individual or Business. Schools, NGOs and associations register as Business.' },
+  { icon: Search, title: 'Complete your profile', text: 'Add your skills, interests or business details once, then reuse them everywhere.' },
+  { icon: Rocket, title: 'Discover and act', text: 'Read the terms, apply or publish, and follow the stated process through to payment.' },
+]
+
+const principles = [
+  { icon: Eye, title: 'Terms before commitment', text: 'Requirements and payment terms are meant to be visible before anyone applies.' },
+  { icon: Layers, title: 'One profile, many routes', text: 'You should not rebuild yourself for every campaign, task or job.' },
+  { icon: MapPin, title: 'Built for Nigeria', text: 'Designed around how Nigerian businesses, promoters and job seekers already work.' },
+  { icon: ShieldCheck, title: 'Honest about progress', text: 'Features are only described as available once they are built and tested.' },
+]
+
+const faqs = [
+  {
+    q: 'What is Uplinka?',
+    a: 'Uplinka is a platform being built to connect Nigerian businesses and individuals through product promotion, referrals, paid tasks and jobs.',
+  },
+  {
+    q: 'Are the listings on this page real?',
+    a: 'No. The listings shown on the homepage are examples that illustrate how opportunities will look. They are not live campaigns or vacancies.',
+  },
+  {
+    q: 'Which account should I choose?',
+    a: 'Choose Individual if you want to find promotion opportunities, paid tasks or jobs. Choose Business if you want to list products, run campaigns or recruit.',
+  },
+  {
+    q: 'Can schools, NGOs and associations join?',
+    a: 'Yes. Organisations register through the Business account and describe their activities in their profile.',
+  },
 ]
 
 function HomePage() {
   return (
     <PublicLayout>
+      {/* HERO */}
       <section className="hero-section">
+        <span className="hero-blob hero-blob--one" aria-hidden="true" />
+        <span className="hero-blob hero-blob--two" aria-hidden="true" />
+
         <div className="container hero-grid">
           <div className="hero-copy">
-            <p className="section-eyebrow">Nigeria's opportunity network</p>
-            <h1>Make room for <span>your next opportunity.</span></h1>
-            <p className="hero-lead">Uplinka brings Nigerian businesses and individuals together to explore product promotion, work and business opportunities.</p>
+            <p className="hero-badge">
+              <span className="hero-badge__dot" aria-hidden="true" />
+              Nigeria&rsquo;s opportunity network
+            </p>
+            <h1>
+              Make room for <span>your next opportunity.</span>
+            </h1>
+            <p className="hero-lead">
+              Uplinka brings Nigerian businesses and individuals together to explore product promotion, work and business opportunities.
+            </p>
             <div className="hero-actions">
               <Button to="/signup">Get started <ArrowRight size={18} /></Button>
               <Button to="/login" variant="secondary">Log in</Button>
             </div>
-            <p className="hero-note">Connect. Promote. Work. Grow.</p>
+            <ul className="hero-checks">
+              <li><CheckCircle2 size={16} /> Free to explore</li>
+              <li><CheckCircle2 size={16} /> One profile</li>
+              <li><CheckCircle2 size={16} /> Clear terms</li>
+            </ul>
           </div>
-          <div className="hero-panel" aria-label="Opportunity overview">
-            <div className="hero-panel__top">
-              <span>Opportunity examples</span>
-              <span className="example-label">Examples only</span>
+
+          <div className="hero-visual">
+            <div className="hero-chip hero-chip--top">
+              <Sparkles size={16} /> Terms shown upfront
             </div>
-            <p className="opportunity-note">Illustrative examples only—not live campaigns or available vacancies.</p>
-            <div className="opportunity-card opportunity-card--featured">
-              <span className="opportunity-card__tag">Example</span>
-              <h3>Product promotion opportunity</h3>
-              <p>Example listing · Terms would be shown by the business</p>
-            </div>
-            <div className="opportunity-card">
-              <div>
-                <h3>Community coordinator</h3>
-                <p>Example job listing</p>
+
+            <div className="hero-panel" aria-label="Opportunity overview">
+              <div className="hero-panel__top">
+                <span>Opportunity examples</span>
+                <span className="example-label">Examples only</span>
               </div>
-              <span className="example-label">Example</span>
-            </div>
-            <div className="opportunity-card">
-              <div>
-                <h3>Customer support task</h3>
-                <p>Example task listing</p>
+              <p className="opportunity-note">Illustrative examples only. Not live campaigns or available vacancies.</p>
+
+              <div className="opportunity-card opportunity-card--featured">
+                <span className="opportunity-card__tag">Example</span>
+                <h3>Product promotion opportunity</h3>
+                <p>Example listing. Terms would be shown by the business.</p>
               </div>
-              <span className="example-label">Example</span>
+              <div className="opportunity-card">
+                <div>
+                  <h3>Community coordinator</h3>
+                  <p>Example job listing</p>
+                </div>
+                <span className="example-label">Example</span>
+              </div>
+              <div className="opportunity-card">
+                <div>
+                  <h3>Customer support task</h3>
+                  <p>Example task listing</p>
+                </div>
+                <span className="example-label">Example</span>
+              </div>
+            </div>
+
+            <div className="hero-chip hero-chip--bottom">
+              <UsersRound size={16} /> Businesses and individuals
             </div>
           </div>
         </div>
       </section>
 
-      <section className="opportunities-section" id="opportunities">
-        <div className="container">
-          <div className="section-heading">
-            <p className="section-eyebrow">Built for progress</p>
-            <h2>One ecosystem. More ways forward.</h2>
-          </div>
-          <div className="feature-grid">
-            {opportunities.map(({ icon: Icon, title, text }) => (
-              <article className="feature-card" key={title}>
-                <span className="feature-card__icon"><Icon size={24} /></span>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
+      {/* CATEGORY MARQUEE */}
+      <section className="marquee-section" aria-label="Example categories">
+        <div className="marquee">
+          <div className="marquee__track">
+            {[...categories, ...categories].map((category, index) => (
+              <span
+                className="marquee__item"
+                key={`${category}-${index}`}
+                aria-hidden={index >= categories.length ? 'true' : undefined}
+              >
+                {category}
+              </span>
             ))}
           </div>
         </div>
       </section>
 
+      {/* STATS */}
+      <section className="stats-section">
+        <div className="container stats-grid">
+          {stats.map((item, index) => (
+            <Reveal className="stat" key={item.label} delay={index * 80}>
+              <strong>{item.value}</strong>
+              <span>{item.label}</span>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* OPPORTUNITY TYPES */}
+      <section className="opportunities-section" id="opportunities">
+        <div className="container">
+          <div className="section-heading">
+            <p className="section-eyebrow">Four ways to take part</p>
+            <h2>One ecosystem. More ways forward.</h2>
+            <p className="section-lead">
+              Promotion, referrals, tasks and jobs live in one place, so you do not have to chase them across scattered platforms.
+            </p>
+          </div>
+
+          <div className="type-grid">
+            {opportunityTypes.map(({ icon: Icon, title, text }, index) => (
+              <Reveal as="article" className="type-card" key={title} delay={index * 90}>
+                <span className="type-card__icon"><Icon size={24} /></span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* AUDIENCES */}
       <section className="audience-section">
         <div className="container audience-grid">
           <article className="audience-card audience-card--business">
@@ -107,55 +247,76 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="categories-section">
+      {/* HOW IT WORKS */}
+      <section className="journey-section" id="how-it-works">
         <div className="container">
           <div className="section-heading section-heading--center">
-            <p className="section-eyebrow">Explore opportunity</p>
-            <h2>Skills and interests meet real needs.</h2>
-            <p>Example categories to show the kinds of interests a profile could include.</p>
+            <p className="section-eyebrow">Simple from the start</p>
+            <h2>Choose your path and start connecting.</h2>
           </div>
-          <div className="category-grid">
-            {categories.map((category) => (
-              <div className="category-chip" key={category}>
-                <ShoppingBag size={17} />
-                <span>{category}</span>
-              </div>
+
+          <ol className="journey-grid">
+            {steps.map(({ icon: Icon, title, text }, index) => (
+              <Reveal as="li" className="journey-card" key={title} delay={index * 120}>
+                <span className="journey-card__step">Step {index + 1}</span>
+                <span className="journey-card__icon"><Icon size={22} /></span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* PRINCIPLES */}
+      <section className="trust-section">
+        <div className="container">
+          <div className="trust-head">
+            <div>
+              <p className="section-eyebrow">Designed for trust</p>
+              <h2>Clear expectations. Real connections.</h2>
+            </div>
+            <p>
+              Uplinka is being built around simple profiles, focused opportunity details and transparent account types. Listings shown here are examples, not current campaigns or vacancies.
+            </p>
+          </div>
+
+          <div className="principle-grid">
+            {principles.map(({ icon: Icon, title, text }, index) => (
+              <Reveal className="principle" key={title} delay={index * 70}>
+                <span className="principle__icon"><Icon size={20} /></span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="how-section" id="how-it-works">
-        <div className="container how-grid">
+      {/* FAQ */}
+      <section className="faq-section">
+        <div className="container faq-grid">
           <div>
-            <p className="section-eyebrow">Simple from the start</p>
-            <h2>Choose your path and start connecting.</h2>
+            <p className="section-eyebrow">Questions</p>
+            <h2>Good to know before you join.</h2>
+            <p className="section-lead">
+              Still unsure which account fits? Read how it works, or start with the one that sounds closest.
+            </p>
+            <Button to="/how-it-works" variant="secondary">See how it works <ArrowRight size={18} /></Button>
           </div>
-          <div className="steps">
-            <div><span>01</span><p>Create the account that fits you.</p></div>
-            <div><span>02</span><p>Complete your profile and interests.</p></div>
-            <div><span>03</span><p>Discover opportunities and take action.</p></div>
+
+          <div className="faq-list">
+            {faqs.map(({ q, a }) => (
+              <details className="faq-item" key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="trust-section">
-        <div className="container trust-grid">
-          <div>
-            <p className="section-eyebrow">Designed for trust</p>
-            <h2>Clear expectations. Real connections.</h2>
-          </div>
-          <div className="trust-content">
-            <p>Uplinka is being built around simple profiles, focused opportunity details and transparent account types. Listings shown here are examples, not current campaigns or vacancies.</p>
-            <div className="trust-points">
-              <span><UsersRound size={20} /> People-first profiles</span>
-              <span><BriefcaseBusiness size={20} /> Practical opportunities</span>
-              <span><Store size={20} /> Business-ready growth</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
+      {/* CTA */}
       <section className="cta-section">
         <div className="container cta-card">
           <div>
