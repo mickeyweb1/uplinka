@@ -11,6 +11,7 @@ import {
   Plus,
   Trash2,
   X,
+  Send
 } from 'lucide-react'
 
 import { getBusinessProducts } from '../../data/businessProducts.js'
@@ -18,6 +19,7 @@ import {
   getBusinessCampaigns,
   saveBusinessCampaign,
   deleteBusinessCampaign,
+  submitBusinessCampaignForReview,
   getLegacyBusinessCampaignCount,
 } from '../../data/businessCampaigns.js'
 
@@ -68,6 +70,7 @@ const [campaignLoadError, setCampaignLoadError] = useState("");
 
 const [isSaving, setIsSaving] = useState(false);
 const [deletingId, setDeletingId] = useState(null);
+  const [submittingId, setSubmittingId] = useState(null);
 
 const [legacyCampaignCount] = useState(() =>
   getLegacyBusinessCampaignCount()
