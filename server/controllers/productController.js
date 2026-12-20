@@ -182,62 +182,101 @@ if (hasVariants) {
     return { error: "You can add a maximum of 100 variations." };
   }
 
+
   const combinations = new Set();
 
   for (const variant of input.variants) {
-    if (!Array.isArray(variant.attributes) ||
-        variant.attributes.length === 0 ||
-        variant.attributes.length > 5) {
-      return { error: "Each variation needs between 1 and 5 options." };
+    const stockEntry =
+      variant && typeof variant === "object" ? variant : {};
+
+    // Options are optional. A stock entry can contain quantity only.
+    const rawAttributes = Array.isArray(stockEntry.attributes)
+      ? stockEntry.attributes
+      : [];
+
+    if (rawAttributes.length > 5) {
+      return {
+        error: "Each variation can have a maximum of 5 options.",
+      };
     }
 
     const attributes = [];
 
-    for (const attribute of variant.attributes) {
-      const name = cleanText(attribute.name, 40);
-      const value = cleanText(attribute.value, 60);
+    for (const attribute of rawAttributes) {
+      const name = cleanText(attribute?.name, 40);
+      const value = cleanText(attribute?.value, 60);
 
+      // Ignore completely empty option rows.
+      if (!name && !value) continue;
+
+      // If one field is entered, the other is required.
       if (!name || !value) {
-        return { error: "Every variation option needs a name and value." };
+        return {
+          error: "Enter both the option name and value, or leave both empty.",
+        };
       }
 
       attributes.push({ name, value });
     }
 
-    const names = attributes.map((item) => item.name.toLowerCase());
+    const names = attributes.map((item) =>
+      item.name.toLowerCase()
+    );
 
     if (new Set(names).size !== names.length) {
-      return { error: "An option name cannot be repeated in one variation." };
+      return {
+        error: "An option name cannot be repeated in one variation.",
+      };
     }
 
-    const combination = attributes
-      .map((item) => `${item.name.toLowerCase()}:${item.value.toLowerCase()}`)
-      .sort()
-      .join("|");
+    // Check duplicates only when options have been supplied.
+    if (attributes.length > 0) {
+      const combination = attributes
+        .map(
+          (item) =>
+            `${item.name.toLowerCase()}:${item.value.toLowerCase()}`
+        )
+        .sort()
+        .join("|");
 
-    if (combinations.has(combination)) {
-      return { error: "You have entered the same variation more than once." };
+      if (combinations.has(combination)) {
+        return {
+          error: "You have entered the same variation more than once.",
+        };
+      }
+
+      combinations.add(combination);
     }
 
-    combinations.add(combination);
+    const quantity = Number(stockEntry.quantity);
 
-    const quantity = Number(variant.quantity);
-
-    if (!Number.isInteger(quantity) || quantity < 0) {
-      return { error: "Variation quantity must be a whole number of zero or more." };
+    if (
+      stockEntry.quantity === "" ||
+      stockEntry.quantity === null ||
+      stockEntry.quantity === undefined ||
+      !Number.isInteger(quantity) ||
+      quantity < 0
+    ) {
+      return {
+        error: "Quantity must be a whole number of zero or more.",
+      };
     }
 
-    const variantImageUrl = cleanText(variant.imageUrl, 1000);
+    const variantImageUrl = cleanText(stockEntry.imageUrl, 1000);
 
     if (variantImageUrl) {
       try {
         const parsed = new URL(variantImageUrl);
 
         if (!["http:", "https:"].includes(parsed.protocol)) {
-          return { error: "Variation image must use HTTP or HTTPS." };
+          return {
+            error: "Variation image must use HTTP or HTTPS.",
+          };
         }
       } catch {
-        return { error: "Please provide a valid variation image URL." };
+        return {
+          error: "Please provide a valid variation image URL.",
+        };
       }
     }
 
@@ -247,6 +286,7 @@ if (hasVariants) {
       imageUrl: variantImageUrl,
     });
   }
+
 }
 
   return {
