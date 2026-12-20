@@ -265,10 +265,12 @@ function PromotionsPage() {
 
             <span className={`promotion-application-status is-${application.status}`}>
               {application.status === "pending"
-                ? "Awaiting business review"
-                : application.status === "approved"
-                  ? "Approved"
-                  : "Rejected"}
+  ? "Awaiting business review"
+  : application.status === "approved"
+    ? "Approved"
+    : application.status === "removed"
+      ? "Participation ended"
+      : "Rejected"}
             </span>
           </div>
 
