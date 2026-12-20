@@ -494,7 +494,7 @@ useEffect(() => {
 
           <div className="admin-topbar__right">
   <span className="admin-preview-tag">
-    SAMPLE DATA
+   No real accounts or applications are being managed.
   </span>
 
   <div className="admin-topbar__avatar">
