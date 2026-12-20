@@ -50,6 +50,18 @@ function formatNaira(value) {
   }).format(value)
 }
 
+
+function getTotalStock(product) {
+  if (!product?.hasVariants) return null;
+
+  return (Array.isArray(product.variants) ? product.variants : [])
+    .reduce(
+      (total, variant) => total + (Number(variant.quantity) || 0),
+      0
+    );
+}
+
+
 function formatReward(campaign) {
   if (campaign.rewardType === 'percentage') {
     return `${campaign.rewardValue}% of a verified sale`
@@ -495,29 +507,44 @@ async function handleDelete(id) {
               >
                 <option value="">Select a listing</option>
 
-                {products.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.name} — {product.type}
-                  </option>
-                ))}
+               
+{products.map((product) => (
+  <option key={product.id} value={product.id}>
+    {product.name} — {product.type}
+    {product.hasVariants
+      ? ` · ${getTotalStock(product)} in stock`
+      : ""}
+  </option>
+))}
+
               </select>
             </div>
 
-            {selectedProduct && (
-              <div className="business-campaign-selected-product">
-                <Package size={18} />
+           
+{selectedProduct && (
+  <div className="business-campaign-selected-product">
+    <Package size={18} />
 
-                <div>
-                  <strong>{selectedProduct.name}</strong>
-                  <span>
-                    {selectedProduct.category} ·{' '}
-                    {selectedProduct.priceMode === 'quote'
-                      ? 'Price on request'
-                      : formatNaira(selectedProduct.price)}
-                  </span>
-                </div>
-              </div>
-            )}
+    <div>
+      <strong>{selectedProduct.name}</strong>
+
+      <span>
+        {selectedProduct.category} ·{" "}
+        {selectedProduct.priceMode === "quote"
+          ? "Price on request"
+          : formatNaira(selectedProduct.price)}
+      </span>
+
+      {selectedProduct.hasVariants && (
+        <span>
+          {selectedProduct.variants?.length || 0} stock entries ·{" "}
+          {getTotalStock(selectedProduct)} units in stock
+        </span>
+      )}
+    </div>
+  </div>
+)}
+
 
             <div className="business-product-field">
               <label htmlFor="campaign-title">
