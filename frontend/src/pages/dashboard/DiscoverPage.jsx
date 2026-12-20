@@ -263,9 +263,9 @@ function DiscoverPage() {
                     <Icon size={23} />
                   </div>
 
-                  <span className="opportunity-demo-label">
-                    Active campaign
-                  </span>
+                  <span className="opportunity-active-label">
+  Active campaign
+</span>
                 </div>
 
                 <p className="opportunity-card__business">
