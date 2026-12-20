@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom'
 import HomePage from '../pages/public/HomePage.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
 import BusinessCampaignsPage from '../pages/dashboard/BusinessCampaignsPage.jsx'
+import BusinessPromotersPage from "../pages/dashboard/BusinessPromotersPage.jsx";
 
 import {
   AboutPage,
@@ -67,6 +68,7 @@ function AppRoutes() {
 
   <Route path="products" element={<BusinessProductsPage />} />
   <Route path="campaigns" element={<BusinessCampaignsPage />} />
+  <Route path="promoters" element={<BusinessPromotersPage />} />
 
   <Route
   path="seller-application"
