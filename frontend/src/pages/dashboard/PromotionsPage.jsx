@@ -17,6 +17,10 @@ import {
   removeSavedOpportunity,
 } from "../../data/individualOpportunities.js";
 
+import {
+  getMyCampaignApplications,
+} from "../../data/campaignApplications.js";
+
 function formatNaira(value) {
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -39,6 +43,8 @@ function PromotionsPage() {
     () => getSavedOpportunityIds()
   );
 
+  const [applications, setApplications] = useState([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -50,18 +56,23 @@ function PromotionsPage() {
       setLoadError("");
 
       try {
-        const result = await getActiveOpportunities();
+  const [opportunityResults, applicationResults] =
+    await Promise.all([
+      getActiveOpportunities(),
+      getMyCampaignApplications(),
+    ]);
 
-        if (!cancelled) {
-          setOpportunities(result);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setLoadError(
-            error.message || "Unable to load your saved opportunities."
-          );
-        }
-      } finally {
+  if (!cancelled) {
+    setOpportunities(opportunityResults);
+    setApplications(applicationResults);
+  }
+} catch (error) {
+  if (!cancelled) {
+    setLoadError(
+      error.message || "Unable to load your promotions."
+    );
+  }
+} finally {
         if (!cancelled) {
           setIsLoading(false);
         }
@@ -228,6 +239,78 @@ function PromotionsPage() {
           </Link>
         </div>
       )}
+
+      
+<div className="promotions-list-heading">
+  <div>
+    <h3>My Campaign Applications</h3>
+    <p>Track the decisions on campaigns you applied to join.</p>
+  </div>
+</div>
+
+{applications.length > 0 ? (
+  <div className="promotions-list">
+    {applications.map((application) => (
+      <article
+        className="promotion-saved-card"
+        key={application.id}
+      >
+        <div className="promotion-saved-card__icon">
+          <Bookmark size={23} />
+        </div>
+
+        <div className="promotion-saved-card__content">
+          <div className="promotion-saved-card__labels">
+            <span>Campaign application</span>
+
+            <span className={`promotion-application-status is-${application.status}`}>
+              {application.status === "pending"
+                ? "Awaiting business review"
+                : application.status === "approved"
+                  ? "Approved"
+                  : "Rejected"}
+            </span>
+          </div>
+
+          <h3>{application.campaignTitle || "Campaign unavailable"}</h3>
+
+          <p className="promotion-saved-card__business">
+            {application.businessName}
+          </p>
+
+          {application.reviewNote && (
+            <p>{application.reviewNote}</p>
+          )}
+
+          <small>
+            Applied {new Date(application.createdAt).toLocaleDateString("en-NG")}
+          </small>
+        </div>
+      </article>
+    ))}
+  </div>
+) : (
+  <div className="dashboard-empty-state">
+    <div className="dashboard-empty-state__icon">
+      <Bookmark size={25} />
+    </div>
+
+    <h3>No campaign applications yet</h3>
+
+    <p>
+      When you apply to a campaign, its review status will appear here.
+    </p>
+
+    <Link
+      to="/dashboard/individual/discover"
+      className="button"
+    >
+      Discover campaigns
+      <ArrowRight size={17} />
+    </Link>
+  </div>
+)}
+
     </section>
   );
 }
