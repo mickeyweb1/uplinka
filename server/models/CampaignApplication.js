@@ -27,13 +27,11 @@ const campaignApplicationSchema = new mongoose.Schema(
       maxlength: 1000,
       default: "",
     },
-
     status: {
-      type: String,
-      enum: ["pending", "approved", "rejected"],
-      default: "pending",
-    },
-
+  type: String,
+  enum: ["pending", "approved", "rejected", "removed"],
+  default: "pending",
+},
     reviewNote: {
       type: String,
       trim: true,
