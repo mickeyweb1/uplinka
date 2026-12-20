@@ -34,6 +34,7 @@ const categories = [
   "Technology",
 ];
 
+
 const emptyForm = {
   type: "product",
   name: "",
@@ -43,7 +44,10 @@ const emptyForm = {
   priceMode: "fixed",
   price: "",
   imageUrl: "",
+  hasVariants: false,
+  variants: [],
 };
+
 
 function formatPrice(product) {
   if (product.priceMode === "quote") {
@@ -127,6 +131,108 @@ function updateField(event) {
     [name]: value,
   }));
 }
+
+
+function changeVariantMode(value) {
+  setForm((current) => ({
+    ...current,
+    hasVariants: value,
+    variants:
+      value && current.variants.length === 0
+        ? [
+            {
+              attributes: [{ name: "Colour", value: "" }],
+              quantity: "0",
+              imageUrl: "",
+            },
+          ]
+        : current.variants,
+  }));
+}
+
+function addVariant() {
+  setForm((current) => ({
+    ...current,
+    variants: [
+      ...current.variants,
+      {
+        attributes: [{ name: "Colour", value: "" }],
+        quantity: "0",
+        imageUrl: "",
+      },
+    ],
+  }));
+}
+
+function removeVariant(index) {
+  setForm((current) => ({
+    ...current,
+    variants: current.variants.filter((_, i) => i !== index),
+  }));
+}
+
+function updateVariant(index, field, value) {
+  setForm((current) => ({
+    ...current,
+    variants: current.variants.map((variant, i) =>
+      i === index
+        ? { ...variant, [field]: value }
+        : variant
+    ),
+  }));
+}
+
+function updateVariantAttribute(index, attributeIndex, field, value) {
+  setForm((current) => ({
+    ...current,
+    variants: current.variants.map((variant, i) => {
+      if (i !== index) return variant;
+
+      return {
+        ...variant,
+        attributes: variant.attributes.map((attribute, j) =>
+          j === attributeIndex
+            ? { ...attribute, [field]: value }
+            : attribute
+        ),
+      };
+    }),
+  }));
+}
+
+function addVariantAttribute(index) {
+  setForm((current) => ({
+    ...current,
+    variants: current.variants.map((variant, i) =>
+      i === index
+        ? {
+            ...variant,
+            attributes: [
+              ...variant.attributes,
+              { name: "Size", value: "" },
+            ],
+          }
+        : variant
+    ),
+  }));
+}
+
+function removeVariantAttribute(index, attributeIndex) {
+  setForm((current) => ({
+    ...current,
+    variants: current.variants.map((variant, i) =>
+      i === index
+        ? {
+            ...variant,
+            attributes: variant.attributes.filter(
+              (_, j) => j !== attributeIndex
+            ),
+          }
+        : variant
+    ),
+  }));
+}
+
 
 // SELECT AND UPLOAD PRODUCT IMAGE
 async function handleImageChange(event) {
@@ -216,19 +322,35 @@ async function handleImageChange(event) {
 
     const currentEditingId = editingId;
 
-    const productData = {
-      id: currentEditingId || undefined,
-      type: form.type,
-      name: form.name.trim(),
-      category: finalCategory,
-      description: form.description.trim(),
-      priceMode: form.priceMode,
-      price:
-        form.priceMode === "fixed"
-          ? Number(form.price)
-          : null,
-      imageUrl: form.imageUrl.trim(),
-    };
+    
+const productData = {
+  id: currentEditingId || undefined,
+  type: form.type,
+  name: form.name.trim(),
+  category: finalCategory,
+  description: form.description.trim(),
+  priceMode: form.priceMode,
+  price:
+    form.priceMode === "fixed"
+      ? Number(form.price)
+      : null,
+  imageUrl: form.imageUrl.trim(),
+
+  hasVariants: form.type === "product" && form.hasVariants,
+
+  variants:
+    form.type === "product" && form.hasVariants
+      ? form.variants.map((variant) => ({
+          attributes: variant.attributes.map((attribute) => ({
+            name: attribute.name.trim(),
+            value: attribute.value.trim(),
+          })),
+          quantity: Number(variant.quantity),
+          imageUrl: variant.imageUrl?.trim() || "",
+        }))
+      : [],
+};
+
 
     setIsSaving(true);
 
@@ -287,6 +409,16 @@ async function handleImageChange(event) {
           ? savedCategory
           : "",
       description: product.description || "",
+      hasVariants: Boolean(product.hasVariants),
+
+variants: (product.variants || []).map((variant) => ({
+  attributes: (variant.attributes || []).map((attribute) => ({
+    name: attribute.name || "",
+    value: attribute.value || "",
+  })),
+  quantity: String(variant.quantity ?? 0),
+  imageUrl: variant.imageUrl || "",
+})),
       priceMode: product.priceMode || "fixed",
       price:
         product.priceMode === "fixed"
@@ -648,6 +780,210 @@ async function handleImageChange(event) {
               {form.description.length}/1000 characters
             </span>
           </div>
+          
+          
+{/* PRODUCT VARIATIONS */}
+
+{form.type === "product" && (
+  <div className="business-product-variants">
+    <div className="business-product-variants__heading">
+      <div>
+        <h4>Product options</h4>
+        <p>
+          Does this product come in different sizes,
+          colours or other variations?
+        </p>
+      </div>
+    </div>
+
+    <div className="business-product-variants__choices">
+      <label
+        className={
+          !form.hasVariants ? "is-selected" : ""
+        }
+      >
+        <input
+          type="radio"
+          name="hasVariants"
+          checked={!form.hasVariants}
+          onChange={() => changeVariantMode(false)}
+        />
+        <span>
+          <strong>No</strong>
+          <small>Keep the normal listing form.</small>
+        </span>
+      </label>
+
+      <label
+        className={
+          form.hasVariants ? "is-selected" : ""
+        }
+      >
+        <input
+          type="radio"
+          name="hasVariants"
+          checked={form.hasVariants}
+          onChange={() => changeVariantMode(true)}
+        />
+        <span>
+          <strong>Yes</strong>
+          <small>Add different options and quantities.</small>
+        </span>
+      </label>
+    </div>
+
+    {form.hasVariants && (
+      <div className="business-product-variants__list">
+        <div className="business-product-variants__info">
+          <strong>Your variations</strong>
+          <span>
+            Add each available combination separately.
+          </span>
+        </div>
+
+        {form.variants.map((variant, index) => (
+          <div
+            className="business-product-variant"
+            key={index}
+          >
+            <div className="business-product-variant__top">
+              <strong>Variation {index + 1}</strong>
+
+              <button
+                type="button"
+                onClick={() => removeVariant(index)}
+                disabled={form.variants.length === 1}
+                aria-label={`Remove variation ${index + 1}`}
+              >
+                <X size={16} />
+                Remove
+              </button>
+            </div>
+
+            {variant.attributes.map((attribute, attributeIndex) => (
+              <div
+                className="business-product-variant__attribute"
+                key={attributeIndex}
+              >
+                <div>
+                  <label>Option name</label>
+                  <input
+                    type="text"
+                    value={attribute.name}
+                    onChange={(event) =>
+                      updateVariantAttribute(
+                        index,
+                        attributeIndex,
+                        "name",
+                        event.target.value
+                      )
+                    }
+                    placeholder="e.g. Colour"
+                    maxLength={40}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label>Option value</label>
+                  <input
+                    type="text"
+                    value={attribute.value}
+                    onChange={(event) =>
+                      updateVariantAttribute(
+                        index,
+                        attributeIndex,
+                        "value",
+                        event.target.value
+                      )
+                    }
+                    placeholder="e.g. Black"
+                    maxLength={60}
+                    required
+                  />
+                </div>
+
+                {variant.attributes.length > 1 && (
+                  <button
+                    type="button"
+                    className="business-product-variant__remove-attribute"
+                    onClick={() =>
+                      removeVariantAttribute(index, attributeIndex)
+                    }
+                    aria-label="Remove option"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            ))}
+
+            {variant.attributes.length < 5 && (
+              <button
+                type="button"
+                className="business-product-variant__add-option"
+                onClick={() => addVariantAttribute(index)}
+              >
+                <Plus size={15} />
+                Add another option
+              </button>
+            )}
+
+            <div className="business-product-variant__quantity">
+              <label>Available quantity</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={variant.quantity}
+                onChange={(event) =>
+                  updateVariant(index, "quantity", event.target.value)
+                }
+                required
+              />
+            </div>
+
+            <div className="business-product-variant__quantity">
+              <label>
+                Variation image
+                <span className="business-product-optional">
+                  Optional
+                </span>
+              </label>
+              <input
+                type="url"
+                value={variant.imageUrl}
+                onChange={(event) =>
+                  updateVariant(index, "imageUrl", event.target.value)
+                }
+                placeholder="Paste an image URL"
+              />
+              <small>
+                You can leave this empty to use the main listing image.
+              </small>
+            </div>
+          </div>
+        ))}
+
+        <button
+          type="button"
+          className="business-product-variant__add"
+          onClick={addVariant}
+          disabled={form.variants.length >= 100}
+        >
+          <Plus size={17} />
+          Add another variation
+        </button>
+
+        <p className="business-product-help">
+          Example: Black / Size 42 / Quantity 2.
+          Each combination should be entered only once.
+        </p>
+      </div>
+    )}
+  </div>
+)}
+
 
           {/* IMAGE URL */}
 
