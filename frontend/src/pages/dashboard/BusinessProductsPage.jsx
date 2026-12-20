@@ -457,41 +457,41 @@ function BusinessProductsPage() {
       return;
     }
 
-    const wasEditing = isEditing;
-   
-variants: useVariants
-  ? form.variants.map((v) => ({
-      attributes: v.attributes
-        .map((a) => ({
-          name: a.name.trim(),
-          value: a.value.trim(),
-        }))
-        .filter((a) => a.name && a.value),
+    
+const wasEditing = isEditing;
 
-      quantity: Number(v.quantity),
-      imageUrl: v.imageUrl?.trim() || "",
-    }))
-  : [],
+const useVariants =
+  form.type === "product" && form.hasVariants;
 
+const productData = {
+  id: editingId || undefined,
+  type: form.type,
+  name: form.name.trim(),
+  category: finalCategory,
+  description: form.description.trim(),
+  priceMode: form.priceMode,
+  price: form.priceMode === "fixed"
+    ? Number(form.price)
+    : null,
+  imageUrl: form.imageUrl.trim(),
 
-    const productData = {
-      id: editingId || undefined,
-      type: form.type,
-      name: form.name.trim(),
-      category: finalCategory,
-      description: form.description.trim(),
-      priceMode: form.priceMode,
-      price: form.priceMode === "fixed" ? Number(form.price) : null,
-      imageUrl: form.imageUrl.trim(),
-      hasVariants: useVariants,
-      variants: useVariants
-        ? form.variants.map((v) => ({
-            attributes: v.attributes.map((a) => ({ name: a.name.trim(), value: a.value.trim() })),
-            quantity: Number(v.quantity),
-            imageUrl: v.imageUrl?.trim() || "",
+  hasVariants: useVariants,
+
+  variants: useVariants
+    ? form.variants.map((v) => ({
+        attributes: v.attributes
+          .map((a) => ({
+            name: a.name.trim(),
+            value: a.value.trim(),
           }))
-        : [],
-    };
+          .filter((a) => a.name && a.value),
+
+        quantity: Number(v.quantity),
+        imageUrl: v.imageUrl?.trim() || "",
+      }))
+    : [],
+};
+
 
     setIsSaving(true);
     setNotice(null);
@@ -818,7 +818,7 @@ variants: useVariants
                             list="variant-option-names"
                             value={attribute.name}
                             onChange={(e) => patchAttribute(variant.id, ai, { name: e.target.value })}
-                            placeholder="Option, e.g. Colour"
+                            placeholder="Option name (optional)"
                             aria-label="Option name"
                             maxLength={40}
                           />
@@ -826,7 +826,7 @@ variants: useVariants
                             type="text"
                             value={attribute.value}
                             onChange={(e) => patchAttribute(variant.id, ai, { value: e.target.value })}
-                            placeholder="Value, e.g. Black"
+                           placeholder="Option value (optional)"
                             aria-label="Option value"
                             maxLength={60}
                           />
@@ -851,7 +851,7 @@ variants: useVariants
 
                       <div className="business-variant-footer">
                         <label className="business-variant-stock">
-                          <span>Quantity in stock</span>
+                          <span>Quantity in stock *</span>
                           <input
                             type="number"
                             min="0"
