@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-
 import {
+  AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Copy,
   ImagePlus,
   Package,
   Pencil,
   Plus,
+  Search,
   Store,
   Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
 
@@ -18,7 +21,7 @@ import {
   saveBusinessProduct,
   deleteBusinessProduct,
   getLegacyBusinessProductCount,
-  uploadBusinessProductImage
+  uploadBusinessProductImage,
 } from "../../data/businessProducts.js";
 
 const categories = [
@@ -34,6 +37,17 @@ const categories = [
   "Technology",
 ];
 
+const optionSuggestions = ["Colour", "Size", "Material", "Style", "Capacity", "Flavour"];
+
+let idCounter = 0;
+const makeId = () => `v-${Date.now()}-${idCounter++}`;
+
+const newVariant = (attributes) => ({
+  id: makeId(),
+  attributes: attributes || [{ name: "Colour", value: "" }],
+  quantity: "0",
+  imageUrl: "",
+});
 
 const emptyForm = {
   type: "product",
@@ -48,520 +62,488 @@ const emptyForm = {
   variants: [],
 };
 
+const naira = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  maximumFractionDigits: 2,
+});
 
 function formatPrice(product) {
-  if (product.priceMode === "quote") {
-    return "Price on request";
+  if (product.priceMode === "quote") return "Price on request";
+  return naira.format(Number(product.price));
+}
+
+function totalStock(product) {
+  return (product.variants || []).reduce((sum, v) => sum + (Number(v.quantity) || 0), 0);
+}
+
+function productToForm(product, { asCopy = false } = {}) {
+  const savedCategory = product.category || "";
+  const isStandard = categories.includes(savedCategory);
+
+  return {
+    type: product.type,
+    name: asCopy ? `${product.name} (copy)` : product.name,
+    category: isStandard ? savedCategory : savedCategory ? "Other" : "",
+    categoryOther: !isStandard && savedCategory ? savedCategory : "",
+    description: product.description || "",
+    priceMode: product.priceMode || "fixed",
+    price: product.priceMode === "fixed" ? String(product.price) : "",
+    imageUrl: product.imageUrl || "",
+    hasVariants: Boolean(product.hasVariants),
+    variants: (product.variants || []).map((variant) => ({
+      id: makeId(),
+      attributes: (variant.attributes || []).map((a) => ({
+        name: a.name || "",
+        value: a.value || "",
+      })),
+      quantity: String(variant.quantity ?? 0),
+      imageUrl: variant.imageUrl || "",
+    })),
+  };
+}
+
+// Returns { field, message } for the first problem, or null.
+function validate(form, finalCategory) {
+  if (!form.name.trim()) {
+    return { field: "listing-name", message: "Enter a name for your listing." };
   }
 
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 2,
-  }).format(Number(product.price));
+  if (!finalCategory) {
+    return {
+      field: form.category === "Other" ? "listing-custom-category" : "listing-category",
+      message: "Choose a category, or type your own.",
+    };
+  }
+
+  if (form.priceMode === "fixed" && !(Number(form.price) > 0)) {
+    return { field: "listing-price", message: "Enter a price greater than zero." };
+  }
+
+  if (form.description.trim().length < 10) {
+    return {
+      field: "listing-description",
+      message: "Add a short description (at least 10 characters).",
+    };
+  }
+
+  if (form.type === "product" && form.hasVariants) {
+    const seen = new Set();
+
+    for (let i = 0; i < form.variants.length; i++) {
+      const variant = form.variants[i];
+      const label = `Variation ${i + 1}`;
+
+      if (variant.attributes.some((a) => !a.name.trim() || !a.value.trim())) {
+        return { field: `variant-${variant.id}`, message: `${label}: fill in every option name and value.` };
+      }
+
+      const quantity = Number(variant.quantity);
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        return { field: `variant-${variant.id}`, message: `${label}: quantity must be a whole number, 0 or more.` };
+      }
+
+      const key = variant.attributes
+        .map((a) => `${a.name.trim().toLowerCase()}:${a.value.trim().toLowerCase()}`)
+        .sort()
+        .join("|");
+
+      if (seen.has(key)) {
+        return { field: `variant-${variant.id}`, message: `${label} repeats another variation. Each combination can only appear once.` };
+      }
+      seen.add(key);
+    }
+  }
+
+  return null;
 }
 
 function BusinessProductsPage() {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({ ...emptyForm });
+  const [baseline, setBaseline] = useState(JSON.stringify(emptyForm));
 
   const [editingId, setEditingId] = useState(null);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [query, setQuery] = useState("");
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadingVariantId, setUploadingVariantId] = useState(null);
+  const [confirmingId, setConfirmingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [notice, setNotice] = useState(null); // { type: "error" | "success", text }
+  const [loadError, setLoadError] = useState("");
 
-  const [legacyDraftCount] = useState(() =>
-    getLegacyBusinessProductCount()
-  );
+  const formRef = useRef(null);
+  const [legacyDraftCount] = useState(() => getLegacyBusinessProductCount());
 
   const isEditing = Boolean(editingId);
+  const isDirty = JSON.stringify(form) !== baseline;
+  const busy = isSaving || isUploadingImage || Boolean(uploadingVariantId);
 
-  // LOAD PRODUCTS FROM MONGODB
+  /* ---------- load ---------- */
+
   useEffect(() => {
     let cancelled = false;
 
-    async function loadProducts() {
+    async function load() {
       setIsLoading(true);
-      setError("");
-
+      setLoadError("");
       try {
-        const savedProducts = await getBusinessProducts();
-
-        if (!cancelled) {
-          setProducts(savedProducts);
-        }
+        const saved = await getBusinessProducts();
+        if (!cancelled) setProducts(saved);
       } catch (err) {
-        if (!cancelled) {
-          setError(
-            err.message || "Unable to load your listings."
-          );
-        }
+        if (!cancelled) setLoadError(err.message || "Unable to load your listings.");
       } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
+        if (!cancelled) setIsLoading(false);
       }
     }
 
-    loadProducts();
-
+    load();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const filteredProducts = products.filter((product) => {
-    if (activeFilter === "all") return true;
+  /* ---------- toast auto-dismiss ---------- */
 
-    return product.type === activeFilter;
-  });
+  useEffect(() => {
+    if (!notice || notice.type === "error") return undefined;
+    const timer = setTimeout(() => setNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
-function updateField(event) {
-  const { name, value } = event.target;
+  /* ---------- warn before leaving with unsaved changes ---------- */
 
-  setForm((current) => ({
-    ...current,
-    [name]: value,
-  }));
-}
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const handler = (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
 
+  /* ---------- derived ---------- */
 
-function changeVariantMode(value) {
-  setForm((current) => ({
-    ...current,
-    hasVariants: value,
-    variants:
-      value && current.variants.length === 0
-        ? [
-            {
-              attributes: [{ name: "Colour", value: "" }],
-              quantity: "0",
-              imageUrl: "",
-            },
-          ]
-        : current.variants,
-  }));
-}
-
-function addVariant() {
-  setForm((current) => ({
-    ...current,
-    variants: [
-      ...current.variants,
-      {
-        attributes: [{ name: "Colour", value: "" }],
-        quantity: "0",
-        imageUrl: "",
-      },
-    ],
-  }));
-}
-
-function removeVariant(index) {
-  setForm((current) => ({
-    ...current,
-    variants: current.variants.filter((_, i) => i !== index),
-  }));
-}
-
-function updateVariant(index, field, value) {
-  setForm((current) => ({
-    ...current,
-    variants: current.variants.map((variant, i) =>
-      i === index
-        ? { ...variant, [field]: value }
-        : variant
-    ),
-  }));
-}
-
-function updateVariantAttribute(index, attributeIndex, field, value) {
-  setForm((current) => ({
-    ...current,
-    variants: current.variants.map((variant, i) => {
-      if (i !== index) return variant;
-
-      return {
-        ...variant,
-        attributes: variant.attributes.map((attribute, j) =>
-          j === attributeIndex
-            ? { ...attribute, [field]: value }
-            : attribute
-        ),
-      };
+  const counts = useMemo(
+    () => ({
+      all: products.length,
+      product: products.filter((p) => p.type === "product").length,
+      service: products.filter((p) => p.type === "service").length,
     }),
-  }));
-}
+    [products]
+  );
 
-function addVariantAttribute(index) {
-  setForm((current) => ({
-    ...current,
-    variants: current.variants.map((variant, i) =>
-      i === index
-        ? {
-            ...variant,
-            attributes: [
-              ...variant.attributes,
-              { name: "Size", value: "" },
-            ],
-          }
-        : variant
-    ),
-  }));
-}
+  const filteredProducts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products.filter((p) => {
+      const matchesType = activeFilter === "all" || p.type === activeFilter;
+      const matchesQuery = !q || `${p.name} ${p.category}`.toLowerCase().includes(q);
+      return matchesType && matchesQuery;
+    });
+  }, [products, activeFilter, query]);
 
-function removeVariantAttribute(index, attributeIndex) {
-  setForm((current) => ({
-    ...current,
-    variants: current.variants.map((variant, i) =>
-      i === index
-        ? {
-            ...variant,
-            attributes: variant.attributes.filter(
-              (_, j) => j !== attributeIndex
-            ),
-          }
-        : variant
-    ),
-  }));
-}
+  /* ---------- form helpers ---------- */
 
-
-// SELECT AND UPLOAD PRODUCT IMAGE
-async function handleImageChange(event) {
-  const input = event.currentTarget;
-  const file = input.files?.[0];
-
-  if (!file) return;
-
-  setError("");
-  setSuccess("");
-
-  setIsUploadingImage(true);
-  setUploadProgress(0);
-
-  try {
-    const result = await uploadBusinessProductImage(
-      file,
-      setUploadProgress
-    );
-
-    setForm((current) => ({
-      ...current,
-      imageUrl: result.imageUrl,
-    }));
-
-    setSuccess(
-      "Image uploaded successfully. Save your listing to keep it."
-    );
-  } catch (err) {
-    setError(err.message || "Unable to upload image.");
-  } finally {
-    setIsUploadingImage(false);
-    setUploadProgress(0);
-    input.value = "";
+  function setField(name, value) {
+    setForm((c) => ({ ...c, [name]: value }));
   }
-}
+
+  function updateField(event) {
+    setField(event.target.name, event.target.value);
+  }
 
   function changeType(type) {
-    setForm((current) => ({
-      ...current,
-      type,
-    }));
+    setForm((c) => ({ ...c, type }));
   }
 
   function changeCategory(event) {
     const category = event.target.value;
-
-    setForm((current) => ({
-      ...current,
+    setForm((c) => ({
+      ...c,
       category,
-      categoryOther:
-        category === "Other" ? current.categoryOther : "",
+      categoryOther: category === "Other" ? c.categoryOther : "",
     }));
   }
 
-  function resetForm() {
-    setForm({ ...emptyForm });
-    setEditingId(null);
-    setError("");
+  function changePriceMode(mode) {
+    setForm((c) => ({ ...c, priceMode: mode, price: mode === "quote" ? "" : c.price }));
   }
 
-  // CREATE OR UPDATE LISTING
+  function loadForm(nextForm, id = null) {
+    setForm(nextForm);
+    setBaseline(JSON.stringify(nextForm));
+    setEditingId(id);
+    setNotice(null);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function resetForm() {
+    const fresh = { ...emptyForm };
+    setForm(fresh);
+    setBaseline(JSON.stringify(fresh));
+    setEditingId(null);
+  }
+
+  function cancelEditing() {
+    if (isDirty && !window.confirm("Discard your unsaved changes?")) return;
+    resetForm();
+    setNotice(null);
+  }
+
+  /* ---------- variants ---------- */
+
+  function changeVariantMode(value) {
+    setForm((c) => ({
+      ...c,
+      hasVariants: value,
+      variants: value && c.variants.length === 0 ? [newVariant()] : c.variants,
+    }));
+  }
+
+  const addVariant = () => setForm((c) => ({ ...c, variants: [...c.variants, newVariant()] }));
+
+  function duplicateVariant(id) {
+    setForm((c) => {
+      const index = c.variants.findIndex((v) => v.id === id);
+      if (index === -1) return c;
+      const source = c.variants[index];
+      const copy = {
+        ...source,
+        id: makeId(),
+        attributes: source.attributes.map((a, i, all) =>
+          i === all.length - 1 ? { ...a, value: "" } : { ...a }
+        ),
+      };
+      const next = [...c.variants];
+      next.splice(index + 1, 0, copy);
+      return { ...c, variants: next };
+    });
+  }
+
+  const removeVariant = (id) =>
+    setForm((c) => ({ ...c, variants: c.variants.filter((v) => v.id !== id) }));
+
+  const patchVariant = (id, patch) =>
+    setForm((c) => ({
+      ...c,
+      variants: c.variants.map((v) => (v.id === id ? { ...v, ...patch } : v)),
+    }));
+
+  const patchAttribute = (id, index, patch) =>
+    setForm((c) => ({
+      ...c,
+      variants: c.variants.map((v) =>
+        v.id === id
+          ? { ...v, attributes: v.attributes.map((a, i) => (i === index ? { ...a, ...patch } : a)) }
+          : v
+      ),
+    }));
+
+  const addAttribute = (id) =>
+    setForm((c) => ({
+      ...c,
+      variants: c.variants.map((v) =>
+        v.id === id ? { ...v, attributes: [...v.attributes, { name: "Size", value: "" }] } : v
+      ),
+    }));
+
+  const removeAttribute = (id, index) =>
+    setForm((c) => ({
+      ...c,
+      variants: c.variants.map((v) =>
+        v.id === id ? { ...v, attributes: v.attributes.filter((_, i) => i !== index) } : v
+      ),
+    }));
+
+  /* ---------- images ---------- */
+
+  async function uploadMainImage(file) {
+    if (!file) return;
+    setNotice(null);
+    setIsUploadingImage(true);
+    setUploadProgress(0);
+
+    try {
+      const result = await uploadBusinessProductImage(file, setUploadProgress);
+      setField("imageUrl", result.imageUrl);
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "Unable to upload image." });
+    } finally {
+      setIsUploadingImage(false);
+      setUploadProgress(0);
+    }
+  }
+
+  async function uploadVariantImage(id, file) {
+    if (!file) return;
+    setNotice(null);
+    setUploadingVariantId(id);
+
+    try {
+      const result = await uploadBusinessProductImage(file);
+      patchVariant(id, { imageUrl: result.imageUrl });
+    } catch (err) {
+      setNotice({ type: "error", text: err.message || "Unable to upload image." });
+    } finally {
+      setUploadingVariantId(null);
+    }
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setIsDragging(false);
+    if (isUploadingImage || isSaving) return;
+    uploadMainImage(event.dataTransfer.files?.[0]);
+  }
+
+  /* ---------- save / delete ---------- */
+
   async function handleSubmit(event) {
     event.preventDefault();
 
-    setError("");
-    setSuccess("");
-
     const finalCategory =
-      form.category === "Other"
-        ? form.categoryOther.trim()
-        : form.category;
+      form.category === "Other" ? form.categoryOther.trim() : form.category;
 
-    if (!finalCategory) {
-      setError("Please choose or enter a category.");
+    const problem = validate(form, finalCategory);
+
+    if (problem) {
+      setNotice({ type: "error", text: problem.message });
+      const el = document.getElementById(problem.field);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus?.({ preventScroll: true });
       return;
     }
 
-    if (
-      form.priceMode === "fixed" &&
-      (!Number.isFinite(Number(form.price)) ||
-        Number(form.price) <= 0)
-    ) {
-      setError("Enter a valid price greater than zero.");
-      return;
-    }
+    const wasEditing = isEditing;
+    const useVariants = form.type === "product" && form.hasVariants;
 
-    const currentEditingId = editingId;
-
-    
-const productData = {
-  id: currentEditingId || undefined,
-  type: form.type,
-  name: form.name.trim(),
-  category: finalCategory,
-  description: form.description.trim(),
-  priceMode: form.priceMode,
-  price:
-    form.priceMode === "fixed"
-      ? Number(form.price)
-      : null,
-  imageUrl: form.imageUrl.trim(),
-
-  hasVariants: form.type === "product" && form.hasVariants,
-
-  variants:
-    form.type === "product" && form.hasVariants
-      ? form.variants.map((variant) => ({
-          attributes: variant.attributes.map((attribute) => ({
-            name: attribute.name.trim(),
-            value: attribute.value.trim(),
-          })),
-          quantity: Number(variant.quantity),
-          imageUrl: variant.imageUrl?.trim() || "",
-        }))
-      : [],
-};
-
+    const productData = {
+      id: editingId || undefined,
+      type: form.type,
+      name: form.name.trim(),
+      category: finalCategory,
+      description: form.description.trim(),
+      priceMode: form.priceMode,
+      price: form.priceMode === "fixed" ? Number(form.price) : null,
+      imageUrl: form.imageUrl.trim(),
+      hasVariants: useVariants,
+      variants: useVariants
+        ? form.variants.map((v) => ({
+            attributes: v.attributes.map((a) => ({ name: a.name.trim(), value: a.value.trim() })),
+            quantity: Number(v.quantity),
+            imageUrl: v.imageUrl?.trim() || "",
+          }))
+        : [],
+    };
 
     setIsSaving(true);
+    setNotice(null);
 
     try {
-      const savedProduct = await saveBusinessProduct(productData);
+      const saved = await saveBusinessProduct(productData);
 
-      setProducts((current) => {
-        const alreadyExists = current.some(
-          (item) => item.id === savedProduct.id
-        );
-
-        if (alreadyExists) {
-          return current.map((item) =>
-            item.id === savedProduct.id
-              ? savedProduct
-              : item
-          );
-        }
-
-        return [savedProduct, ...current];
-      });
-
-      setSuccess(
-        currentEditingId
-          ? "Your draft listing has been updated."
-          : "Your listing has been saved to your account."
+      setProducts((current) =>
+        current.some((item) => item.id === saved.id)
+          ? current.map((item) => (item.id === saved.id ? saved : item))
+          : [saved, ...current]
       );
 
       resetForm();
+      setNotice({
+        type: "success",
+        text: wasEditing ? "Draft updated." : "Saved as a draft in your account.",
+      });
     } catch (err) {
-      setError(
-        err.message || "Could not save your listing."
-      );
+      setNotice({ type: "error", text: err.message || "Could not save your listing." });
     } finally {
       setIsSaving(false);
     }
   }
 
-  // EDIT LISTING
-  function handleEdit(product) {
-    const savedCategory = product.category || "";
-    const isStandardCategory = categories.includes(savedCategory);
-
-    setEditingId(product.id);
-
-    setForm({
-      type: product.type,
-      name: product.name,
-      category: isStandardCategory
-        ? savedCategory
-        : savedCategory
-          ? "Other"
-          : "",
-      categoryOther:
-        !isStandardCategory && savedCategory
-          ? savedCategory
-          : "",
-      description: product.description || "",
-      hasVariants: Boolean(product.hasVariants),
-
-variants: (product.variants || []).map((variant) => ({
-  attributes: (variant.attributes || []).map((attribute) => ({
-    name: attribute.name || "",
-    value: attribute.value || "",
-  })),
-  quantity: String(variant.quantity ?? 0),
-  imageUrl: variant.imageUrl || "",
-})),
-      priceMode: product.priceMode || "fixed",
-      price:
-        product.priceMode === "fixed"
-          ? String(product.price)
-          : "",
-      imageUrl: product.imageUrl || "",
-    });
-
-    setError("");
-    setSuccess("");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  }
-
-  // DELETE LISTING
   async function handleDelete(id) {
-    const confirmed = window.confirm(
-      "Remove this draft listing? This cannot be undone."
-    );
-
-    if (!confirmed) return;
-
-    setError("");
-    setSuccess("");
     setDeletingId(id);
+    setNotice(null);
 
     try {
       await deleteBusinessProduct(id);
-
-      setProducts((current) =>
-        current.filter((product) => product.id !== id)
-      );
-
-      if (editingId === id) {
-        resetForm();
-      }
-
-      setSuccess("Draft listing removed.");
+      setProducts((current) => current.filter((p) => p.id !== id));
+      if (editingId === id) resetForm();
+      setNotice({ type: "success", text: "Draft removed." });
     } catch (err) {
-      setError(
-        err.message || "Could not remove this listing."
-      );
+      setNotice({ type: "error", text: err.message || "Could not remove this listing." });
     } finally {
       setDeletingId(null);
+      setConfirmingId(null);
     }
   }
+
+  /* ---------- render ---------- */
+
+  const descriptionLeft = 1000 - form.description.length;
 
   return (
     <section className="business-products-page">
       <div className="business-products-heading">
         <div>
-          <p className="dashboard-eyebrow">
-            BUSINESS WORKSPACE
-          </p>
-
+          <p className="dashboard-eyebrow">BUSINESS WORKSPACE</p>
           <h2>Products & Services</h2>
-
           <p>
-            Manage the products and services your business offers.
-            Your listings are now saved to your Uplinka account.
+            Add what your business offers. Everything you save here stays a
+            private draft until campaigns go live.
           </p>
         </div>
 
-        <Link
-          to="/dashboard/business"
-          className="business-products-back"
-        >
+        <Link to="/dashboard/business" className="business-products-back">
           <ArrowLeft size={17} />
           Dashboard
         </Link>
       </div>
 
-      <div className="business-products-notice">
-        <Package size={19} />
-
-        <p>
-          Database mode: your listings are saved to your account.
-          They remain private drafts and are not visible to
-          promoters or customers yet.
-        </p>
-      </div>
-
       {legacyDraftCount > 0 && (
         <div className="business-products-notice">
           <ImagePlus size={19} />
-
           <p>
-            You have {legacyDraftCount} previous browser
-            {legacyDraftCount === 1 ? " draft" : " drafts"}.
-            They have not been migrated to your account yet.
-            They have not been deleted. Keep this browser data
-            until we complete the migration.
+            You have {legacyDraftCount} older {legacyDraftCount === 1 ? "draft" : "drafts"} saved
+            in this browser. They are not in your account yet and have not been deleted.
           </p>
         </div>
       )}
 
-      {error && (
-        <div
-          className="business-products-message is-error"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div
-          className="business-products-message is-success"
-          role="status"
-        >
-          {success}
+      {loadError && (
+        <div className="business-products-message is-error" role="alert">
+          {loadError}{" "}
+          <button type="button" className="business-inline-link" onClick={() => window.location.reload()}>
+            Try again
+          </button>
         </div>
       )}
 
       <div className="business-products-layout">
-        {/* PRODUCT FORM */}
-
-        <form
-          className="business-product-form"
-          onSubmit={handleSubmit}
-        >
+        {/* ============ FORM ============ */}
+        <form className="business-product-form" onSubmit={handleSubmit} ref={formRef} noValidate>
           <div className="business-product-form__heading">
             <div>
               <span className="business-products-step">
-                {isEditing ? "EDIT LISTING" : "NEW LISTING"}
+                {isEditing ? "EDITING LISTING" : "NEW LISTING"}
               </span>
-
-              <h3>
-                {isEditing
-                  ? "Update your listing"
-                  : "Add a product or service"}
-              </h3>
+              <h3>{isEditing ? "Update your listing" : "Add a product or service"}</h3>
             </div>
 
-            {isEditing && (
+            {(isEditing || isDirty) && (
               <button
                 type="button"
                 className="business-product-cancel"
-                onClick={resetForm}
-                aria-label="Cancel editing"
+                onClick={cancelEditing}
+                aria-label={isEditing ? "Cancel editing" : "Clear form"}
+                title={isEditing ? "Cancel editing" : "Clear form"}
               >
                 <X size={19} />
               </button>
@@ -569,537 +551,422 @@ variants: (product.variants || []).map((variant) => ({
           </div>
 
           {/* TYPE */}
-
-          <div className="business-product-field">
-            <label>What are you adding?</label>
+          <fieldset className="business-form-section">
+            <legend>What are you adding?</legend>
 
             <div className="business-product-type-options">
-              <button
-                type="button"
-                className={
-                  "business-product-type-card " +
-                  (form.type === "product" ? "is-selected" : "")
-                }
-                onClick={() => changeType("product")}
-                aria-pressed={form.type === "product"}
-              >
-                <span className="business-product-type-card__icon">
-                  <Package size={25} />
-                </span>
-
-                <span className="business-product-type-card__content">
-                  <strong>Product</strong>
-                  <small>
-                    Physical goods your business sells.
-                  </small>
-                </span>
-
-                <span className="business-product-type-card__check">
-                  {form.type === "product" && (
-                    <CheckCircle2 size={20} />
-                  )}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={
-                  "business-product-type-card " +
-                  (form.type === "service" ? "is-selected" : "")
-                }
-                onClick={() => changeType("service")}
-                aria-pressed={form.type === "service"}
-              >
-                <span className="business-product-type-card__icon">
-                  <Store size={25} />
-                </span>
-
-                <span className="business-product-type-card__content">
-                  <strong>Service</strong>
-                  <small>
-                    Services or professional work you provide.
-                  </small>
-                </span>
-
-                <span className="business-product-type-card__check">
-                  {form.type === "service" && (
-                    <CheckCircle2 size={20} />
-                  )}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* NAME */}
-
-          <div className="business-product-field">
-            <label htmlFor="listing-name">
-              {form.type === "product"
-                ? "Product name"
-                : "Service name"}
-            </label>
-
-            <input
-              id="listing-name"
-              name="name"
-              type="text"
-              value={form.name}
-              onChange={updateField}
-              placeholder={
-                form.type === "product"
-                  ? "e.g. Wireless headphones"
-                  : "e.g. Website design service"
-              }
-              maxLength={90}
-              required
-            />
-          </div>
-
-          {/* CATEGORY */}
-
-          <div className="business-product-field">
-            <label htmlFor="listing-category">
-              Category
-            </label>
-
-            <select
-              id="listing-category"
-              name="category"
-              value={form.category}
-              onChange={changeCategory}
-              required
-            >
-              <option value="">Choose a category</option>
-
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
+              {[
+                { value: "product", label: "Product", hint: "Physical goods you sell.", Icon: Package },
+                { value: "service", label: "Service", hint: "Work or expertise you provide.", Icon: Store },
+              ].map(({ value, label, hint, Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={"business-product-type-card" + (form.type === value ? " is-selected" : "")}
+                  onClick={() => changeType(value)}
+                  aria-pressed={form.type === value}
+                >
+                  <span className="business-product-type-card__icon">
+                    <Icon size={24} />
+                  </span>
+                  <span className="business-product-type-card__content">
+                    <strong>{label}</strong>
+                    <small>{hint}</small>
+                  </span>
+                  <span className="business-product-type-card__check">
+                    {form.type === value && <CheckCircle2 size={20} />}
+                  </span>
+                </button>
               ))}
+            </div>
+          </fieldset>
 
-              <option value="Other">Other</option>
-            </select>
+          {/* BASICS */}
+          <fieldset className="business-form-section">
+            <legend>The basics</legend>
 
-            {form.category === "Other" && (
-              <div className="business-product-custom-category">
-                <label htmlFor="listing-custom-category">
-                  Enter your category
-                </label>
+            <div className="business-product-field">
+              <label htmlFor="listing-name">
+                {form.type === "product" ? "Product name" : "Service name"}
+              </label>
+              <input
+                id="listing-name"
+                name="name"
+                type="text"
+                value={form.name}
+                onChange={updateField}
+                placeholder={form.type === "product" ? "e.g. Wireless headphones" : "e.g. Website design"}
+                maxLength={90}
+                autoComplete="off"
+              />
+            </div>
 
-                <input
-                  id="listing-custom-category"
-                  name="categoryOther"
-                  type="text"
-                  value={form.categoryOther}
-                  onChange={updateField}
-                  placeholder="e.g. Sports equipment"
-                  maxLength={60}
-                  required
-                />
+            <div className="business-product-field">
+              <label htmlFor="listing-category">Category</label>
+              <select id="listing-category" name="category" value={form.category} onChange={changeCategory}>
+                <option value="">Choose a category</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+                <option value="Other">Other</option>
+              </select>
 
-                <span className="business-product-help">
-                  Enter the category that best describes your listing.
-                </span>
-              </div>
-            )}
-          </div>
+              {form.category === "Other" && (
+                <div className="business-product-custom-category">
+                  <label htmlFor="listing-custom-category">Your category</label>
+                  <input
+                    id="listing-custom-category"
+                    name="categoryOther"
+                    type="text"
+                    value={form.categoryOther}
+                    onChange={updateField}
+                    placeholder="e.g. Sports equipment"
+                    maxLength={60}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="business-product-field">
+              <label htmlFor="listing-description">Description</label>
+              <textarea
+                id="listing-description"
+                name="description"
+                rows={5}
+                value={form.description}
+                onChange={updateField}
+                placeholder="What is it, who is it for, and what makes it worth choosing?"
+                maxLength={1000}
+              />
+              <span className={"business-product-character-count" + (descriptionLeft < 100 ? " is-low" : "")}>
+                {descriptionLeft} characters left
+              </span>
+            </div>
+          </fieldset>
 
           {/* PRICING */}
+          <fieldset className="business-form-section">
+            <legend>Pricing</legend>
 
-          <div className="business-product-field">
-            <label>Pricing</label>
-
-            <div className="business-product-price-options">
-              <label>
-                <input
-                  type="radio"
-                  name="priceMode"
-                  value="fixed"
-                  checked={form.priceMode === "fixed"}
-                  onChange={updateField}
-                />
-                Fixed price
-              </label>
-
-              <label>
-                <input
-                  type="radio"
-                  name="priceMode"
-                  value="quote"
-                  checked={form.priceMode === "quote"}
-                  onChange={updateField}
-                />
-                Price on request
-              </label>
-            </div>
-          </div>
-
-          {form.priceMode === "fixed" && (
-            <div className="business-product-field">
-              <label htmlFor="listing-price">
-                Price (NGN)
-              </label>
-
-              <div className="business-product-price-input">
-                <span>₦</span>
-
-                <input
-                  id="listing-price"
-                  name="price"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={form.price}
-                  onChange={updateField}
-                  placeholder="e.g. 25000"
-                  required
-                />
-              </div>
-            </div>
-          )}
-
-          {/* DESCRIPTION */}
-
-          <div className="business-product-field">
-            <label htmlFor="listing-description">
-              Description
-            </label>
-
-            <textarea
-              id="listing-description"
-              name="description"
-              rows={5}
-              value={form.description}
-              onChange={updateField}
-              placeholder="Describe what you are offering, its features or the service you provide..."
-              maxLength={1000}
-              required
-            />
-
-            <span className="business-product-character-count">
-              {form.description.length}/1000 characters
-            </span>
-          </div>
-          
-          
-{/* PRODUCT VARIATIONS */}
-
-{form.type === "product" && (
-  <div className="business-product-variants">
-    <div className="business-product-variants__heading">
-      <div>
-        <h4>Product options</h4>
-        <p>
-          Does this product come in different sizes,
-          colours or other variations?
-        </p>
-      </div>
-    </div>
-
-    <div className="business-product-variants__choices">
-      <label
-        className={
-          !form.hasVariants ? "is-selected" : ""
-        }
-      >
-        <input
-          type="radio"
-          name="hasVariants"
-          checked={!form.hasVariants}
-          onChange={() => changeVariantMode(false)}
-        />
-        <span>
-          <strong>No</strong>
-          <small>Keep the normal listing form.</small>
-        </span>
-      </label>
-
-      <label
-        className={
-          form.hasVariants ? "is-selected" : ""
-        }
-      >
-        <input
-          type="radio"
-          name="hasVariants"
-          checked={form.hasVariants}
-          onChange={() => changeVariantMode(true)}
-        />
-        <span>
-          <strong>Yes</strong>
-          <small>Add different options and quantities.</small>
-        </span>
-      </label>
-    </div>
-
-    {form.hasVariants && (
-      <div className="business-product-variants__list">
-        <div className="business-product-variants__info">
-          <strong>Your variations</strong>
-          <span>
-            Add each available combination separately.
-          </span>
-        </div>
-
-        {form.variants.map((variant, index) => (
-          <div
-            className="business-product-variant"
-            key={index}
-          >
-            <div className="business-product-variant__top">
-              <strong>Variation {index + 1}</strong>
-
-              <button
-                type="button"
-                onClick={() => removeVariant(index)}
-                disabled={form.variants.length === 1}
-                aria-label={`Remove variation ${index + 1}`}
-              >
-                <X size={16} />
-                Remove
-              </button>
+            <div className="business-segmented" role="radiogroup" aria-label="Pricing type">
+              {[
+                { value: "fixed", label: "Fixed price" },
+                { value: "quote", label: "Price on request" },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={form.priceMode === option.value}
+                  className={form.priceMode === option.value ? "is-active" : ""}
+                  onClick={() => changePriceMode(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
 
-            {variant.attributes.map((attribute, attributeIndex) => (
-              <div
-                className="business-product-variant__attribute"
-                key={attributeIndex}
-              >
-                <div>
-                  <label>Option name</label>
+            {form.priceMode === "fixed" ? (
+              <div className="business-product-field">
+                <label htmlFor="listing-price">Price</label>
+                <div className="business-product-price-input">
+                  <span>₦</span>
                   <input
-                    type="text"
-                    value={attribute.name}
-                    onChange={(event) =>
-                      updateVariantAttribute(
-                        index,
-                        attributeIndex,
-                        "name",
-                        event.target.value
-                      )
-                    }
-                    placeholder="e.g. Colour"
-                    maxLength={40}
-                    required
+                    id="listing-price"
+                    name="price"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    value={form.price}
+                    onChange={updateField}
+                    placeholder="25000"
                   />
                 </div>
-
-                <div>
-                  <label>Option value</label>
-                  <input
-                    type="text"
-                    value={attribute.value}
-                    onChange={(event) =>
-                      updateVariantAttribute(
-                        index,
-                        attributeIndex,
-                        "value",
-                        event.target.value
-                      )
-                    }
-                    placeholder="e.g. Black"
-                    maxLength={60}
-                    required
-                  />
-                </div>
-
-                {variant.attributes.length > 1 && (
-                  <button
-                    type="button"
-                    className="business-product-variant__remove-attribute"
-                    onClick={() =>
-                      removeVariantAttribute(index, attributeIndex)
-                    }
-                    aria-label="Remove option"
-                  >
-                    <X size={15} />
-                  </button>
+                {Number(form.price) > 0 && (
+                  <span className="business-product-help">
+                    Customers will see <strong>{naira.format(Number(form.price))}</strong>
+                  </span>
                 )}
               </div>
-            ))}
-
-            {variant.attributes.length < 5 && (
-              <button
-                type="button"
-                className="business-product-variant__add-option"
-                onClick={() => addVariantAttribute(index)}
-              >
-                <Plus size={15} />
-                Add another option
-              </button>
-            )}
-
-            <div className="business-product-variant__quantity">
-              <label>Available quantity</label>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={variant.quantity}
-                onChange={(event) =>
-                  updateVariant(index, "quantity", event.target.value)
-                }
-                required
-              />
-            </div>
-
-            <div className="business-product-variant__quantity">
-              <label>
-                Variation image
-                <span className="business-product-optional">
-                  Optional
-                </span>
-              </label>
-              <input
-                type="url"
-                value={variant.imageUrl}
-                onChange={(event) =>
-                  updateVariant(index, "imageUrl", event.target.value)
-                }
-                placeholder="Paste an image URL"
-              />
-              <small>
-                You can leave this empty to use the main listing image.
-              </small>
-            </div>
-          </div>
-        ))}
-
-        <button
-          type="button"
-          className="business-product-variant__add"
-          onClick={addVariant}
-          disabled={form.variants.length >= 100}
-        >
-          <Plus size={17} />
-          Add another variation
-        </button>
-
-        <p className="business-product-help">
-          Example: Black / Size 42 / Quantity 2.
-          Each combination should be entered only once.
-        </p>
-      </div>
-    )}
-  </div>
-)}
-
-
-          {/* IMAGE URL */}
-
-{/* PRODUCT IMAGE UPLOAD */}
-
-<div className="business-product-field">
-  <label htmlFor="listing-image">
-    Listing image
-
-    <span className="business-product-optional">
-      Optional
-    </span>
-  </label>
-
-  <input
-    id="listing-image"
-    type="file"
-    accept="image/jpeg,image/png,image/webp"
-    onChange={handleImageChange}
-    disabled={isUploadingImage || isSaving}
-  />
-
-  <span className="business-product-help">
-    Choose an image from your phone or computer.
-    JPG, PNG and WebP are supported. Maximum size: 5 MB.
-  </span>
-
-  {isUploadingImage && (
-    <div className="business-product-upload-status">
-      <div
-        className="business-product-upload-progress"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={uploadProgress}
-      >
-        <div
-          className="business-product-upload-progress__bar"
-          style={{ width: `${uploadProgress}%` }}
-        />
-      </div>
-
-      <span>
-        Uploading image... {uploadProgress}%
-      </span>
-    </div>
-  )}
-
-  {form.imageUrl && (
-    <div className="business-product-image-preview">
-      <img
-        src={form.imageUrl}
-        alt="Listing preview"
-      />
-
-      <button
-        type="button"
-        disabled={isUploadingImage}
-        onClick={() =>
-          setForm((current) => ({
-            ...current,
-            imageUrl: "",
-          }))
-        }
-      >
-        <X size={15} />
-        Remove image
-      </button>
-    </div>
-  )}
-</div>
-
-          <button
-            type="submit"
-            className="business-product-submit"
-           disabled={isSaving || isUploadingImage}
-          >
-            {isSaving ? (
-              "Saving..."
-            ) : isEditing ? (
-              <>
-                <Pencil size={17} />
-                Update draft
-              </>
             ) : (
-              <>
-                <Plus size={18} />
-                Save as draft
-              </>
+              <p className="business-product-help">
+                Customers will see "Price on request" and contact you for a quote.
+              </p>
             )}
-          </button>
+          </fieldset>
 
-          <p className="business-product-form__footnote">
-            Saving a draft does not publish it or create a campaign.
-          </p>
+          {/* VARIANTS */}
+          {form.type === "product" && (
+            <fieldset className="business-form-section">
+              <legend>Options</legend>
+
+              <div className="business-segmented" role="radiogroup" aria-label="Does this product have options?">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!form.hasVariants}
+                  className={!form.hasVariants ? "is-active" : ""}
+                  onClick={() => changeVariantMode(false)}
+                >
+                  Single item
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={form.hasVariants}
+                  className={form.hasVariants ? "is-active" : ""}
+                  onClick={() => changeVariantMode(true)}
+                >
+                  Has sizes, colours or other options
+                </button>
+              </div>
+
+              {form.hasVariants && (
+                <div className="business-variant-area">
+                  <datalist id="variant-option-names">
+                    {optionSuggestions.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+
+                  <div className="business-variant-summary">
+                    <span>
+                      <strong>{form.variants.length}</strong>{" "}
+                      {form.variants.length === 1 ? "variation" : "variations"}
+                    </span>
+                    <span>
+                      <strong>
+                        {form.variants.reduce((s, v) => s + (Number(v.quantity) || 0), 0)}
+                      </strong>{" "}
+                      in stock
+                    </span>
+                  </div>
+
+                  {form.variants.map((variant, index) => (
+                    <div className="business-variant-card" key={variant.id} id={`variant-${variant.id}`} tabIndex={-1}>
+                      <div className="business-variant-card__top">
+                        <strong>Variation {index + 1}</strong>
+                        <div className="business-variant-card__tools">
+                          <button type="button" onClick={() => duplicateVariant(variant.id)} title="Duplicate this variation">
+                            <Copy size={14} /> Duplicate
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeVariant(variant.id)}
+                            disabled={form.variants.length === 1}
+                            className="is-danger"
+                          >
+                            <X size={14} /> Remove
+                          </button>
+                        </div>
+                      </div>
+
+                      {variant.attributes.map((attribute, ai) => (
+                        <div className="business-variant-row" key={ai}>
+                          <input
+                            type="text"
+                            list="variant-option-names"
+                            value={attribute.name}
+                            onChange={(e) => patchAttribute(variant.id, ai, { name: e.target.value })}
+                            placeholder="Option, e.g. Colour"
+                            aria-label="Option name"
+                            maxLength={40}
+                          />
+                          <input
+                            type="text"
+                            value={attribute.value}
+                            onChange={(e) => patchAttribute(variant.id, ai, { value: e.target.value })}
+                            placeholder="Value, e.g. Black"
+                            aria-label="Option value"
+                            maxLength={60}
+                          />
+                          {variant.attributes.length > 1 && (
+                            <button
+                              type="button"
+                              className="business-variant-row__remove"
+                              onClick={() => removeAttribute(variant.id, ai)}
+                              aria-label="Remove option"
+                            >
+                              <X size={15} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+
+                      {variant.attributes.length < 5 && (
+                        <button type="button" className="business-text-button" onClick={() => addAttribute(variant.id)}>
+                          <Plus size={14} /> Add another option (e.g. Size)
+                        </button>
+                      )}
+
+                      <div className="business-variant-footer">
+                        <label className="business-variant-stock">
+                          <span>Quantity in stock</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            inputMode="numeric"
+                            value={variant.quantity}
+                            onChange={(e) => patchVariant(variant.id, { quantity: e.target.value })}
+                          />
+                        </label>
+
+                        <div className="business-variant-image">
+                          {variant.imageUrl ? (
+                            <>
+                              <img src={variant.imageUrl} alt="" />
+                              <button
+                                type="button"
+                                onClick={() => patchVariant(variant.id, { imageUrl: "" })}
+                                aria-label="Remove variation image"
+                              >
+                                <X size={13} />
+                              </button>
+                            </>
+                          ) : (
+                            <label className={uploadingVariantId === variant.id ? "is-busy" : ""}>
+                              <UploadCloud size={16} />
+                              <span>{uploadingVariantId === variant.id ? "Uploading..." : "Add photo"}</span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={Boolean(uploadingVariantId)}
+                                onChange={(e) => {
+                                  uploadVariantImage(variant.id, e.target.files?.[0]);
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    className="business-product-variant__add"
+                    onClick={addVariant}
+                    disabled={form.variants.length >= 100}
+                  >
+                    <Plus size={17} /> Add another variation
+                  </button>
+
+                  <p className="business-product-help">
+                    Example: Black + Size 42 + 2 in stock. Each combination should appear once.
+                  </p>
+                </div>
+              )}
+            </fieldset>
+          )}
+
+          {/* IMAGE */}
+          <fieldset className="business-form-section">
+            <legend>
+              Main photo <span className="business-product-optional">Optional</span>
+            </legend>
+
+            {form.imageUrl ? (
+              <div className="business-product-image-preview">
+                <img src={form.imageUrl} alt="Listing preview" />
+                <button type="button" disabled={isUploadingImage} onClick={() => setField("imageUrl", "")}>
+                  <X size={15} /> Remove photo
+                </button>
+              </div>
+            ) : (
+              <label
+                className={"business-dropzone" + (isDragging ? " is-dragging" : "") + (isUploadingImage ? " is-busy" : "")}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+              >
+                <UploadCloud size={26} />
+                <strong>{isUploadingImage ? `Uploading... ${uploadProgress}%` : "Tap to choose or drop a photo"}</strong>
+                <span>JPG, PNG or WebP, up to 5 MB</span>
+
+                {isUploadingImage && (
+                  <span
+                    className="business-product-upload-progress"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={uploadProgress}
+                  >
+                    <span className="business-product-upload-progress__bar" style={{ width: `${uploadProgress}%` }} />
+                  </span>
+                )}
+
+                <input
+                  id="listing-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={isUploadingImage || isSaving}
+                  onChange={(e) => {
+                    uploadMainImage(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
+          </fieldset>
+
+          <div className="business-form-actions">
+            <button type="submit" className="business-product-submit" disabled={busy}>
+              {isSaving ? (
+                "Saving..."
+              ) : isUploadingImage || uploadingVariantId ? (
+                "Uploading photo..."
+              ) : isEditing ? (
+                <>
+                  <Pencil size={17} /> Update draft
+                </>
+              ) : (
+                <>
+                  <Plus size={18} /> Save as draft
+                </>
+              )}
+            </button>
+
+            <p className="business-product-form__footnote">
+              Saving a draft does not publish it or create a campaign.
+            </p>
+          </div>
         </form>
 
-        {/* SAVED LISTINGS */}
-
+        {/* ============ LIST ============ */}
         <div className="business-product-list">
           <div className="business-product-list__heading">
             <div>
               <h3>Your listings</h3>
-
               <p>
-                {products.length}{" "}
-                {products.length === 1 ? "listing" : "listings"} saved
+                {counts.all} saved {counts.all === 1 ? "draft" : "drafts"}
               </p>
             </div>
-
-            <span className="business-product-count">
-              {products.length}
-            </span>
+            <span className="business-product-count">{counts.all}</span>
           </div>
 
-          {/* FILTERS */}
+          {counts.all > 0 && (
+            <div className="business-list-search">
+              <Search size={16} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name or category"
+                aria-label="Search your listings"
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} aria-label="Clear search">
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="business-product-filters">
             {[
@@ -1110,122 +977,136 @@ variants: (product.variants || []).map((variant) => ({
               <button
                 key={filter.value}
                 type="button"
-                className={
-                  activeFilter === filter.value ? "active" : ""
-                }
+                className={activeFilter === filter.value ? "active" : ""}
                 aria-pressed={activeFilter === filter.value}
                 onClick={() => setActiveFilter(filter.value)}
               >
-                {filter.label}
+                {filter.label} <span className="business-filter-count">{counts[filter.value]}</span>
               </button>
             ))}
           </div>
 
           {isLoading ? (
-            <div className="business-product-empty">
-              <p>Loading your listings...</p>
+            <div className="business-product-list__items" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div className="business-product-skeleton" key={i} />
+              ))}
             </div>
           ) : filteredProducts.length > 0 ? (
             <div className="business-product-list__items">
-              {filteredProducts.map((product) => (
-                <article
-                  className="business-product-card"
-                  key={product.id}
-                >
-                  <div className="business-product-card__image">
-                    {product.imageUrl ? (
-                      <img
-                        src={product.imageUrl}
-                        alt={product.name}
-                      />
-                    ) : product.type === "product" ? (
-                      <Package size={24} />
-                    ) : (
-                      <Store size={24} />
-                    )}
-                  </div>
+              {filteredProducts.map((product) => {
+                const variantCount = product.hasVariants ? product.variants?.length || 0 : 0;
+                const isConfirming = confirmingId === product.id;
 
-                  <div className="business-product-card__details">
-                    <div className="business-product-card__badges">
-                      <span>
-                        {product.type === "product"
-                          ? "Product"
-                          : "Service"}
-                      </span>
-
-                      <span className="business-product-draft">
-                        Draft
-                      </span>
+                return (
+                  <article
+                    className={"business-product-card" + (editingId === product.id ? " is-editing" : "")}
+                    key={product.id}
+                  >
+                    <div className="business-product-card__image">
+                      {product.imageUrl ? (
+                        <img src={product.imageUrl} alt="" />
+                      ) : product.type === "product" ? (
+                        <Package size={24} />
+                      ) : (
+                        <Store size={24} />
+                      )}
                     </div>
 
-                    <h4>{product.name}</h4>
+                    <div className="business-product-card__details">
+                      <div className="business-product-card__badges">
+                        <span>{product.type === "product" ? "Product" : "Service"}</span>
+                        <span className="business-product-draft">Draft</span>
+                        {variantCount > 0 && (
+                          <span className="business-stock-pill">
+                            {variantCount} {variantCount === 1 ? "variation" : "variations"} · {totalStock(product)} in stock
+                          </span>
+                        )}
+                      </div>
 
-                    <p>{product.category}</p>
+                      <h4>{product.name}</h4>
+                      <p>{product.category}</p>
+                      <strong>{formatPrice(product)}</strong>
 
-                    <strong>{formatPrice(product)}</strong>
-
-                    <small>
-                      Updated{" "}
-                      {new Date(product.updatedAt).toLocaleDateString(
-                        "en-NG",
-                        {
+                      <small>
+                        Updated{" "}
+                        {new Date(product.updatedAt).toLocaleDateString("en-NG", {
                           day: "numeric",
                           month: "short",
                           year: "numeric",
-                        }
+                        })}
+                      </small>
+
+                      {isConfirming && (
+                        <div className="business-confirm" role="alertdialog" aria-label="Confirm removal">
+                          <span>Remove this draft?</span>
+                          <button
+                            type="button"
+                            className="is-danger"
+                            disabled={deletingId === product.id}
+                            onClick={() => handleDelete(product.id)}
+                          >
+                            {deletingId === product.id ? "Removing..." : "Remove"}
+                          </button>
+                          <button type="button" onClick={() => setConfirmingId(null)}>
+                            Keep
+                          </button>
+                        </div>
                       )}
-                    </small>
-                  </div>
+                    </div>
 
-                  <div className="business-product-card__actions">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(product)}
-                      aria-label={"Edit " + product.name}
-                      title="Edit listing"
-                    >
-                      <Pencil size={17} />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(product.id)}
-                      disabled={deletingId === product.id}
-                      aria-label={"Delete " + product.name}
-                      title="Delete listing"
-                    >
-                      <Trash2 size={17} />
-                    </button>
-                  </div>
-                </article>
-              ))}
+                    <div className="business-product-card__actions">
+                      <button
+                        type="button"
+                        onClick={() => loadForm(productToForm(product), product.id)}
+                        aria-label={"Edit " + product.name}
+                        title="Edit"
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => loadForm(productToForm(product, { asCopy: true }))}
+                        aria-label={"Duplicate " + product.name}
+                        title="Duplicate as a new draft"
+                      >
+                        <Copy size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(product.id)}
+                        aria-label={"Delete " + product.name}
+                        title="Delete"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="business-product-empty">
-              <div>
-                {activeFilter === "service" ? (
-                  <Store size={26} />
-                ) : (
-                  <ImagePlus size={26} />
-                )}
-              </div>
-
+              <div>{activeFilter === "service" ? <Store size={26} /> : <ImagePlus size={26} />}</div>
               <h4>
                 {products.length === 0
                   ? "No listings yet"
-                  : "No listings in this category"}
+                  : query
+                    ? `Nothing matches "${query}"`
+                    : "No listings in this filter"}
               </h4>
-
               <p>
                 {products.length === 0
-                  ? "Add your first product or service using the form."
-                  : "Try another filter to see your saved listings."}
+                  ? "Your first product or service takes about a minute. Use the form to get started."
+                  : "Try a different search or filter."}
               </p>
-
               {products.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveFilter("all")}
+                  onClick={() => {
+                    setActiveFilter("all");
+                    setQuery("");
+                  }}
                 >
                   Show all listings
                 </button>
@@ -1233,6 +1114,19 @@ variants: (product.variants || []).map((variant) => ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* TOAST */}
+      <div className="business-toast-region" aria-live="polite">
+        {notice && (
+          <div className={`business-toast is-${notice.type}`} role={notice.type === "error" ? "alert" : "status"}>
+            {notice.type === "error" ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+            <span>{notice.text}</span>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
+              <X size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
