@@ -4684,3 +4684,109 @@
     justify-content: center;
   }
 }
+
+/* =====================================
+   ADMIN DASHBOARD IMPROVEMENTS
+===================================== */
+
+.admin-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #D5E3D8;
+  border-radius: 20px;
+  padding: 7px 11px;
+  background: #E8F0EA;
+  color: #176B4D;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .5px;
+}
+
+.admin-panel__divider {
+  height: 1px;
+  margin-block: 5px;
+  background: var(--admin-border);
+}
+
+.admin-panel__subheading {
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.admin-quick-link > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-quick-link > span:nth-child(2) strong {
+  display: block;
+  font-size: 11px;
+}
+
+.admin-quick-link > span:nth-child(2) small {
+  display: block;
+  margin-top: 4px;
+  color: var(--admin-muted);
+  font-size: 9px;
+}
+
+.admin-quick-link > svg:last-child {
+  flex: 0 0 auto;
+  color: var(--admin-muted);
+  transition: transform .2s ease;
+}
+
+.admin-quick-link:hover > svg:last-child {
+  transform: translate(3px, -2px);
+}
+
+.admin-welcome {
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-welcome::after {
+  position: absolute;
+  right: -60px;
+  bottom: -100px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid rgba(23, 107, 77, .08);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.admin-stat-card {
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.admin-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(25, 50, 35, .06);
+}
+
+.admin-nav-link {
+  transition: background .2s ease, color .2s ease;
+}
+
+.admin-nav-link:focus-visible,
+.admin-quick-link:focus-visible {
+  outline: 3px solid rgba(23, 107, 77, .2);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .admin-preview-tag {
+    padding: 6px 7px;
+    font-size: 7px;
+  }
+
+  .admin-quick-link {
+    padding: 10px 7px;
+  }
+}
