@@ -284,9 +284,11 @@ const [applyingId, setApplyingId] = useState(null);
   (item) => item.campaignId === opportunity.id
 );
 
-const isApplied =
-  application?.status === "pending" ||
-  application?.status === "approved";
+const isApplied = [
+  "pending",
+  "approved",
+  "removed",
+].includes(application?.status);
 
             const requirements = String(
               opportunity.requirements || ""
@@ -382,9 +384,12 @@ const isApplied =
       ? "Application approved"
       : application?.status === "pending"
         ? "Application pending"
-        : application?.status === "rejected"
-          ? "Apply again"
-          : "Apply to campaign"}
+       : application?.status === "removed"
+  ? "Participation ended"
+  : application?.status === "rejected"
+    ? "Apply again"
+    : "Apply to campaign"
+  }
 </button>
 
 
