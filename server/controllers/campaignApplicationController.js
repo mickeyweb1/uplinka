@@ -181,7 +181,7 @@ export const getBusinessCampaignApplications = async (req, res) => {
   }
 };
 
-// BUSINESS: APPROVE OR REJECT AN APPLICATION
+
 export const reviewCampaignApplication = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.applicationId)) {
@@ -194,23 +194,39 @@ export const reviewCampaignApplication = async (req, res) => {
     const status = cleanText(req.body?.status, 20).toLowerCase();
     const reviewNote = cleanText(req.body?.reviewNote, 1000);
 
-    if (!["approved", "rejected"].includes(status)) {
+    if (!["approved", "rejected", "removed"].includes(status)) {
       return res.status(400).json({
         success: false,
-        message: "Choose approve or reject.",
+        message: "Invalid application action.",
       });
     }
 
     const application = await CampaignApplication.findOne({
       _id: req.params.applicationId,
       business: req.user._id,
-      status: "pending",
     }).populate("campaign", "title status");
 
     if (!application) {
       return res.status(404).json({
         success: false,
-        message: "Pending campaign application not found.",
+        message: "Campaign application not found.",
+      });
+    }
+
+    // Pending applications can be approved or rejected.
+    const isPendingDecision =
+      application.status === "pending" &&
+      ["approved", "rejected"].includes(status);
+
+    // Only an approved promoter can have participation ended.
+    const isEndingParticipation =
+      application.status === "approved" &&
+      status === "removed";
+
+    if (!isPendingDecision && !isEndingParticipation) {
+      return res.status(409).json({
+        success: false,
+        message: "This application cannot be changed from its current status.",
       });
     }
 
@@ -221,6 +237,13 @@ export const reviewCampaignApplication = async (req, res) => {
       return res.status(409).json({
         success: false,
         message: "You cannot approve applicants for an inactive campaign.",
+      });
+    }
+
+    if (status === "removed" && reviewNote.length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide a reason of at least 10 characters for ending participation.",
       });
     }
 
@@ -235,7 +258,10 @@ export const reviewCampaignApplication = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Application ${status}.`,
+      message:
+        status === "removed"
+          ? "Promoter participation has ended."
+          : `Application ${status}.`,
       application: serializeApplication(application),
     });
   } catch (error) {
@@ -243,7 +269,7 @@ export const reviewCampaignApplication = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to review this application.",
+      message: "Unable to update this campaign application.",
     });
   }
 };
