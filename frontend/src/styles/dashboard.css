@@ -5150,3 +5150,117 @@
     flex-direction: column;
   }
 }
+
+
+/* PROMOTER MANAGEMENT */
+
+.business-promoter-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.business-promoter-stats article {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 17px;
+  background: var(--surface);
+}
+
+.business-promoter-stats svg {
+  color: var(--green);
+}
+
+.business-promoter-stats span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.business-promoter-stats strong {
+  color: var(--ink);
+  font-size: 24px;
+}
+
+.business-promoters-toolbar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(170px, 240px) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.business-promoters-search {
+  display: flex;
+  min-height: 43px;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.business-promoters-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.business-promoters-toolbar select {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.business-promoters-toolbar > button {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.business-promoters-toolbar > button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.promotion-application-status.is-removed {
+  background: #F1ECE8;
+  color: #715B4B;
+}
+
+.business-campaign-status--removed {
+  background: #F1ECE8;
+  color: #715B4B;
+}
+
+@media (max-width: 760px) {
+  .business-promoter-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .business-promoters-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
