@@ -127,33 +127,68 @@ function validate(form, finalCategory) {
     };
   }
 
-  if (form.type === "product" && form.hasVariants) {
-    const seen = new Set();
 
-    for (let i = 0; i < form.variants.length; i++) {
-      const variant = form.variants[i];
-      const label = `Variation ${i + 1}`;
+if (form.type === "product" && form.hasVariants) {
+  if (form.variants.length === 0) {
+    return {
+      field: "listing-name",
+      message: "Add at least one stock entry.",
+    };
+  }
 
-      if (variant.attributes.some((a) => !a.name.trim() || !a.value.trim())) {
-        return { field: `variant-${variant.id}`, message: `${label}: fill in every option name and value.` };
-      }
+  const seen = new Set();
 
-      const quantity = Number(variant.quantity);
-      if (!Number.isInteger(quantity) || quantity < 0) {
-        return { field: `variant-${variant.id}`, message: `${label}: quantity must be a whole number, 0 or more.` };
-      }
+  for (let i = 0; i < form.variants.length; i++) {
+    const variant = form.variants[i];
+    const label = `Stock entry ${i + 1}`;
 
-      const key = variant.attributes
-        .map((a) => `${a.name.trim().toLowerCase()}:${a.value.trim().toLowerCase()}`)
+    if (
+      variant.quantity === "" ||
+      !Number.isInteger(Number(variant.quantity)) ||
+      Number(variant.quantity) < 0
+    ) {
+      return {
+        field: `variant-${variant.id}`,
+        message: `${label}: enter a valid whole-number quantity.`,
+      };
+    }
+
+    const attributes = variant.attributes
+      .map((a) => ({
+        name: a.name.trim(),
+        value: a.value.trim(),
+      }))
+      .filter((a) => a.name || a.value);
+
+    const incomplete = attributes.some(
+      (a) => !a.name || !a.value
+    );
+
+    if (incomplete) {
+      return {
+        field: `variant-${variant.id}`,
+        message: `${label}: enter both the option name and value, or leave both empty.`,
+      };
+    }
+
+    if (attributes.length > 0) {
+      const key = attributes
+        .map((a) => `${a.name.toLowerCase()}:${a.value.toLowerCase()}`)
         .sort()
         .join("|");
 
       if (seen.has(key)) {
-        return { field: `variant-${variant.id}`, message: `${label} repeats another variation. Each combination can only appear once.` };
+        return {
+          field: `variant-${variant.id}`,
+          message: `${label} duplicates another variation.`,
+        };
       }
+
       seen.add(key);
     }
   }
+}
+
 
   return null;
 }
@@ -423,7 +458,21 @@ function BusinessProductsPage() {
     }
 
     const wasEditing = isEditing;
-    const useVariants = form.type === "product" && form.hasVariants;
+   
+variants: useVariants
+  ? form.variants.map((v) => ({
+      attributes: v.attributes
+        .map((a) => ({
+          name: a.name.trim(),
+          value: a.value.trim(),
+        }))
+        .filter((a) => a.name && a.value),
+
+      quantity: Number(v.quantity),
+      imageUrl: v.imageUrl?.trim() || "",
+    }))
+  : [],
+
 
     const productData = {
       id: editingId || undefined,
