@@ -20,6 +20,13 @@ const serializeProduct = (product) => ({
   status: product.status,
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
+  hasVariants: Boolean(product.hasVariants),
+variants: (product.variants || []).map((variant) => ({
+  id: variant._id?.toString(),
+  attributes: variant.attributes || [],
+  quantity: variant.quantity,
+  imageUrl: variant.imageUrl || "",
+})),
 });
 
 const hasValidImageSignature = (buffer) => {
@@ -162,6 +169,85 @@ const validateProductInput = (body = {}) => {
       return { error: "Please provide a valid image URL." };
     }
   }
+  const hasVariants = input.hasVariants === true;
+
+let variants = [];
+
+if (hasVariants) {
+  if (!Array.isArray(input.variants) || input.variants.length === 0) {
+    return { error: "Add at least one product variation." };
+  }
+
+  if (input.variants.length > 100) {
+    return { error: "You can add a maximum of 100 variations." };
+  }
+
+  const combinations = new Set();
+
+  for (const variant of input.variants) {
+    if (!Array.isArray(variant.attributes) ||
+        variant.attributes.length === 0 ||
+        variant.attributes.length > 5) {
+      return { error: "Each variation needs between 1 and 5 options." };
+    }
+
+    const attributes = [];
+
+    for (const attribute of variant.attributes) {
+      const name = cleanText(attribute.name, 40);
+      const value = cleanText(attribute.value, 60);
+
+      if (!name || !value) {
+        return { error: "Every variation option needs a name and value." };
+      }
+
+      attributes.push({ name, value });
+    }
+
+    const names = attributes.map((item) => item.name.toLowerCase());
+
+    if (new Set(names).size !== names.length) {
+      return { error: "An option name cannot be repeated in one variation." };
+    }
+
+    const combination = attributes
+      .map((item) => `${item.name.toLowerCase()}:${item.value.toLowerCase()}`)
+      .sort()
+      .join("|");
+
+    if (combinations.has(combination)) {
+      return { error: "You have entered the same variation more than once." };
+    }
+
+    combinations.add(combination);
+
+    const quantity = Number(variant.quantity);
+
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      return { error: "Variation quantity must be a whole number of zero or more." };
+    }
+
+    const variantImageUrl = cleanText(variant.imageUrl, 1000);
+
+    if (variantImageUrl) {
+      try {
+        const parsed = new URL(variantImageUrl);
+
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          return { error: "Variation image must use HTTP or HTTPS." };
+        }
+      } catch {
+        return { error: "Please provide a valid variation image URL." };
+      }
+    }
+
+    variants.push({
+      attributes,
+      quantity,
+      imageUrl: variantImageUrl,
+    });
+  }
+}
 
   return {
     data: {
@@ -172,6 +258,8 @@ const validateProductInput = (body = {}) => {
       priceMode,
       price,
       imageUrl,
+      hasVariants,
+variants: hasVariants ? variants : [],
     },
   };
 };
