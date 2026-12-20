@@ -1282,6 +1282,50 @@
   line-height: 1.75;
 }
 
+
+.opportunity-card__product-image {
+  display: block;
+  width: 100%;
+  max-height: 190px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-top: 15px;
+  border-radius: 10px;
+  background: var(--page-background);
+}
+
+.opportunity-card__product {
+  display: grid;
+  gap: 5px;
+  margin-top: 15px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.opportunity-card__product strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.opportunity-card__product span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.opportunity-active-label {
+  border-radius: 30px;
+  padding: 6px 9px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+
 .opportunity-card__reward {
   display: grid;
   gap: 5px;
