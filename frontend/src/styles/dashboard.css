@@ -5020,3 +5020,133 @@
     justify-self: start;
   }
 }
+
+
+/* CAMPAIGN APPLICATIONS */
+
+.business-promoters-page {
+  display: grid;
+  gap: 22px;
+}
+
+.business-promoters-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 15px;
+  background: var(--surface);
+}
+
+.business-promoters-toolbar > div {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.business-promoters-toolbar strong {
+  color: var(--ink);
+  font-size: 21px;
+}
+
+.business-promoters-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.business-promoters-list {
+  display: grid;
+  gap: 14px;
+}
+
+.business-promoters-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.business-promoters-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  padding: 10px 15px;
+  background: var(--green);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.business-promoters-actions button.is-danger {
+  border-color: #E7C9C5;
+  background: #FBF0EE;
+  color: #A33D32;
+}
+
+.business-promoters-actions button:disabled,
+.business-promoters-toolbar button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.business-promoter-message {
+  margin-top: 13px;
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--page-background);
+}
+
+.business-promoter-message strong {
+  font-size: 12px;
+}
+
+.business-promoter-message p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.promotion-application-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 30px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.promotion-application-status.is-pending {
+  background: #FDF4DF;
+  color: #8B681C;
+}
+
+.promotion-application-status.is-approved {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.promotion-application-status.is-rejected {
+  background: #FBF0EE;
+  color: #A33D32;
+}
+
+@media (max-width: 520px) {
+  .business-promoters-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
