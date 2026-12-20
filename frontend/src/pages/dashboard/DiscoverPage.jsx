@@ -18,6 +18,11 @@ import {
   saveOpportunity,
 } from "../../data/individualOpportunities.js";
 
+import {
+  getMyCampaignApplications,
+  applyToCampaign,
+} from "../../data/campaignApplications.js";
+
 const categories = [
   { label: "All opportunities", value: "all" },
   { label: "Products", value: "products" },
@@ -58,6 +63,9 @@ function DiscoverPage() {
     () => getSavedOpportunityIds()
   );
 
+  const [applications, setApplications] = useState([]);
+const [applyingId, setApplyingId] = useState(null);
+
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -68,18 +76,23 @@ function DiscoverPage() {
       setLoadError("");
 
       try {
-        const result = await getActiveOpportunities();
+  const [opportunityResults, applicationResults] =
+    await Promise.all([
+      getActiveOpportunities(),
+      getMyCampaignApplications(),
+    ]);
 
-        if (!cancelled) {
-          setOpportunities(result);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setLoadError(
-            error.message || "Unable to load active opportunities."
-          );
-        }
-      } finally {
+  if (!cancelled) {
+    setOpportunities(opportunityResults);
+    setApplications(applicationResults);
+  }
+} catch (error) {
+  if (!cancelled) {
+    setLoadError(
+      error.message || "Unable to load active opportunities."
+    );
+  }
+} finally {
         if (!cancelled) {
           setIsLoading(false);
         }
@@ -124,6 +137,28 @@ function DiscoverPage() {
     setSavedIds(updatedIds);
     setNotice("Opportunity saved to My Promotions.");
   }
+
+  async function handleApply(campaignId) {
+  setApplyingId(campaignId);
+  setNotice("");
+
+  try {
+    const application = await applyToCampaign(campaignId);
+
+    setApplications((current) => [
+      application,
+      ...current.filter(
+        (item) => item.campaignId !== campaignId
+      ),
+    ]);
+
+    setNotice("Your application has been submitted.");
+  } catch (error) {
+    setNotice(error.message || "Unable to apply to this campaign.");
+  } finally {
+    setApplyingId(null);
+  }
+}
 
   return (
     <section className="discover-page">
@@ -245,6 +280,13 @@ function DiscoverPage() {
               categoryIcons[opportunity.category] || Compass;
 
             const isSaved = savedIds.includes(opportunity.id);
+          const application = applications.find(
+  (item) => item.campaignId === opportunity.id
+);
+
+const isApplied =
+  application?.status === "pending" ||
+  application?.status === "approved";
 
             const requirements = String(
               opportunity.requirements || ""
@@ -326,6 +368,25 @@ function DiscoverPage() {
                     ))}
                   </div>
                 )}
+
+                
+<button
+  type="button"
+  className="opportunity-card__button"
+  disabled={isApplied || applyingId === opportunity.id}
+  onClick={() => handleApply(opportunity.id)}
+>
+  {applyingId === opportunity.id
+    ? "Submitting..."
+    : application?.status === "approved"
+      ? "Application approved"
+      : application?.status === "pending"
+        ? "Application pending"
+        : application?.status === "rejected"
+          ? "Apply again"
+          : "Apply to campaign"}
+</button>
+
 
                 <button
                   type="button"
