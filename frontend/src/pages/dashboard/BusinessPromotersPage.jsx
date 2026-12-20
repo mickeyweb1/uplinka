@@ -8,12 +8,27 @@ import {
   Users,
   XCircle,
   RefreshCw,
+  Search,
+  UserCheck,
+  UserMinus,
 } from "lucide-react";
 
 import {
   getBusinessCampaignApplications,
   reviewCampaignApplication,
 } from "../../data/campaignApplications.js";
+
+import {
+  getBusinessCampaigns,
+} from "../../data/businessCampaigns.js";
+
+const filters = [
+  { label: "Pending", value: "pending" },
+  { label: "Approved", value: "approved" },
+  { label: "Rejected", value: "rejected" },
+  { label: "Removed", value: "removed" },
+  { label: "All", value: "all" },
+];
 
 function formatDate(value) {
   if (!value) return "Date unavailable";
@@ -33,51 +48,139 @@ function formatDate(value) {
 
 function BusinessPromotersPage() {
   const [applications, setApplications] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+
   const [activeFilter, setActiveFilter] = useState("pending");
+  const [selectedCampaign, setSelectedCampaign] = useState("all");
+  const [search, setSearch] = useState("");
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-
-  const [reviewingId, setReviewingId] = useState(null);
   const [notice, setNotice] = useState("");
 
-  async function loadApplications() {
-    setIsLoading(true);
-    setLoadError("");
-
-    try {
-      const result = await getBusinessCampaignApplications();
-      setApplications(result);
-    } catch (error) {
-      setLoadError(
-        error.message || "Unable to load campaign applications."
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const [reviewingId, setReviewingId] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    loadApplications();
-  }, []);
+    let cancelled = false;
+
+    async function loadData() {
+      setIsLoading(true);
+      setLoadError("");
+
+      try {
+        const [applicationResults, campaignResults] =
+          await Promise.all([
+            getBusinessCampaignApplications(),
+            getBusinessCampaigns(),
+          ]);
+
+        if (!cancelled) {
+          setApplications(applicationResults);
+          setCampaigns(campaignResults);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(
+            error.message || "Unable to load promoter information."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const counts = useMemo(() => ({
+    pending: applications.filter(
+      (item) => item.status === "pending"
+    ).length,
+
+    approved: applications.filter(
+      (item) => item.status === "approved"
+    ).length,
+
+    rejected: applications.filter(
+      (item) => item.status === "rejected"
+    ).length,
+
+    removed: applications.filter(
+      (item) => item.status === "removed"
+    ).length,
+  }), [applications]);
 
   const filteredApplications = useMemo(() => {
-    if (activeFilter === "all") return applications;
+    const q = search.trim().toLowerCase();
 
-    return applications.filter(
-      (application) => application.status === activeFilter
-    );
-  }, [applications, activeFilter]);
+    return applications.filter((application) => {
+      const matchesStatus =
+        activeFilter === "all" ||
+        application.status === activeFilter;
 
-  const pendingCount = applications.filter(
-    (item) => item.status === "pending"
-  ).length;
+      const matchesCampaign =
+        selectedCampaign === "all" ||
+        application.campaignId === selectedCampaign;
+
+      const searchable = [
+        application.applicantName,
+        application.campaignTitle,
+        application.message,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return (
+        matchesStatus &&
+        matchesCampaign &&
+        searchable.includes(q)
+      );
+    });
+  }, [
+    applications,
+    activeFilter,
+    selectedCampaign,
+    search,
+  ]);
 
   async function handleReview(application, status) {
-    const action = status === "approved" ? "approve" : "reject";
+    let reviewNote = "";
+
+    if (status === "removed") {
+      const answer = window.prompt(
+        `Why are you ending ${application.applicantName}'s participation?`
+      );
+
+      if (answer === null) return;
+
+      reviewNote = answer.trim();
+
+      if (reviewNote.length < 10) {
+        setNotice("");
+        setLoadError(
+          "Please provide a reason containing at least 10 characters."
+        );
+        return;
+      }
+    }
+
+    const action =
+      status === "approved"
+        ? "approve"
+        : status === "rejected"
+          ? "reject"
+          : "end participation for";
 
     const confirmed = window.confirm(
-      `${action === "approve" ? "Approve" : "Reject"} ${application.applicantName}'s application for "${application.campaignTitle}"?`
+      `${action} ${application.applicantName} in "${application.campaignTitle}"?`
     );
 
     if (!confirmed) return;
@@ -89,7 +192,8 @@ function BusinessPromotersPage() {
     try {
       const updated = await reviewCampaignApplication(
         application.id,
-        status
+        status,
+        reviewNote
       );
 
       setApplications((current) =>
@@ -100,16 +204,29 @@ function BusinessPromotersPage() {
 
       setNotice(
         status === "approved"
-          ? "Promoter application approved."
-          : "Promoter application rejected."
+          ? "Promoter approved successfully."
+          : status === "rejected"
+            ? "Application rejected."
+            : "Promoter participation has ended."
       );
     } catch (error) {
       setLoadError(
-        error.message || "Unable to review this application."
+        error.message || "Unable to update this application."
       );
     } finally {
       setReviewingId(null);
     }
+  }
+
+  function statusLabel(status) {
+    const labels = {
+      pending: "Pending review",
+      approved: "Approved promoter",
+      rejected: "Rejected",
+      removed: "Participation ended",
+    };
+
+    return labels[status] || status;
   }
 
   return (
@@ -120,11 +237,11 @@ function BusinessPromotersPage() {
             BUSINESS WORKSPACE
           </p>
 
-          <h2>Promoter applications</h2>
+          <h2>Promoter Management</h2>
 
           <p>
-            Review individuals who want to participate
-            in your active campaigns.
+            Review applications and manage individuals
+            participating in your campaigns.
           </p>
         </div>
 
@@ -139,10 +256,12 @@ function BusinessPromotersPage() {
 
       <div className="business-campaigns-notice">
         <Users size={19} />
+
         <p>
-          Approving an application allows the individual
-          to participate in your campaign. Sales attribution
-          and commission payments are separate features.
+          Approved promoters are permitted to participate
+          in the campaign. Ending participation changes
+          their application status but does not delete
+          its history.
         </p>
       </div>
 
@@ -165,15 +284,63 @@ function BusinessPromotersPage() {
         </div>
       )}
 
+      <div className="business-promoter-stats">
+        <article>
+          <Clock3 size={19} />
+          <span>Pending</span>
+          <strong>{counts.pending}</strong>
+        </article>
+
+        <article>
+          <UserCheck size={19} />
+          <span>Approved promoters</span>
+          <strong>{counts.approved}</strong>
+        </article>
+
+        <article>
+          <XCircle size={19} />
+          <span>Rejected</span>
+          <strong>{counts.rejected}</strong>
+        </article>
+
+        <article>
+          <UserMinus size={19} />
+          <span>Ended</span>
+          <strong>{counts.removed}</strong>
+        </article>
+      </div>
+
       <div className="business-promoters-toolbar">
-        <div>
-          <strong>{pendingCount}</strong>
-          <span> waiting for your review</span>
-        </div>
+        <label className="business-promoters-search">
+          <Search size={17} />
+
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search promoters or campaigns..."
+          />
+        </label>
+
+        <select
+          value={selectedCampaign}
+          onChange={(event) =>
+            setSelectedCampaign(event.target.value)
+          }
+          aria-label="Filter by campaign"
+        >
+          <option value="all">All campaigns</option>
+
+          {campaigns.map((campaign) => (
+            <option key={campaign.id} value={campaign.id}>
+              {campaign.title}
+            </option>
+          ))}
+        </select>
 
         <button
           type="button"
-          onClick={loadApplications}
+          onClick={() => setReloadKey((value) => value + 1)}
           disabled={isLoading}
         >
           <RefreshCw size={15} />
@@ -182,12 +349,7 @@ function BusinessPromotersPage() {
       </div>
 
       <div className="business-product-filters">
-        {[
-          { label: "Pending", value: "pending" },
-          { label: "Approved", value: "approved" },
-          { label: "Rejected", value: "rejected" },
-          { label: "All", value: "all" },
-        ].map((filter) => (
+        {filters.map((filter) => (
           <button
             key={filter.value}
             type="button"
@@ -198,12 +360,11 @@ function BusinessPromotersPage() {
             onClick={() => setActiveFilter(filter.value)}
           >
             {filter.label}
+
             <span className="business-filter-count">
               {filter.value === "all"
                 ? applications.length
-                : applications.filter(
-                    (item) => item.status === filter.value
-                  ).length}
+                : counts[filter.value]}
             </span>
           </button>
         ))}
@@ -212,8 +373,8 @@ function BusinessPromotersPage() {
       {isLoading ? (
         <div className="business-product-empty">
           <Clock3 size={27} />
-          <h3>Loading applications...</h3>
-          <p>Retrieving promoter applications.</p>
+          <h3>Loading promoters...</h3>
+          <p>Retrieving campaign participation records.</p>
         </div>
       ) : filteredApplications.length > 0 ? (
         <div className="business-promoters-list">
@@ -226,11 +387,7 @@ function BusinessPromotersPage() {
                 <span
                   className={`business-campaign-status business-campaign-status--${application.status}`}
                 >
-                  {application.status === "pending"
-                    ? "Pending review"
-                    : application.status === "approved"
-                      ? "Approved"
-                      : "Rejected"}
+                  {statusLabel(application.status)}
                 </span>
 
                 <span>
@@ -253,7 +410,11 @@ function BusinessPromotersPage() {
 
               {application.reviewNote && (
                 <div className="business-promoter-message">
-                  <strong>Review note</strong>
+                  <strong>
+                    {application.status === "removed"
+                      ? "Reason participation ended"
+                      : "Review note"}
+                  </strong>
                   <p>{application.reviewNote}</p>
                 </div>
               )}
@@ -284,6 +445,22 @@ function BusinessPromotersPage() {
                   </button>
                 </div>
               )}
+
+              {application.status === "approved" && (
+                <div className="business-promoters-actions">
+                  <button
+                    type="button"
+                    className="is-danger"
+                    disabled={reviewingId === application.id}
+                    onClick={() =>
+                      handleReview(application, "removed")
+                    }
+                  >
+                    <UserMinus size={16} />
+                    End participation
+                  </button>
+                </div>
+              )}
             </article>
           ))}
         </div>
@@ -294,12 +471,12 @@ function BusinessPromotersPage() {
           <h3>
             {activeFilter === "pending"
               ? "No applications waiting for review"
-              : "No applications found"}
+              : "No promoters found"}
           </h3>
 
           <p>
-            When individuals apply to your active campaigns,
-            their applications will appear here.
+            Try another campaign or status filter.
+            New campaign applications will appear here.
           </p>
         </div>
       )}
