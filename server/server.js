@@ -12,6 +12,7 @@ import adminSellerApplicationRoutes from "./routes/adminSellerApplicationRoutes.
 import productRoutes from "./routes/productRoutes.js";
 import campaignRoutes from "./routes/campaignRoutes.js";
 import adminCampaignRoutes from "./routes/adminCampaignRoutes.js";
+import opportunityRoutes from "./routes/opportunityRoutes.js";
 
 
 dotenv.config();
@@ -68,6 +69,7 @@ app.use("/api/auth", authRoutes);
 
 app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/campaigns", campaignRoutes);
+app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/admin/campaigns", adminCampaignRoutes);
 
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
