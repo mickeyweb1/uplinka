@@ -7,30 +7,21 @@ export function getLegacyBusinessProductCount() {
   try {
     const stored = window.localStorage.getItem(LEGACY_STORAGE_KEY);
     const parsed = stored ? JSON.parse(stored) : [];
-
     return Array.isArray(parsed) ? parsed.length : 0;
   } catch {
     return 0;
   }
 }
 
-// GET BUSINESS LISTINGS FROM MONGODB
 export async function getBusinessProducts() {
   const result = await apiRequest("/api/products");
-
-  return Array.isArray(result.products)
-    ? result.products
-    : [];
+  return Array.isArray(result.products) ? result.products : [];
 }
 
 // UPLOAD PRODUCT IMAGE TO CLOUDINARY
 export function uploadBusinessProductImage(file, onProgress = () => {}) {
   return new Promise((resolve, reject) => {
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
       reject(new Error("Choose a JPG, PNG, or WebP image."));
@@ -48,7 +39,6 @@ export function uploadBusinessProductImage(file, onProgress = () => {}) {
 
     const xhr = new XMLHttpRequest();
     const formData = new FormData();
-
     formData.append("image", file);
 
     xhr.open("POST", uploadUrl);
@@ -56,17 +46,12 @@ export function uploadBusinessProductImage(file, onProgress = () => {}) {
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
-        const percentage = Math.round(
-          (event.loaded / event.total) * 100
-        );
-
-        onProgress(percentage);
+        onProgress(Math.round((event.loaded / event.total) * 100));
       }
     };
 
     xhr.onload = () => {
       let result = {};
-
       try {
         result = JSON.parse(xhr.responseText);
       } catch {
@@ -74,11 +59,7 @@ export function uploadBusinessProductImage(file, onProgress = () => {}) {
       }
 
       if (xhr.status < 200 || xhr.status >= 300) {
-        reject(
-          new Error(
-            result.message || "Unable to upload image."
-          )
-        );
+        reject(new Error(result.message || "Unable to upload image."));
         return;
       }
 
@@ -90,13 +71,8 @@ export function uploadBusinessProductImage(file, onProgress = () => {}) {
       resolve(result);
     };
 
-    xhr.onerror = () => {
-      reject(new Error("Network error while uploading image."));
-    };
-
-    xhr.onabort = () => {
-      reject(new Error("Image upload was cancelled."));
-    };
+    xhr.onerror = () => reject(new Error("Network error while uploading image."));
+    xhr.onabort = () => reject(new Error("Image upload was cancelled."));
 
     xhr.send(formData);
   });
@@ -106,6 +82,7 @@ export function uploadBusinessProductImage(file, onProgress = () => {}) {
 export async function saveBusinessProduct(product) {
   const isEditing = Boolean(product.id);
 
+  // FIX: hasVariants and variants were never sent before, so options were lost on save.
   const payload = {
     type: product.type,
     name: product.name,
@@ -114,6 +91,8 @@ export async function saveBusinessProduct(product) {
     priceMode: product.priceMode,
     price: product.price,
     imageUrl: product.imageUrl || "",
+    hasVariants: Boolean(product.hasVariants),
+    variants: Array.isArray(product.variants) ? product.variants : [],
   };
 
   const endpoint = isEditing
@@ -128,14 +107,7 @@ export async function saveBusinessProduct(product) {
   return result.product;
 }
 
-// DELETE A LISTING
 export async function deleteBusinessProduct(id) {
-  await apiRequest(
-    "/api/products/" + encodeURIComponent(id),
-    {
-      method: "DELETE",
-    }
-  );
-
+  await apiRequest("/api/products/" + encodeURIComponent(id), { method: "DELETE" });
   return true;
 }
