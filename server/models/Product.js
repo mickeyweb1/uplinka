@@ -1,4 +1,48 @@
+
 import mongoose from "mongoose";
+
+const variantSchema = new mongoose.Schema(
+  {
+    attributes: {
+      type: [
+        {
+          name: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 40,
+          },
+          value: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 60,
+          },
+          _id: false,
+        },
+      ],
+      default: [],
+    },
+
+    quantity: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "Quantity must be a whole number.",
+      },
+    },
+
+    imageUrl: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+  },
+  { timestamps: false }
+);
 
 const productSchema = new mongoose.Schema(
   {
@@ -52,6 +96,16 @@ const productSchema = new mongoose.Schema(
       trim: true,
       maxlength: 1000,
       default: "",
+    },
+
+    hasVariants: {
+      type: Boolean,
+      default: false,
+    },
+
+    variants: {
+      type: [variantSchema],
+      default: [],
     },
 
     status: {
