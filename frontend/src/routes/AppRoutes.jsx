@@ -1,11 +1,8 @@
-
-import { Route, Routes } from 'react-router-dom'
-
+import { Navigate, Route, Routes } from "react-router-dom";
 import HomePage from '../pages/public/HomePage.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
 import BusinessCampaignsPage from '../pages/dashboard/BusinessCampaignsPage.jsx'
 import BusinessPromotersPage from "../pages/dashboard/BusinessPromotersPage.jsx";
-
 import {
   AboutPage,
   OpportunitiesPage,
@@ -24,7 +21,7 @@ import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
 import ProtectedUserRoute from "../components/auth/ProtectedUserRoute.jsx";
 import SellerApplicationPage from "../pages/dashboard/SellerApplicationPage.jsx";
-
+import SignupPage from "../pages/auth/SignupPage.jsx";
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 
 import IndividualDashboardPage from '../pages/dashboard/IndividualDashboardPage.jsx'
@@ -90,10 +87,21 @@ function AppRoutes() {
 
       {/* AUTHENTICATION */}
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupChoicePage />} />
-      <Route path="/signup/business" element={<BusinessSignupPage />} />
-      <Route path="/signup/individual" element={<IndividualSignupPage />} />
-{/* ADMIN AUTHENTICATION */}
+
+<Route path="/signup" element={<SignupPage />} />
+
+{/* Redirect old signup URLs */}
+<Route
+  path="/signup/business"
+  element={<Navigate to="/signup" replace />}
+/>
+
+<Route
+  path="/signup/individual"
+  element={<Navigate to="/signup" replace />}
+/>
+      
+      {/* ADMIN AUTHENTICATION */}
 <Route
   path="/admin/login"
   element={<AdminLoginPage />}
