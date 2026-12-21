@@ -2,8 +2,8 @@ import { Navigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext.jsx";
 
-function ProtectedUserRoute({ children, accountType }) {
-  const { user, status } = useAuth();
+function ProtectedUserRoute({ children, workspaceType }) {
+  const { user, status, activeWorkspace } = useAuth();
   const location = useLocation();
 
   if (status === "checking") {
@@ -25,10 +25,22 @@ function ProtectedUserRoute({ children, accountType }) {
     );
   }
 
-  if (user.accountType !== accountType) {
+  const currentWorkspaceType =
+    activeWorkspace?.type ||
+    (user.accountType === "business" ? "business" : "personal");
+
+  const correctDashboard =
+    currentWorkspaceType === "business"
+      ? "/dashboard/business"
+      : "/dashboard/individual";
+
+  const requestedWorkspaceType =
+    workspaceType === "business" ? "business" : "personal";
+
+  if (currentWorkspaceType !== requestedWorkspaceType) {
     return (
       <Navigate
-        to={`/dashboard/${user.accountType}`}
+        to={correctDashboard}
         replace
       />
     );
