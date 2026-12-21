@@ -61,7 +61,8 @@ function DashboardHeader({
 
       <div className="dashboard-header__actions">
 
-        <div className="dashboard-header__actions">
+  <div className="dashboard-header__actions">
+
   <WorkspaceSwitcher />
 
   <Link to="/" className="dashboard-website-link">
@@ -69,7 +70,17 @@ function DashboardHeader({
     <ArrowUpRight size={17} />
   </Link>
 
-  {/* Keep your existing logout button here */}
+  <button
+    type="button"
+    className="dashboard-logout-button"
+    onClick={handleLogout}
+    disabled={loggingOut}
+  >
+    <LogOut size={16} />
+
+    {loggingOut ? "Signing out..." : "Logout"}
+  </button>
+
 </div>
 
         <Link to="/" className="dashboard-website-link">

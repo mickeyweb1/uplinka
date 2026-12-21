@@ -128,6 +128,7 @@ const serializeWorkspace = (workspace, userId) => {
     id: workspace._id.toString(),
     name: workspace.name,
     type: workspace.type,
+    storeSlug: workspace.storeSlug || "",
     role,
     ownerId: workspace.owner.toString(),
     businessProfile: workspace.businessProfile || {},
