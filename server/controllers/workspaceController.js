@@ -26,61 +26,87 @@ const findUserWorkspace = async (user, workspaceId = null) => {
 
 // Ensure the user has at least one workspace.
 const ensureDefaultWorkspace = async (user) => {
-  let workspace = null;
+  const membershipFilter = {
+    isActive: true,
+    $or: [
+      { owner: user._id },
+      { "members.user": user._id },
+    ],
+  };
 
-  if (user.activeWorkspace) {
-    workspace = await findUserWorkspace(
-      user,
-      user.activeWorkspace
-    );
-  }
+  let personalWorkspace = await Workspace.findOne({
+    ...membershipFilter,
+    type: "personal",
+  }).sort({ createdAt: 1 });
 
-  if (!workspace) {
-    workspace = await findUserWorkspace(user);
-  }
+  let createdPersonalWorkspace = false;
 
-  if (!workspace) {
-    const type =
-      user.accountType === "business"
-        ? "business"
-        : "personal";
-
-    workspace = await Workspace.create({
-      name:
-        type === "business"
-          ? `${user.name}'s Business`
-          : `${user.name}'s Workspace`,
-
-      type,
+  if (!personalWorkspace) {
+    personalWorkspace = await Workspace.create({
+      name: `${user.name}'s Workspace`,
+      type: "personal",
       owner: user._id,
-
       members: [
         {
           user: user._id,
           role: "owner",
         },
       ],
-
-      businessProfile:
-        type === "business"
-          ? {
-              industry: user.businessProfile?.industry || "",
-              businessType:
-                user.businessProfile?.businessType || "",
-            }
-          : undefined,
     });
+
+    createdPersonalWorkspace = true;
+  }
+
+  // Keep a legacy business account's business workspace.
+  if (user.accountType === "business") {
+    const existingBusinessWorkspace = await Workspace.findOne({
+      owner: user._id,
+      type: "business",
+      isActive: true,
+    });
+
+    if (!existingBusinessWorkspace) {
+      await Workspace.create({
+        name: `${user.name}'s Business`,
+        type: "business",
+        owner: user._id,
+        members: [
+          {
+            user: user._id,
+            role: "owner",
+          },
+        ],
+        businessProfile: {
+          industry: user.businessProfile?.industry || "",
+          businessType: user.businessProfile?.businessType || "",
+        },
+      });
+    }
+  }
+
+  let activeWorkspace = null;
+
+  if (user.activeWorkspace) {
+    activeWorkspace = await Workspace.findOne({
+      _id: user.activeWorkspace,
+      ...membershipFilter,
+    });
+  }
+
+  // First-time Personal workspace creation becomes the default.
+  if (!activeWorkspace || createdPersonalWorkspace) {
+    activeWorkspace = personalWorkspace;
   }
 
   if (
     !user.activeWorkspace ||
-    user.activeWorkspace.toString() !== workspace._id.toString()
+    user.activeWorkspace.toString() !== activeWorkspace._id.toString()
   ) {
-    user.activeWorkspace = workspace._id;
+    user.activeWorkspace = activeWorkspace._id;
     await user.save();
   }
 
-  return workspace;
+  return activeWorkspace;
 };
 
 // Format workspace data before sending it to the frontend.
