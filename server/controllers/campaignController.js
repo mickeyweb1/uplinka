@@ -14,6 +14,7 @@ const serializeCampaign = (campaign) => ({
 
   productName: campaign.productName,
   productType: campaign.productType,
+  workspaceId: campaign.workspace?.toString() || null,
   productPrice: campaign.productPrice,
   reviewNote: campaign.reviewNote || "",
 reviewedAt: campaign.reviewedAt || null,
@@ -44,10 +45,11 @@ export const submitCampaignForReview = async (req, res) => {
     }
 
     const campaign = await Campaign.findOne({
-      _id: req.params.campaignId,
-      owner: req.user._id,
-      status: "draft",
-    });
+  _id: req.params.campaignId,
+  owner: req.user._id,
+  workspace: req.workspace._id,
+  status: "draft",
+});
 
     if (!campaign) {
       return res.status(404).json({
@@ -131,11 +133,12 @@ const validateCampaignInput = (body = {}) => {
 // GET MY CAMPAIGNS
 export const getMyCampaigns = async (req, res) => {
   try {
-    const campaigns = await Campaign.find({
-      owner: req.user._id,
-    })
-      .sort({ updatedAt: -1 })
-      .lean();
+   const campaigns = await Campaign.find({
+  owner: req.user._id,
+  workspace: req.workspace._id,
+})
+  .sort({ updatedAt: -1 })
+  .lean();
 
     return res.status(200).json({
       success: true,
@@ -164,9 +167,10 @@ export const createCampaign = async (req, res) => {
     }
 
     const product = await Product.findOne({
-      _id: validation.data.productId,
-      owner: req.user._id,
-    });
+  _id: validation.data.productId,
+  owner: req.user._id,
+  workspace: req.workspace._id,
+});
 
     if (!product) {
       return res.status(404).json({
@@ -175,24 +179,25 @@ export const createCampaign = async (req, res) => {
       });
     }
 
-    const campaign = await Campaign.create({
-      owner: req.user._id,
-      product: product._id,
+   const campaign = await Campaign.create({
+  owner: req.user._id,
+  workspace: req.workspace._id,
+  product: product._id,
 
-      productName: product.name,
-      productType: product.type,
-      productPrice: product.price,
-      productPriceMode: product.priceMode,
+  productName: product.name,
+  productType: product.type,
+  productPrice: product.price,
+  productPriceMode: product.priceMode,
 
-      title: validation.data.title,
-      description: validation.data.description,
-      rewardType: validation.data.rewardType,
-      rewardValue: validation.data.rewardValue,
-      requirements: validation.data.requirements,
+  title: validation.data.title,
+  description: validation.data.description,
+  rewardType: validation.data.rewardType,
+  rewardValue: validation.data.rewardValue,
+  requirements: validation.data.requirements,
 
-      approvalMode: "manual",
-      status: "draft",
-    });
+  approvalMode: "manual",
+  status: "draft",
+});
 
     return res.status(201).json({
       success: true,
@@ -222,6 +227,7 @@ export const updateCampaign = async (req, res) => {
     const campaign = await Campaign.findOne({
       _id: req.params.campaignId,
       owner: req.user._id,
+      workspace: req.workspace._id,
       status: { $in: ["draft", "rejected"] },
     });
 
@@ -241,10 +247,11 @@ export const updateCampaign = async (req, res) => {
       });
     }
 
-    const product = await Product.findOne({
-      _id: validation.data.productId,
-      owner: req.user._id,
-    });
+   const product = await Product.findOne({
+  _id: validation.data.productId,
+  owner: req.user._id,
+  workspace: req.workspace._id,
+});
 
     if (!product) {
       return res.status(404).json({
@@ -299,6 +306,7 @@ export const deleteCampaign = async (req, res) => {
     const campaign = await Campaign.findOneAndDelete({
       _id: req.params.campaignId,
       owner: req.user._id,
+      workspace: req.workspace._id,
      status: { $in: ["draft", "rejected"] },
     });
 
