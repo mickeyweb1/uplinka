@@ -65,7 +65,7 @@ export const uploadProductImage = async (req, res) => {
     const result = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
-          folder: `uplinka/products/${req.user._id}`,
+          folder: `uplinka/products/${req.workspace._id}`,
           resource_type: "image",
           allowed_formats: ["jpg", "jpeg", "png", "webp"],
           transformation: [
@@ -308,8 +308,9 @@ variants: hasVariants ? variants : [],
 export const getMyProducts = async (req, res) => {
   try {
     const products = await Product.find({
-      owner: req.user._id,
-    })
+  owner: req.user._id,
+  workspace: req.workspace._id,
+})
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -340,10 +341,11 @@ export const createProduct = async (req, res) => {
     }
 
     const product = await Product.create({
-      owner: req.user._id,
-      ...validation.data,
-      status: "draft",
-    });
+  owner: req.user._id,
+  workspace: req.workspace._id,
+  ...validation.data,
+  status: "draft",
+});
 
     return res.status(201).json({
       success: true,
@@ -379,11 +381,12 @@ export const updateProduct = async (req, res) => {
       });
     }
 
-    const product = await Product.findOne({
-      _id: req.params.productId,
-      owner: req.user._id,
-      status: "draft",
-    });
+const product = await Product.findOne({
+  _id: req.params.productId,
+  owner: req.user._id,
+  workspace: req.workspace._id,
+  status: "draft",
+});
 
     if (!product) {
       return res.status(404).json({
@@ -422,10 +425,11 @@ export const deleteProduct = async (req, res) => {
     }
 
     const product = await Product.findOneAndDelete({
-      _id: req.params.productId,
-      owner: req.user._id,
-      status: "draft",
-    });
+  _id: req.params.productId,
+  owner: req.user._id,
+  workspace: req.workspace._id,
+  status: "draft",
+});
 
     if (!product) {
       return res.status(404).json({
