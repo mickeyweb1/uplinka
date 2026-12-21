@@ -7,7 +7,11 @@ const campaignSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-
+    workspace: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Workspace",
+  default: null,
+},
     product: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Product",
@@ -106,6 +110,7 @@ reviewedAt: {
 );
 
 campaignSchema.index({ owner: 1, updatedAt: -1 });
+campaignSchema.index({ workspace: 1, updatedAt: -1 });
 
 const Campaign = mongoose.model("Campaign", campaignSchema);
 
