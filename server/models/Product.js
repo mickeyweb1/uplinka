@@ -51,7 +51,11 @@ const productSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-
+    workspace: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Workspace",
+  default: null,
+},
     type: {
       type: String,
       enum: ["product", "service"],
@@ -120,6 +124,7 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ owner: 1, updatedAt: -1 });
+productSchema.index({ workspace: 1, updatedAt: -1 });
 
 const Product = mongoose.model("Product", productSchema);
 
