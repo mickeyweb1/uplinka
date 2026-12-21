@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Menu, ArrowUpRight, LogOut } from "lucide-react";
-import WorkspaceSwitcher from "./WorkspaceSwitcher.jsx";
 
+import {
+  Menu,
+  ArrowUpRight,
+  LogOut,
+} from "lucide-react";
+
+import WorkspaceSwitcher from "./WorkspaceSwitcher.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function DashboardHeader({
@@ -28,7 +33,9 @@ function DashboardHeader({
         replace: true,
       });
     } catch (err) {
-      setError(err.message || "Unable to log out. Please try again.");
+      setError(
+        err.message || "Unable to log out. Please try again."
+      );
     } finally {
       setLoggingOut(false);
     }
@@ -36,56 +43,46 @@ function DashboardHeader({
 
   return (
     <header className="dashboard-header">
+
+      {/* LEFT */}
       <div className="dashboard-header__left">
+
         <button
           type="button"
           className="dashboard-header__menu"
           onClick={onMenuClick}
           aria-label="Open dashboard menu"
         >
-          <Menu size={22} />
+          <Menu size={21} />
         </button>
 
-        <div>
+        <div className="dashboard-header__title">
           <p className="dashboard-header__eyebrow">
             {isBusiness
               ? "BUSINESS WORKSPACE"
-              : "INDIVIDUAL WORKSPACE"}
+              : "PERSONAL WORKSPACE"}
           </p>
 
           <h1>
-            {isBusiness ? "Business dashboard" : "Dashboard"}
+            {isBusiness
+              ? "Business dashboard"
+              : "Dashboard"}
           </h1>
         </div>
+
       </div>
 
+      {/* RIGHT */}
       <div className="dashboard-header__actions">
 
-  <div className="dashboard-header__actions">
+        <WorkspaceSwitcher />
 
-  <WorkspaceSwitcher />
-
-  <Link to="/" className="dashboard-website-link">
-    <span>Visit website</span>
-    <ArrowUpRight size={17} />
-  </Link>
-
-  <button
-    type="button"
-    className="dashboard-logout-button"
-    onClick={handleLogout}
-    disabled={loggingOut}
-  >
-    <LogOut size={16} />
-
-    {loggingOut ? "Signing out..." : "Logout"}
-  </button>
-
-</div>
-
-        <Link to="/" className="dashboard-website-link">
+        <Link
+          to="/"
+          className="dashboard-website-link"
+        >
           <span>Visit website</span>
-          <ArrowUpRight size={17} />
+          <ArrowUpRight size={16} />
         </Link>
 
         <button
@@ -96,15 +93,22 @@ function DashboardHeader({
         >
           <LogOut size={16} />
 
-          {loggingOut ? "Signing out..." : "Logout"}
+          <span>
+            {loggingOut ? "Signing out..." : "Logout"}
+          </span>
         </button>
+
       </div>
 
       {error && (
-        <p className="dashboard-header__error" role="alert">
+        <p
+          className="dashboard-header__error"
+          role="alert"
+        >
           {error}
         </p>
       )}
+
     </header>
   );
 }
