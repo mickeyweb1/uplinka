@@ -1,0 +1,82 @@
+import mongoose from "mongoose";
+
+const workspaceMemberSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    role: {
+      type: String,
+      enum: ["owner", "admin", "member"],
+      default: "member",
+    },
+
+    joinedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: false }
+);
+
+const workspaceSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 120,
+    },
+
+    type: {
+      type: String,
+      enum: ["personal", "business"],
+      required: true,
+    },
+
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+
+    members: {
+      type: [workspaceMemberSchema],
+      default: [],
+    },
+
+    businessProfile: {
+      industry: {
+        type: String,
+        trim: true,
+        maxlength: 100,
+        default: "",
+      },
+
+      businessType: {
+        type: String,
+        trim: true,
+        maxlength: 100,
+        default: "",
+      },
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+workspaceSchema.index({ owner: 1, type: 1 });
+
+const Workspace = mongoose.model("Workspace", workspaceSchema);
+
+export default Workspace;
