@@ -161,6 +161,8 @@ export const registerUser = async (req, res) => {
           : undefined,
     });
 
+    await ensureDefaultWorkspace(user);
+
     const token = generateToken(user._id);
 
     res.cookie(
@@ -219,7 +221,6 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    await ensureDefaultWorkspace(user);
 
     const passwordMatches = await bcrypt.compare(
       password,
@@ -232,6 +233,8 @@ export const loginUser = async (req, res) => {
         message: "Invalid email or password.",
       });
     }
+
+      await ensureDefaultWorkspace(user);
 
     const token = generateToken(user._id);
 
