@@ -29,6 +29,11 @@ const userSchema = new mongoose.Schema(
       enum: ["individual", "business"],
       default: "individual",
     },
+    activeWorkspace: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Workspace",
+  default: null,
+},
 
     role: {
       type: String,
