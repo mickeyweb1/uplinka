@@ -8,6 +8,7 @@ export const getActiveOpportunities = async (req, res) => {
       status: "active",
     })
       .populate("owner", "name accountType isActive")
+      .populate("workspace", "name type isActive")
       .populate(
         "product",
         "category imageUrl hasVariants variants"
@@ -17,11 +18,13 @@ export const getActiveOpportunities = async (req, res) => {
 
     const opportunities = campaigns
       .filter(
-        (campaign) =>
-          campaign.owner &&
-          campaign.owner.accountType === "business" &&
-          campaign.owner.isActive
-      )
+  (campaign) =>
+    campaign.owner &&
+    campaign.owner.isActive &&
+    campaign.workspace &&
+    campaign.workspace.type === "business" &&
+    campaign.workspace.isActive
+)
       .map((campaign) => {
         const product = campaign.product || {};
         const variants = Array.isArray(product.variants)
@@ -41,7 +44,7 @@ export const getActiveOpportunities = async (req, res) => {
         return {
           id: campaign._id.toString(),
 
-          businessName: campaign.owner.name,
+          businessName: campaign.workspace.name,
 
           title: campaign.title,
           description: campaign.description,
