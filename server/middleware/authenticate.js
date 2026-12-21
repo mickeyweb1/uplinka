@@ -20,8 +20,8 @@ const authenticate = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await User.findById(decoded.sub).select(
-      "_id name email accountType role isActive"
-    );
+  "_id name email accountType role isActive activeWorkspace businessProfile"
+);
 
     if (!user || !user.isActive) {
       return res.status(401).json({
