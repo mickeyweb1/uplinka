@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
+import Workspace from "../models/Workspace.js";
 
 import {
   AUTH_COOKIE_NAME,
@@ -15,6 +16,54 @@ const cleanText = (value, maxLength = 100) => {
   return value.trim().slice(0, maxLength);
 };
 
+const ensureDefaultWorkspace = async (user) => {
+  // Reuse the user's active workspace if it is still valid.
+  if (user.activeWorkspace) {
+    const existingWorkspace = await Workspace.findOne({
+      _id: user.activeWorkspace,
+      owner: user._id,
+      isActive: true,
+    });
+
+    if (existingWorkspace) {
+      return existingWorkspace;
+    }
+  }
+
+  const workspaceType =
+    user.accountType === "business" ? "business" : "personal";
+
+  const workspace = await Workspace.create({
+    name:
+      workspaceType === "business"
+        ? `${user.name}'s Business`
+        : `${user.name}'s Workspace`,
+
+    type: workspaceType,
+    owner: user._id,
+
+    members: [
+      {
+        user: user._id,
+        role: "owner",
+      },
+    ],
+
+    businessProfile:
+      workspaceType === "business"
+        ? {
+            industry: user.businessProfile?.industry || "",
+            businessType: user.businessProfile?.businessType || "",
+          }
+        : undefined,
+  });
+
+  user.activeWorkspace = workspace._id;
+  await user.save();
+
+  return workspace;
+};
+
 const publicUser = (user) => ({
   id: user._id,
   name: user.name,
@@ -22,6 +71,9 @@ const publicUser = (user) => ({
   accountType: user.accountType,
   role: user.role,
   isActive: user.isActive,
+  activeWorkspaceId: user.activeWorkspace
+    ? user.activeWorkspace.toString()
+    : null,
 });
 
 // REGISTER
@@ -30,9 +82,9 @@ export const registerUser = async (req, res) => {
     const name = cleanText(req.body?.name);
     const email = cleanText(req.body?.email, 254).toLowerCase();
     const password = req.body?.password;
-    const accountType = req.body?.accountType;
+    const accountType = req.body?.accountType || "individual";
 
-    if (!name || !email || !password || !accountType) {
+   if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
         message: "Please provide all required account details.",
@@ -166,6 +218,8 @@ export const loginUser = async (req, res) => {
         message: "Invalid email or password.",
       });
     }
+
+    await ensureDefaultWorkspace(user);
 
     const passwordMatches = await bcrypt.compare(
       password,
