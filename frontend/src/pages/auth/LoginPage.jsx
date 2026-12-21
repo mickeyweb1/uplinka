@@ -13,19 +13,19 @@ import Button from "../../components/common/Button.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function LoginPage() {
-  const { login, user, status, activeWorkspace } = useAuth();
-  
+ const { login, user, status, activeWorkspace } = useAuth();
+
   const navigate = useNavigate();
   const location = useLocation();
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const destinationFor = (workspaceType) =>
+ const destinationFor = (workspaceType) =>
   workspaceType === "business"
     ? "/dashboard/business"
     : "/dashboard/individual";
-    
+
   useEffect(() => {
     if (status === "ready" && user) {
       navigate(
@@ -35,7 +35,7 @@ function LoginPage() {
   ),
   { replace: true }
 );
-          }
+    }
   }, [status, user, activeWorkspace, navigate]);
 
   const handleSubmit = async (event) => {
