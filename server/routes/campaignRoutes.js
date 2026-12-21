@@ -13,20 +13,9 @@ import {
 
 const router = express.Router();
 
-const requireBusinessAccount = (req, res, next) => {
-  if (req.user?.accountType !== "business") {
-    return res.status(403).json({
-      success: false,
-      message: "Only business accounts can manage campaigns.",
-    });
-  }
-
-  next();
-};
-
 router.use(requireTrustedOrigin);
 router.use(authenticate);
-router.use(requireBusinessAccount);
+router.use(requireBusinessWorkspace);
 
 router.get("/", getMyCampaigns);
 
