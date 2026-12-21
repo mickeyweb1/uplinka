@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Menu, ArrowUpRight, LogOut } from "lucide-react";
+import WorkspaceSwitcher from "./WorkspaceSwitcher.jsx";
 
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -59,6 +60,18 @@ function DashboardHeader({
       </div>
 
       <div className="dashboard-header__actions">
+
+        <div className="dashboard-header__actions">
+  <WorkspaceSwitcher />
+
+  <Link to="/" className="dashboard-website-link">
+    <span>Visit website</span>
+    <ArrowUpRight size={17} />
+  </Link>
+
+  {/* Keep your existing logout button here */}
+</div>
+
         <Link to="/" className="dashboard-website-link">
           <span>Visit website</span>
           <ArrowUpRight size={17} />
