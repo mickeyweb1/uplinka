@@ -120,9 +120,10 @@ export const submitSellerApplication = async (req, res) => {
 
     let application;
 
-    if (existing) {
-      // Allow rejected applicants to submit updated information.
-      Object.assign(existing, data);
+if (existing) {
+  existing.user = req.user._id;
+
+  Object.assign(existing, data);
 
       existing.status = "pending";
       existing.reviewNote = "";
@@ -267,7 +268,6 @@ export const getAdminSellerApplications = async (req, res) => {
   }
 };
 
-// ADMIN: APPROVE OR REJECT APPLICATION
 export const reviewSellerApplication = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.applicationId)) {
@@ -277,21 +277,7 @@ export const reviewSellerApplication = async (req, res) => {
       });
     }
 
-    const workspace = await Workspace.findOne({
-  _id: application.workspace,
-  type: "business",
-  isActive: true,
-});
-
-if (!workspace) {
-  return res.status(409).json({
-    success: false,
-    message: "The business workspace associated with this application was not found.",
-  });
-}
-
     const status = req.body?.status;
-
     const reviewNote = cleanText(req.body?.reviewNote, 1000);
 
     if (!["approved", "rejected"].includes(status)) {
@@ -308,6 +294,7 @@ if (!workspace) {
       });
     }
 
+    // FIRST: Find the application.
     const application = await SellerApplication.findById(
       req.params.applicationId
     );
@@ -326,6 +313,21 @@ if (!workspace) {
       });
     }
 
+    // SECOND: Find the associated business workspace.
+    const workspace = await Workspace.findOne({
+      _id: application.workspace,
+      type: "business",
+      isActive: true,
+    });
+
+    if (!workspace) {
+      return res.status(409).json({
+        success: false,
+        message: "The business workspace associated with this application was not found.",
+      });
+    }
+
+    // THIRD: Update the application.
     application.status = status;
     application.reviewNote = reviewNote;
     application.reviewedBy = req.user._id;
@@ -340,29 +342,39 @@ if (!workspace) {
 
     await application.save();
 
-    // Save the verified business information to its workspace.
-if (status === "approved") {
-  workspace.businessProfile = {
-    ...workspace.businessProfile.toObject(),
+    // FOURTH: Save verified business information.
+    if (status === "approved") {
+      const existingProfile =
+        typeof workspace.businessProfile?.toObject === "function"
+          ? workspace.businessProfile.toObject()
+          : workspace.businessProfile || {};
 
-    businessName: application.businessName,
-    businessType: application.businessType,
-    industry: application.industry,
-    description: application.description,
-    phone: application.phone,
-    state: application.state,
-    city: application.city,
-    website: application.website,
-    socialLink: application.socialLink,
-    registrationNumber: application.registrationNumber,
-  };
+      workspace.businessProfile = {
+        ...existingProfile,
 
-  await workspace.save();
-}
+        businessName: application.businessName,
+        businessType: application.businessType,
+        industry: application.industry,
+        description: application.description,
+        phone: application.phone,
+        state: application.state,
+        city: application.city,
+        website: application.website,
+        socialLink: application.socialLink,
+        registrationNumber: application.registrationNumber,
+      };
+
+      await workspace.save();
+    }
 
     await application.populate({
       path: "user",
       select: "name email accountType profile.phone profile.state profile.city",
+    });
+
+    await application.populate({
+      path: "workspace",
+      select: "name type businessProfile",
     });
 
     return res.status(200).json({
@@ -370,6 +382,7 @@ if (status === "approved") {
       message: `Seller application ${status}.`,
       application,
     });
+
   } catch (error) {
     console.error("Review seller application error:", error.message);
 

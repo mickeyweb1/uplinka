@@ -220,6 +220,9 @@ setError("");
       {!isPending && !isApproved && (
         <div className="seller-application-panel">
           <div className="seller-application-panel__heading">
+            <h2>
+  Verify {activeWorkspace?.name || "your business"}
+</h2>
             <ShieldCheck size={23} />
 
             <div>
@@ -238,9 +241,7 @@ setError("");
             onSubmit={handleSubmit}
           >
             <div className="seller-application-grid">
-            <h2>
-  Verify {activeWorkspace?.name || "your business"}
-</h2>
+            
               <label className="seller-application-field">
                 <span>Business name *</span>
                 <input
