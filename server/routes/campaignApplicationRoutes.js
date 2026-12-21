@@ -3,6 +3,8 @@ import express from "express";
 
 import authenticate from "../middleware/authenticate.js";
 import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
+import requirePersonalWorkspace from "../middleware/requirePersonalWorkspace.js";
+import requireBusinessWorkspace from "../middleware/requireBusinessWorkspace.js";
 
 import {
   applyToCampaign,
@@ -13,30 +15,32 @@ import {
 
 const router = express.Router();
 
-const requireIndividualAccount = (req, res, next) => {
-  if (req.user?.accountType !== "individual") {
-    return res.status(403).json({
-      success: false,
-      message: "Only individual accounts can apply to campaigns.",
-    });
-  }
-
-  next();
-};
-
-const requireBusinessAccount = (req, res, next) => {
-  if (req.user?.accountType !== "business") {
-    return res.status(403).json({
-      success: false,
-      message: "Only business accounts can review applications.",
-    });
-  }
-
-  next();
-};
-
 router.use(requireTrustedOrigin);
-router.use(authenticate);
+// Personal workspace: applying to campaigns.
+router.get(
+  "/my",
+  requirePersonalWorkspace,
+  getMyCampaignApplications
+);
+
+router.post(
+  "/",
+  requirePersonalWorkspace,
+  applyToCampaign
+);
+
+// Business workspace: managing promoter applications.
+router.get(
+  "/business",
+  requireBusinessWorkspace,
+  getBusinessCampaignApplications
+);
+
+router.patch(
+  "/:applicationId/review",
+  requireBusinessWorkspace,
+  reviewCampaignApplication
+);
 
 // Individual routes
 router.get(
