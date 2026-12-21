@@ -13,24 +13,30 @@ import Button from "../../components/common/Button.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 function LoginPage() {
-  const { login, user, status } = useAuth();
-
+  const { login, user, status, activeWorkspace } = useAuth();
+  
   const navigate = useNavigate();
   const location = useLocation();
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const destinationFor = (accountType) =>
-    accountType === "business"
-      ? "/dashboard/business"
-      : "/dashboard/individual";
-
+  const destinationFor = (workspaceType) =>
+  workspaceType === "business"
+    ? "/dashboard/business"
+    : "/dashboard/individual";
+    
   useEffect(() => {
     if (status === "ready" && user) {
-      navigate(destinationFor(user.accountType), { replace: true });
-    }
-  }, [status, user, navigate]);
+      navigate(
+  destinationFor(
+    activeWorkspace?.type ||
+    (user.accountType === "business" ? "business" : "personal")
+  ),
+  { replace: true }
+);
+          }
+  }, [status, user, activeWorkspace, navigate]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -48,7 +54,10 @@ function LoginPage() {
 
       const destination =
         location.state?.from?.pathname ||
-        destinationFor(account.accountType);
+        destinationFor(
+  account.activeWorkspace?.type ||
+  (account.accountType === "business" ? "business" : "personal")
+);
 
       navigate(destination, { replace: true });
     } catch (err) {
