@@ -15,6 +15,12 @@ const campaignApplicationSchema = new mongoose.Schema(
       required: true,
     },
 
+    workspace: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "Workspace",
+  default: null,
+},
+
     applicant: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -63,6 +69,12 @@ campaignApplicationSchema.index({
 
 campaignApplicationSchema.index({
   applicant: 1,
+  createdAt: -1,
+});
+
+campaignApplicationSchema.index({
+  workspace: 1,
+  status: 1,
   createdAt: -1,
 });
 
