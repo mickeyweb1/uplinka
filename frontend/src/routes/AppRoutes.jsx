@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+
 import HomePage from '../pages/public/HomePage.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
 import BusinessCampaignsPage from '../pages/dashboard/BusinessCampaignsPage.jsx'
 import BusinessPromotersPage from "../pages/dashboard/BusinessPromotersPage.jsx";
+
 import {
   AboutPage,
   OpportunitiesPage,
@@ -12,16 +14,14 @@ import {
 } from '../pages/public/InfoPages.jsx'
 
 import LoginPage from '../pages/auth/LoginPage.jsx'
-import SignupChoicePage from '../pages/auth/SignupChoicePage.jsx'
+import SignupPage from "../pages/auth/SignupPage.jsx";
 import AdminLoginPage from "../pages/admin/AdminLoginPage.jsx";
 import ProtectedAdminRoute from "../components/auth/ProtectedAdminRoute.jsx";
-import BusinessSignupPage from '../pages/auth/BusinessSignupPage.jsx'
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
-import IndividualSignupPage from '../pages/auth/IndividualSignupPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
 import ProtectedUserRoute from "../components/auth/ProtectedUserRoute.jsx";
 import SellerApplicationPage from "../pages/dashboard/SellerApplicationPage.jsx";
-import SignupPage from "../pages/auth/SignupPage.jsx";
+
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 
 import IndividualDashboardPage from '../pages/dashboard/IndividualDashboardPage.jsx'
@@ -41,7 +41,7 @@ function AppRoutes() {
       <Route
   path="/dashboard/individual"
   element={
-    <ProtectedUserRoute accountType="individual">
+    <ProtectedUserRoute workspaceType="personal">
       <DashboardLayout accountType="individual" />
     </ProtectedUserRoute>
   }
@@ -56,7 +56,7 @@ function AppRoutes() {
 <Route
   path="/dashboard/business"
   element={
-    <ProtectedUserRoute accountType="business">
+    <ProtectedUserRoute workspaceType="business">
       <DashboardLayout accountType="business" />
     </ProtectedUserRoute>
   }
@@ -100,8 +100,8 @@ function AppRoutes() {
   path="/signup/individual"
   element={<Navigate to="/signup" replace />}
 />
-      
-      {/* ADMIN AUTHENTICATION */}
+
+{/* ADMIN AUTHENTICATION */}
 <Route
   path="/admin/login"
   element={<AdminLoginPage />}
