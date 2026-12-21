@@ -11,6 +11,7 @@
     "reset:admin": "node scripts/resetAdminPassword.js",
     "reset:admin-password": "node scripts/resetAdminPassword.js",
     "migrate:workspace-ownership": "node scripts/migrateWorkspaceOwnership.js",
+    "migrate:seller-workspaces": "node scripts/migrateSellerWorkspaces.js",
     "check:admin": "node scripts/checkAdminCredentials.js"
   },
   "keywords": [],

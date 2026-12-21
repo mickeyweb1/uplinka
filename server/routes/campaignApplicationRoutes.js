@@ -1,8 +1,8 @@
-
 import express from "express";
 
 import authenticate from "../middleware/authenticate.js";
 import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
+
 import requirePersonalWorkspace from "../middleware/requirePersonalWorkspace.js";
 import requireBusinessWorkspace from "../middleware/requireBusinessWorkspace.js";
 
@@ -16,7 +16,9 @@ import {
 const router = express.Router();
 
 router.use(requireTrustedOrigin);
-// Personal workspace: applying to campaigns.
+router.use(authenticate);
+
+// PERSONAL WORKSPACE
 router.get(
   "/my",
   requirePersonalWorkspace,
@@ -29,7 +31,7 @@ router.post(
   applyToCampaign
 );
 
-// Business workspace: managing promoter applications.
+// BUSINESS WORKSPACE
 router.get(
   "/business",
   requireBusinessWorkspace,
@@ -39,32 +41,6 @@ router.get(
 router.patch(
   "/:applicationId/review",
   requireBusinessWorkspace,
-  reviewCampaignApplication
-);
-
-// Individual routes
-router.get(
-  "/my",
-  requireIndividualAccount,
-  getMyCampaignApplications
-);
-
-router.post(
-  "/",
-  requireIndividualAccount,
-  applyToCampaign
-);
-
-// Business routes
-router.get(
-  "/business",
-  requireBusinessAccount,
-  getBusinessCampaignApplications
-);
-
-router.patch(
-  "/:applicationId/review",
-  requireBusinessAccount,
   reviewCampaignApplication
 );
 

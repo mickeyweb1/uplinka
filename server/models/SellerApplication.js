@@ -36,11 +36,18 @@ const auditEntrySchema = new mongoose.Schema(
 
 const sellerApplicationSchema = new mongoose.Schema(
   {
+    // The business workspace being verified.
+    workspace: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Workspace",
+      required: true,
+    },
+
+    // The user who submitted the application.
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      unique: true,
     },
 
     businessName: {

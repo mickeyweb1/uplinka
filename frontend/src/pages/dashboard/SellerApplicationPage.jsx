@@ -29,7 +29,7 @@ const industries = [
 ];
 
 function SellerApplicationPage() {
-  const { user } = useAuth();
+  const { user, activeWorkspace } = useAuth();
 
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,6 +41,11 @@ function SellerApplicationPage() {
     let cancelled = false;
 
     const loadApplication = async () => {
+
+      setLoading(true);
+setApplication(null);
+setError("");
+
       try {
         const result = await apiRequest(
           "/api/seller-applications/me"
@@ -65,7 +70,7 @@ function SellerApplicationPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeWorkspace?.id]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -233,11 +238,20 @@ function SellerApplicationPage() {
             onSubmit={handleSubmit}
           >
             <div className="seller-application-grid">
+            <h2>
+  Verify {activeWorkspace?.name || "your business"}
+</h2>
               <label className="seller-application-field">
                 <span>Business name *</span>
                 <input
                   name="businessName"
-                  defaultValue={application?.businessName || user?.name || ""}
+                  defaultValue={
+  application?.businessName ||
+  activeWorkspace?.businessProfile?.businessName ||
+  activeWorkspace?.name ||
+  user?.name ||
+  ""
+}
                   required
                   maxLength={150}
                 />

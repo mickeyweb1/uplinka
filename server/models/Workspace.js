@@ -49,21 +49,77 @@ const workspaceSchema = new mongoose.Schema(
       default: [],
     },
 
-    businessProfile: {
-      industry: {
-        type: String,
-        trim: true,
-        maxlength: 100,
-        default: "",
-      },
+businessProfile: {
+  businessName: {
+    type: String,
+    trim: true,
+    maxlength: 150,
+    default: "",
+  },
 
-      businessType: {
-        type: String,
-        trim: true,
-        maxlength: 100,
-        default: "",
-      },
-    },
+  industry: {
+    type: String,
+    trim: true,
+    maxlength: 100,
+    default: "",
+  },
+
+  businessType: {
+    type: String,
+    trim: true,
+    maxlength: 100,
+    default: "",
+  },
+
+  description: {
+    type: String,
+    trim: true,
+    maxlength: 1500,
+    default: "",
+  },
+
+  phone: {
+    type: String,
+    trim: true,
+    maxlength: 30,
+    default: "",
+  },
+
+  state: {
+    type: String,
+    trim: true,
+    maxlength: 80,
+    default: "",
+  },
+
+  city: {
+    type: String,
+    trim: true,
+    maxlength: 80,
+    default: "",
+  },
+
+  website: {
+    type: String,
+    trim: true,
+    maxlength: 300,
+    default: "",
+  },
+
+  socialLink: {
+    type: String,
+    trim: true,
+    maxlength: 300,
+    default: "",
+  },
+
+  registrationNumber: {
+    type: String,
+    trim: true,
+    maxlength: 100,
+    default: "",
+  },
+},
 
     isActive: {
       type: Boolean,

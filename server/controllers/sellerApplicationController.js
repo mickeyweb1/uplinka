@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import Workspace from "../models/Workspace.js";
 
 import SellerApplication from "../models/SellerApplication.js";
 import User from "../models/User.js";
@@ -34,16 +35,17 @@ const getApplicationData = (body) => ({
   registrationNumber: cleanText(body.registrationNumber, 100),
 });
 
-// GET MY SELLER APPLICATION
+
 export const getMySellerApplication = async (req, res) => {
   try {
     const application = await SellerApplication.findOne({
-      user: req.user._id,
+      workspace: req.workspace._id,
     }).lean();
 
     return res.status(200).json({
       success: true,
       application,
+      businessProfile: req.workspace.businessProfile || {},
     });
   } catch (error) {
     console.error("Get seller application error:", error.message);
@@ -97,8 +99,8 @@ export const submitSellerApplication = async (req, res) => {
     }
 
     const existing = await SellerApplication.findOne({
-      user: req.user._id,
-    });
+  workspace: req.workspace._id,
+});
 
     // Do not accept duplicate applications while pending.
     if (existing?.status === "pending") {
@@ -137,8 +139,9 @@ export const submitSellerApplication = async (req, res) => {
       application = await existing.save();
     } else {
       application = await SellerApplication.create({
-        user: req.user._id,
-        ...data,
+  user: req.user._id,
+  workspace: req.workspace._id,
+  ...data,
         status: "pending",
         auditTrail: [
           {
@@ -233,6 +236,10 @@ export const getAdminSellerApplications = async (req, res) => {
           path: "user",
           select: "name email accountType profile.phone profile.state profile.city",
         })
+        .populate({
+  path: "workspace",
+  select: "name type businessProfile",
+})
         .sort({ submittedAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
@@ -269,6 +276,19 @@ export const reviewSellerApplication = async (req, res) => {
         message: "Invalid application ID.",
       });
     }
+
+    const workspace = await Workspace.findOne({
+  _id: application.workspace,
+  type: "business",
+  isActive: true,
+});
+
+if (!workspace) {
+  return res.status(409).json({
+    success: false,
+    message: "The business workspace associated with this application was not found.",
+  });
+}
 
     const status = req.body?.status;
 
@@ -319,6 +339,26 @@ export const reviewSellerApplication = async (req, res) => {
     });
 
     await application.save();
+
+    // Save the verified business information to its workspace.
+if (status === "approved") {
+  workspace.businessProfile = {
+    ...workspace.businessProfile.toObject(),
+
+    businessName: application.businessName,
+    businessType: application.businessType,
+    industry: application.industry,
+    description: application.description,
+    phone: application.phone,
+    state: application.state,
+    city: application.city,
+    website: application.website,
+    socialLink: application.socialLink,
+    registrationNumber: application.registrationNumber,
+  };
+
+  await workspace.save();
+}
 
     await application.populate({
       path: "user",
