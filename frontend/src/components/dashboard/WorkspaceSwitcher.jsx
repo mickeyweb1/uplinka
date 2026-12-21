@@ -23,12 +23,18 @@ function WorkspaceSwitcher() {
 
   const [open, setOpen] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
-  const [loading, setLoading] = useState(false);
+
+  const [switchingWorkspaceId, setSwitchingWorkspaceId] =
+    useState(null);
+
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   const [name, setName] = useState("");
   const [industry, setIndustry] = useState("");
   const [businessType, setBusinessType] = useState("");
+
+  const busy = Boolean(switchingWorkspaceId) || creating;
 
   const goToWorkspace = (type) => {
     navigate(
@@ -39,13 +45,15 @@ function WorkspaceSwitcher() {
   };
 
   const handleSwitch = async (workspace) => {
+    if (busy) return;
+
     if (workspace.id === activeWorkspace?.id) {
       setOpen(false);
       return;
     }
 
     setError("");
-    setLoading(true);
+    setSwitchingWorkspaceId(workspace.id);
 
     try {
       const selectedWorkspace = await switchWorkspace(workspace.id);
@@ -55,12 +63,14 @@ function WorkspaceSwitcher() {
     } catch (err) {
       setError(err.message || "Unable to switch workspace.");
     } finally {
-      setLoading(false);
+      setSwitchingWorkspaceId(null);
     }
   };
 
   const handleCreate = async (event) => {
     event.preventDefault();
+
+    if (busy) return;
 
     setError("");
 
@@ -69,12 +79,11 @@ function WorkspaceSwitcher() {
       return;
     }
 
-    setLoading(true);
+    setCreating(true);
 
     try {
       const workspace = await createBusinessWorkspace({
         name: name.trim(),
-
         businessProfile: {
           industry: industry.trim(),
           businessType: businessType.trim(),
@@ -92,7 +101,7 @@ function WorkspaceSwitcher() {
     } catch (err) {
       setError(err.message || "Unable to create workspace.");
     } finally {
-      setLoading(false);
+      setCreating(false);
     }
   };
 
@@ -103,30 +112,50 @@ function WorkspaceSwitcher() {
 
   return (
     <div className="workspace-switcher">
+
       <button
         type="button"
-        className="workspace-switcher__trigger"
+        className={`workspace-switcher__trigger ${
+          busy ? "workspace-switcher__trigger--busy" : ""
+        }`}
         onClick={() => {
+          if (busy) return;
+
           setOpen((current) => !current);
           setShowCreate(false);
           setError("");
         }}
+        disabled={busy}
         aria-expanded={open}
-        aria-label="Switch workspace"
+        aria-busy={busy}
       >
-        <span className="workspace-switcher__icon">
-          <ActiveIcon size={18} />
-        </span>
+        {busy ? (
+          <>
+            <span className="workspace-switcher__spinner" />
+            <span className="workspace-switcher__name">
+              {creating
+                ? "Creating workspace..."
+                : "Switching workspace..."}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="workspace-switcher__icon">
+              <ActiveIcon size={18} />
+            </span>
 
-        <span className="workspace-switcher__name">
-          {activeWorkspace?.name || "My workspace"}
-        </span>
+            <span className="workspace-switcher__name">
+              {activeWorkspace?.name || "My workspace"}
+            </span>
 
-        <ChevronDown size={16} />
+            <ChevronDown size={16} />
+          </>
+        )}
       </button>
 
       {open && (
         <div className="workspace-switcher__menu">
+
           <p className="workspace-switcher__heading">
             YOUR WORKSPACES
           </p>
@@ -140,6 +169,9 @@ function WorkspaceSwitcher() {
             const isActive =
               workspace.id === activeWorkspace?.id;
 
+            const isSwitching =
+              workspace.id === switchingWorkspaceId;
+
             return (
               <button
                 key={workspace.id}
@@ -150,20 +182,28 @@ function WorkspaceSwitcher() {
                     : ""
                 }`}
                 onClick={() => handleSwitch(workspace)}
-                disabled={loading}
+                disabled={busy}
+                aria-busy={isSwitching}
               >
                 <Icon size={18} />
 
                 <span>
                   <strong>{workspace.name}</strong>
+
                   <small>
-                    {workspace.type === "business"
-                      ? "Business workspace"
-                      : "Personal workspace"}
+                    {isSwitching
+                      ? "Switching workspace..."
+                      : workspace.type === "business"
+                        ? "Business workspace"
+                        : "Personal workspace"}
                   </small>
                 </span>
 
-                {isActive && <Check size={17} />}
+                {isSwitching ? (
+                  <span className="workspace-switcher__spinner" />
+                ) : isActive ? (
+                  <Check size={17} />
+                ) : null}
               </button>
             );
           })}
@@ -176,6 +216,7 @@ function WorkspaceSwitcher() {
                 setShowCreate(true);
                 setError("");
               }}
+              disabled={busy}
             >
               <Plus size={18} />
               Create business workspace
@@ -191,12 +232,11 @@ function WorkspaceSwitcher() {
                 Business name
                 <input
                   value={name}
-                  onChange={(event) =>
-                    setName(event.target.value)
-                  }
+                  onChange={(event) => setName(event.target.value)}
                   placeholder="e.g. My Company"
                   maxLength={120}
                   required
+                  disabled={creating}
                 />
               </label>
 
@@ -204,11 +244,10 @@ function WorkspaceSwitcher() {
                 Industry
                 <input
                   value={industry}
-                  onChange={(event) =>
-                    setIndustry(event.target.value)
-                  }
+                  onChange={(event) => setIndustry(event.target.value)}
                   placeholder="e.g. Technology"
                   maxLength={100}
+                  disabled={creating}
                 />
               </label>
 
@@ -221,6 +260,7 @@ function WorkspaceSwitcher() {
                   }
                   placeholder="e.g. Retail"
                   maxLength={100}
+                  disabled={creating}
                 />
               </label>
 
@@ -234,13 +274,13 @@ function WorkspaceSwitcher() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  disabled={loading}
+                  disabled={creating}
                 >
                   Cancel
                 </button>
 
-                <button type="submit" disabled={loading}>
-                  {loading ? "Creating..." : "Create"}
+                <button type="submit" disabled={creating}>
+                  {creating ? "Creating..." : "Create"}
                 </button>
               </div>
             </form>

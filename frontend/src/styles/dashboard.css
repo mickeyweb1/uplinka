@@ -5988,3 +5988,38 @@
     max-width: 48px;
   }
 }
+
+/* WORKSPACE SWITCHING FEEDBACK */
+
+.workspace-switcher__trigger--busy {
+  cursor: wait;
+  opacity: 0.85;
+}
+
+.workspace-switcher__spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(23, 107, 77, 0.2);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: workspace-spin 0.7s linear infinite;
+}
+
+.workspace-switcher__option:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+@keyframes workspace-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-switcher__spinner {
+    animation-duration: 2s;
+  }
+}
