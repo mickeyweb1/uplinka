@@ -10,6 +10,7 @@
     "create:admin": "node scripts/createAdmin.js",
     "reset:admin": "node scripts/resetAdminPassword.js",
     "reset:admin-password": "node scripts/resetAdminPassword.js",
+    "migrate:workspace-ownership": "node scripts/migrateWorkspaceOwnership.js",
     "check:admin": "node scripts/checkAdminCredentials.js"
   },
   "keywords": [],
