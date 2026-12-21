@@ -3,6 +3,7 @@ import express from "express";
 import authenticate from "../middleware/authenticate.js";
 import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
 import requireBusinessWorkspace from "../middleware/requireBusinessWorkspace.js";
+import requireBusinessWorkspace from "../middleware/requireBusinessWorkspace.js";
 
 import {
   getMyCampaigns,
