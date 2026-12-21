@@ -6,7 +6,6 @@ import {
   Globe,
   ShieldCheck,
   MapPin,
-  Instagram,
 } from "lucide-react";
 
 import { apiRequest } from "../../services/api.js";
@@ -441,7 +440,7 @@ function BusinessProfilePage() {
         <div className="business-profile-card">
 
           <div className="business-profile-card__heading">
-            <Instagram size={20} />
+            <Globe size={20} />
 
             <div>
               <h3>Storefront address</h3>
