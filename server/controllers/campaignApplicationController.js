@@ -46,10 +46,10 @@ export const applyToCampaign = async (req, res) => {
       });
     }
 
-    const campaign = await Campaign.findOne({
-      _id: campaignId,
-      status: "active",
-    }).select("_id owner");
+   const campaign = await Campaign.findOne({
+  _id: campaignId,
+  status: "active",
+}).select("_id owner workspace");
 
     if (!campaign) {
       return res.status(404).json({
@@ -57,6 +57,13 @@ export const applyToCampaign = async (req, res) => {
         message: "This campaign is unavailable or no longer active.",
       });
     }
+
+    if (!campaign.workspace) {
+  return res.status(409).json({
+    success: false,
+    message: "This campaign is not assigned to a business workspace yet.",
+  });
+}
 
     if (campaign.owner.toString() === req.user._id.toString()) {
       return res.status(403).json({
@@ -98,12 +105,13 @@ export const applyToCampaign = async (req, res) => {
     }
 
     const application = await CampaignApplication.create({
-      campaign: campaign._id,
-      business: campaign.owner,
-      applicant: req.user._id,
-      message,
-      status: "pending",
-    });
+  campaign: campaign._id,
+  business: campaign.owner,
+  workspace: campaign.workspace,
+  applicant: req.user._id,
+  message,
+  status: "pending",
+});
 
     await application.populate("campaign", "title status");
     await application.populate("business", "name");
@@ -160,8 +168,8 @@ export const getMyCampaignApplications = async (req, res) => {
 export const getBusinessCampaignApplications = async (req, res) => {
   try {
     const applications = await CampaignApplication.find({
-      business: req.user._id,
-    })
+  workspace: req.workspace._id,
+})
       .populate("campaign", "title status")
       .populate("applicant", "name")
       .sort({ createdAt: -1 })
@@ -202,9 +210,9 @@ export const reviewCampaignApplication = async (req, res) => {
     }
 
     const application = await CampaignApplication.findOne({
-      _id: req.params.applicationId,
-      business: req.user._id,
-    }).populate("campaign", "title status");
+  _id: req.params.applicationId,
+  workspace: req.workspace._id,
+}).populate("campaign", "title status");
 
     if (!application) {
       return res.status(404).json({
