@@ -113,10 +113,17 @@ const productSchema = new mongoose.Schema(
     },
 
     status: {
-      type: String,
-      enum: ["draft", "pending", "approved", "rejected", "archived"],
-      default: "draft",
-    },
+  type: String,
+  enum: [
+    "draft",
+    "pending",
+    "approved",
+    "rejected",
+    "published",
+    "archived",
+  ],
+  default: "draft",
+},
   },
   {
     timestamps: true,
@@ -124,7 +131,11 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ owner: 1, updatedAt: -1 });
-productSchema.index({ workspace: 1, updatedAt: -1 });
+productSchema.index({
+  workspace: 1,
+  status: 1,
+  updatedAt: -1,
+});
 
 const Product = mongoose.model("Product", productSchema);
 

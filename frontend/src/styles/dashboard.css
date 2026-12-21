@@ -6023,3 +6023,15 @@
     animation-duration: 2s;
   }
 }
+
+.business-profile-store-link {
+  width: fit-content;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.business-profile-store-link:hover {
+  text-decoration: underline;
+}

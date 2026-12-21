@@ -22,6 +22,8 @@ import {
   deleteBusinessProduct,
   getLegacyBusinessProductCount,
   uploadBusinessProductImage,
+  publishBusinessProduct,
+unpublishBusinessProduct,
 } from "../../data/businessProducts.js";
 
 const categories = [
@@ -195,6 +197,7 @@ if (form.type === "product" && form.hasVariants) {
 
 function BusinessProductsPage() {
   const [products, setProducts] = useState([]);
+  const [publicationId, setPublicationId] = useState(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [baseline, setBaseline] = useState(JSON.stringify(emptyForm));
 
@@ -533,6 +536,42 @@ const productData = {
       setConfirmingId(null);
     }
   }
+
+  async function handlePublicationChange(product) {
+  if (publicationId) return;
+
+  const isPublished = product.status === "published";
+
+  setPublicationId(product.id);
+  setNotice(null);
+
+  try {
+    const updatedProduct = isPublished
+      ? await unpublishBusinessProduct(product.id)
+      : await publishBusinessProduct(product.id);
+
+    setProducts((current) =>
+      current.map((item) =>
+        item.id === product.id ? updatedProduct : item
+      )
+    );
+
+    setNotice({
+      type: "success",
+      text: isPublished
+        ? "Product unpublished successfully."
+        : "Product published successfully.",
+    });
+
+  } catch (err) {
+    setNotice({
+      type: "error",
+      text: err.message || "Unable to update product publication.",
+    });
+  } finally {
+    setPublicationId(null);
+  }
+}
 
   /* ---------- render ---------- */
 
@@ -993,7 +1032,7 @@ const productData = {
             <div>
               <h3>Your listings</h3>
               <p>
-                {counts.all} saved {counts.all === 1 ? "draft" : "drafts"}
+                {counts.all} saved {counts.all === 1 ? "listing" : "listings"}
               </p>
             </div>
             <span className="business-product-count">{counts.all}</span>
@@ -1065,7 +1104,19 @@ const productData = {
                     <div className="business-product-card__details">
                       <div className="business-product-card__badges">
                         <span>{product.type === "product" ? "Product" : "Service"}</span>
-                        <span className="business-product-draft">Draft</span>
+                        <span
+  className={
+    product.status === "published"
+      ? "business-product-published"
+      : "business-product-draft"
+  }
+>
+  {product.status === "published"
+    ? "Published"
+    : product.status === "draft"
+      ? "Draft"
+      : product.status}
+</span>
                         {variantCount > 0 && (
                           <span className="business-stock-pill">
                             {variantCount} {variantCount === 1 ? "variation" : "variations"} · {totalStock(product)} in stock
@@ -1105,6 +1156,28 @@ const productData = {
                     </div>
 
                     <div className="business-product-card__actions">
+                      {["draft", "published"].includes(product.status) && (
+  <button
+    type="button"
+    className="business-product-publication-button"
+    disabled={publicationId === product.id}
+    onClick={() => handlePublicationChange(product)}
+    title={
+      product.status === "published"
+        ? "Unpublish product"
+        : "Publish product"
+    }
+  >
+    {publicationId === product.id
+      ? "Please wait..."
+      : product.status === "published"
+        ? "Unpublish"
+        : "Publish"}
+  </button>
+)}
+
+{product.status === "draft" && (
+  <>
                       <button
                         type="button"
                         onClick={() => loadForm(productToForm(product), product.id)}
@@ -1115,19 +1188,22 @@ const productData = {
                       </button>
                       <button
                         type="button"
-                        onClick={() => loadForm(productToForm(product, { asCopy: true }))}
-                        aria-label={"Duplicate " + product.name}
-                        title="Duplicate as a new draft"
-                      >
-                        <Copy size={16} />
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => setConfirmingId(product.id)}
                         aria-label={"Delete " + product.name}
                         title="Delete"
                       >
                         <Trash2 size={16} />
+                      </button>
+
+                      </>
+)}
+                                            <button
+                        type="button"
+                        onClick={() => loadForm(productToForm(product, { asCopy: true }))}
+                        aria-label={"Duplicate " + product.name}
+                        title="Duplicate as a new draft"
+                      >
+                        <Copy size={16} />
                       </button>
                     </div>
                   </article>

@@ -16,6 +16,7 @@ import opportunityRoutes from "./routes/opportunityRoutes.js";
 import campaignApplicationRoutes from "./routes/campaignApplicationRoutes.js";
 import workspaceRoutes from "./routes/workspaceRoutes.js";
 import businessProfileRoutes from "./routes/businessProfileRoutes.js";
+import storefrontRoutes from "./routes/storefrontRoutes.js";
 
 
 dotenv.config();
@@ -82,6 +83,7 @@ app.use("/api/admin/campaigns", adminCampaignRoutes);
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/stores", storefrontRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -45,6 +45,10 @@ function BusinessProfilePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const storefrontUrl = profile.storeSlug
+  ? `${window.location.origin}/store/${encodeURIComponent(profile.storeSlug)}`
+  : "";
+
   useEffect(() => {
     let cancelled = false;
 
@@ -452,7 +456,7 @@ function BusinessProfilePage() {
             Store name
 
             <div>
-              <span>uplinka.com/store/</span>
+              <span>{window.location.host}/store/</span>
 
               <input
                 name="storeSlug"
@@ -463,6 +467,17 @@ function BusinessProfilePage() {
               />
             </div>
           </label>
+
+          {storefrontUrl && (
+  <a
+    href={storefrontUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="business-profile-store-link"
+  >
+    Open public storefront
+  </a>
+)}
 
           <small className="business-profile-hint">
             Use lowercase letters, numbers and hyphens.

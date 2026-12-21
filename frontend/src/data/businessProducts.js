@@ -111,3 +111,28 @@ export async function deleteBusinessProduct(id) {
   await apiRequest("/api/products/" + encodeURIComponent(id), { method: "DELETE" });
   return true;
 }
+
+// PUBLISH PRODUCT
+export async function publishBusinessProduct(id) {
+  const result = await apiRequest(
+    `/api/products/${encodeURIComponent(id)}/publish`,
+    {
+      method: "POST",
+    }
+  );
+
+  return result.product;
+}
+
+
+// UNPUBLISH PRODUCT
+export async function unpublishBusinessProduct(id) {
+  const result = await apiRequest(
+    `/api/products/${encodeURIComponent(id)}/unpublish`,
+    {
+      method: "POST",
+    }
+  );
+
+  return result.product;
+}

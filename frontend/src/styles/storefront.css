@@ -1,0 +1,311 @@
+.storefront-page {
+  padding-bottom: 70px;
+  background: var(--page-background);
+  min-height: 80vh;
+}
+
+.storefront-cover {
+  height: 260px;
+  background:
+    linear-gradient(120deg, #174C36, #41795A);
+  background-position: center;
+  background-size: cover;
+}
+
+.storefront-container {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+.storefront-profile {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  margin-top: -55px;
+  position: relative;
+}
+
+.storefront-logo {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 5px solid white;
+  border-radius: 17px;
+  background: var(--green);
+  color: white;
+  font-size: 38px;
+  font-weight: 800;
+}
+
+.storefront-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.storefront-business-info {
+  padding-bottom: 8px;
+}
+
+.storefront-business-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.storefront-business-name h1 {
+  margin: 0;
+  font-size: clamp(23px, 4vw, 32px);
+}
+
+.storefront-business-name svg {
+  color: var(--green);
+}
+
+.storefront-business-info > p {
+  margin: 7px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.storefront-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 9px;
+}
+
+.storefront-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.storefront-about {
+  max-width: 750px;
+  margin-top: 42px;
+}
+
+.storefront-about h2 {
+  margin-bottom: 10px;
+  font-size: 19px;
+}
+
+.storefront-about p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.9;
+  white-space: pre-line;
+}
+
+.storefront-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.storefront-contact a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 13px;
+  background: var(--surface);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.storefront-contact a:hover {
+  background: var(--green-soft);
+}
+
+.storefront-products {
+  margin-top: 55px;
+}
+
+.storefront-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.storefront-section-heading h2 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.storefront-section-heading p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.storefront-section-heading > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.storefront-product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.storefront-product-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.storefront-product-image {
+  display: grid;
+  height: 210px;
+  place-items: center;
+  overflow: hidden;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.storefront-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.storefront-product-content {
+  display: grid;
+  gap: 10px;
+  padding: 17px;
+}
+
+.storefront-product-category {
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.storefront-product-content h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.storefront-product-content > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.storefront-product-content > strong {
+  color: var(--green-dark);
+  font-size: 15px;
+}
+
+.storefront-product-content > small {
+  color: var(--muted);
+}
+
+.storefront-product-contact {
+  display: flex;
+  min-height: 41px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  border-radius: 8px;
+  background: var(--green-dark);
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.storefront-product-contact:hover {
+  background: var(--green);
+}
+
+.storefront-empty,
+.storefront-message {
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 35px;
+  text-align: center;
+}
+
+.storefront-empty {
+  border: 1px dashed var(--border);
+  border-radius: 13px;
+}
+
+.storefront-empty svg {
+  color: var(--green);
+}
+
+.storefront-empty h3 {
+  margin-bottom: 5px;
+}
+
+.storefront-empty p,
+.storefront-message p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 850px) {
+  .storefront-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .storefront-cover {
+    height: 190px;
+  }
+
+  .storefront-profile {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+    margin-top: -45px;
+  }
+
+  .storefront-logo {
+    width: 90px;
+    height: 90px;
+  }
+
+  .storefront-business-info {
+    padding: 0;
+  }
+
+  .storefront-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .storefront-product-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .storefront-product-image {
+    height: 230px;
+  }
+}

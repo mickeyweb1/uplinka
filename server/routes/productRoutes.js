@@ -11,6 +11,8 @@ import {
   updateProduct,
   deleteProduct,
   uploadProductImage,
+    publishProduct,
+  unpublishProduct,
 } from "../controllers/productController.js";
 
 const router = express.Router();
@@ -31,6 +33,9 @@ router.post(
 router.get("/", getMyProducts);
 
 router.post("/", createProduct);
+router.post("/:productId/publish", publishProduct);
+
+router.post("/:productId/unpublish", unpublishProduct);
 
 router.patch("/:productId", updateProduct);
 

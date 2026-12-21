@@ -24,6 +24,7 @@ import SellerApplicationPage from "../pages/dashboard/SellerApplicationPage.jsx"
 import BusinessProfilePage from "../pages/dashboard/BusinessProfilePage.jsx";
 
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
+import StorefrontPage from "../pages/public/StorefrontPage.jsx";
 
 import IndividualDashboardPage from '../pages/dashboard/IndividualDashboardPage.jsx'
 import DashboardSectionPage from '../pages/dashboard/DashboardSectionPage.jsx'
@@ -37,6 +38,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+
+      
 
       {/* INDIVIDUAL DASHBOARD */}
       <Route
@@ -127,6 +130,11 @@ function AppRoutes() {
 <Route
   path="/admin-preview"
   element={<AdminDashboardPage />}
+/>
+
+<Route
+  path="/store/:storeSlug"
+  element={<StorefrontPage />}
 />
 
       <Route path="*" element={<NotFoundPage />} />

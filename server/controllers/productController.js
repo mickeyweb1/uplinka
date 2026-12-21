@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import { getCloudinary } from "../config/cloudinary.js";
+import SellerApplication from "../models/SellerApplication.js";
 
 const cleanText = (value, maxLength = 200) => {
   if (typeof value !== "string") return "";
@@ -448,6 +449,157 @@ export const deleteProduct = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to delete your listing.",
+    });
+  }
+};
+
+// CHECK WHETHER USER CAN MANAGE THE BUSINESS WORKSPACE
+const canManageWorkspace = (workspace, userId) => {
+  const id = userId.toString();
+
+  if (workspace.owner.toString() === id) {
+    return true;
+  }
+
+  const membership = workspace.members.find(
+    (member) => member.user.toString() === id
+  );
+
+  return ["owner", "admin"].includes(membership?.role);
+};
+
+
+// PUBLISH PRODUCT
+export const publishProduct = async (req, res) => {
+  try {
+    const { productId } = req.params;
+
+    if (!mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    if (!canManageWorkspace(req.workspace, req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot publish products for this workspace.",
+      });
+    }
+
+    // Seller verification is required before publishing.
+    const application = await SellerApplication.findOne({
+      workspace: req.workspace._id,
+    })
+      .select("status")
+      .lean();
+
+    if (application?.status !== "approved") {
+      return res.status(403).json({
+        success: false,
+        message: "Your business must be verified before publishing products.",
+      });
+    }
+
+    const product = await Product.findOne({
+      _id: productId,
+      owner: req.user._id,
+      workspace: req.workspace._id,
+    });
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found.",
+      });
+    }
+
+    if (product.status === "published") {
+      return res.status(200).json({
+        success: true,
+        message: "This product is already published.",
+        product: serializeProduct(product),
+      });
+    }
+
+    if (product.status !== "draft") {
+      return res.status(409).json({
+        success: false,
+        message: "Only draft products can be published.",
+      });
+    }
+
+    product.status = "published";
+
+    await product.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Your product has been published.",
+      product: serializeProduct(product),
+    });
+
+  } catch (error) {
+    console.error("Publish product error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to publish this product.",
+    });
+  }
+};
+
+
+// UNPUBLISH PRODUCT
+export const unpublishProduct = async (req, res) => {
+  try {
+    const { productId } = req.params;
+
+    if (!mongoose.isValidObjectId(productId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID.",
+      });
+    }
+
+    if (!canManageWorkspace(req.workspace, req.user._id)) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot manage products for this workspace.",
+      });
+    }
+
+    const product = await Product.findOne({
+      _id: productId,
+      owner: req.user._id,
+      workspace: req.workspace._id,
+      status: "published",
+    });
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Published product not found.",
+      });
+    }
+
+    product.status = "draft";
+
+    await product.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Your product has been unpublished.",
+      product: serializeProduct(product),
+    });
+
+  } catch (error) {
+    console.error("Unpublish product error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to unpublish this product.",
     });
   }
 };
