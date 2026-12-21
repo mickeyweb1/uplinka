@@ -5264,3 +5264,229 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =================================
+   WORKSPACE SWITCHER
+================================= */
+
+.workspace-switcher {
+  position: relative;
+  z-index: 120;
+}
+
+.workspace-switcher__trigger {
+  display: flex;
+  min-height: 42px;
+  max-width: 240px;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 11px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.workspace-switcher__trigger:hover {
+  border-color: #A9C9B5;
+  background: var(--green-soft);
+}
+
+.workspace-switcher__icon {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.workspace-switcher__name {
+  overflow: hidden;
+  max-width: 145px;
+  font-size: 12px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switcher__menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 1500;
+  width: min(330px, calc(100vw - 24px));
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 12px;
+  background: var(--surface);
+  box-shadow: 0 18px 50px rgba(30, 45, 35, 0.14);
+}
+
+.workspace-switcher__heading {
+  margin: 3px 7px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.workspace-switcher__option {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-switcher__option:hover,
+.workspace-switcher__option--active {
+  background: var(--green-soft);
+}
+
+.workspace-switcher__option > svg:first-child {
+  flex: 0 0 auto;
+  color: var(--green);
+}
+
+.workspace-switcher__option > svg:last-child {
+  margin-left: auto;
+  color: var(--green-dark);
+}
+
+.workspace-switcher__option span {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.workspace-switcher__option strong {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-switcher__option small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.workspace-switcher__create {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  margin-top: 9px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 14px 9px 7px;
+  background: transparent;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-switcher__create:hover {
+  color: var(--green);
+}
+
+.workspace-switcher__form {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding: 15px 4px 4px;
+}
+
+.workspace-switcher__form h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.workspace-switcher__form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.workspace-switcher__form input {
+  width: 100%;
+  min-height: 39px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: var(--page-background);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.workspace-switcher__form input:focus {
+  outline: 2px solid rgba(23, 107, 77, 0.18);
+  border-color: var(--green);
+}
+
+.workspace-switcher__form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.workspace-switcher__form-actions button {
+  min-height: 35px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.workspace-switcher__form-actions button:last-child {
+  border-color: var(--green-dark);
+  background: var(--green-dark);
+  color: #fff;
+}
+
+.workspace-switcher__form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.workspace-switcher__error {
+  margin: 8px 4px;
+  color: #A43D36;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .workspace-switcher__trigger {
+    max-width: 175px;
+  }
+
+  .workspace-switcher__name {
+    max-width: 90px;
+  }
+
+  .workspace-switcher__menu {
+    right: -85px;
+  }
+}
