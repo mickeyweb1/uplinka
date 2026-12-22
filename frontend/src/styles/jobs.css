@@ -1132,3 +1132,404 @@
     font-size: 18px;
   }
 }
+
+/* =================================
+   BUSINESS APPLICATION QUESTION BUILDER
+================================= */
+
+.job-question-builder {
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--page-background);
+}
+
+.job-question-builder-heading > div > span {
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.2px;
+}
+
+.job-question-builder-heading h3 {
+  margin: 5px 0 6px;
+  font-size: 16px;
+}
+
+.job-question-builder-heading p,
+.job-question-builder-footnote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.job-question-card {
+  display: grid;
+  gap: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--surface);
+}
+
+.job-question-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.job-question-card-top strong {
+  font-size: 11px;
+}
+
+.job-question-card-top button,
+.job-question-option button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: #A33E3E;
+  cursor: pointer;
+}
+
+.job-question-card-top button:hover,
+.job-question-option button:hover {
+  background: #FCECEC;
+}
+
+.job-question-options {
+  display: grid;
+  gap: 8px;
+}
+
+.job-question-options > strong {
+  font-size: 10px;
+}
+
+.job-question-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job-question-option input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.job-question-option input:focus {
+  border-color: var(--green);
+}
+
+.job-question-option button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.job-question-add-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  border: 0;
+  padding: 5px 0;
+  background: transparent;
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.job-question-add-option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.job-question-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.job-question-required {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.job-question-required input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+
+.job-question-required-label {
+  justify-self: start;
+  border-radius: 20px;
+  padding: 5px 8px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.job-question-add-button {
+  display: inline-flex;
+  min-height: 39px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed #AFC9B5;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--surface);
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.job-question-add-button:hover {
+  background: var(--green-soft);
+}
+
+.job-question-add-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* =================================
+   APPLICATION ANSWERS FOR BUSINESS
+================================= */
+
+.job-application-answers {
+  display: grid;
+  gap: 12px;
+  margin-top: 15px;
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+
+.job-application-answers > h4 {
+  margin: 0;
+  font-size: 12px;
+}
+
+.job-application-answer {
+  display: grid;
+  gap: 6px;
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--page-background);
+}
+
+.job-application-answer > strong {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.job-application-answer > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.job-application-answer > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.job-application-answer > span {
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: capitalize;
+}
+
+/* =================================
+   INDIVIDUAL CUSTOM QUESTIONS
+================================= */
+
+.job-custom-questions {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+}
+
+.job-custom-questions-heading h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.job-custom-questions-heading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.job-custom-question {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+  background: var(--page-background);
+}
+
+.job-custom-question > label {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.6;
+}
+
+.job-question-required-mark,
+.job-question-optional-mark {
+  display: inline-flex;
+  margin-left: 8px;
+  border-radius: 15px;
+  padding: 3px 6px;
+  font-size: 8px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.job-question-required-mark {
+  background: #FCECEC;
+  color: #A33E3E;
+}
+
+.job-question-optional-mark {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.job-custom-question select,
+.job-custom-question textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px;
+  outline: none;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.job-custom-question textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.job-custom-question select:focus,
+.job-custom-question textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(23, 107, 77, 0.08);
+}
+
+/* FILE UPLOAD */
+
+.job-question-file-picker {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  border: 1px dashed #AFC9B5;
+  border-radius: 9px;
+  padding: 17px;
+  background: var(--surface);
+  color: var(--green);
+  text-align: center;
+  cursor: pointer;
+}
+
+.job-question-file-picker > span {
+  color: var(--green-dark);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.job-question-file-picker small {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.job-question-file-picker input {
+  display: none;
+}
+
+.job-question-uploaded-file {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #CDE5D4;
+  border-radius: 8px;
+  padding: 10px;
+  background: #F0F8F2;
+  color: var(--green-dark);
+}
+
+.job-question-uploaded-file > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.job-question-uploaded-file button {
+  border: 0;
+  padding: 5px;
+  background: transparent;
+  color: #A33E3E;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.job-question-uploading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 5px 0 0;
+  color: var(--green-dark);
+  font-size: 10px;
+}
+
+/* PERSONAL APPLICATION ANSWERS */
+
+.individual-job-application-letter + .job-application-answers {
+  margin-top: 14px;
+}
