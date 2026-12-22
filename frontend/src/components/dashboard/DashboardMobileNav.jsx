@@ -1,5 +1,5 @@
+import { NavLink } from "react-router-dom";
 
-import { NavLink } from 'react-router-dom'
 import {
   House,
   Compass,
@@ -8,69 +8,75 @@ import {
   User,
   Package,
   Users,
-} from 'lucide-react'
+  ClipboardList,
+} from "lucide-react";
 
 const individualItems = [
   {
-    label: 'Home',
-    path: '/dashboard/individual',
+    label: "Home",
+    path: "/dashboard/individual",
     icon: House,
     end: true,
   },
   {
-    label: 'Discover',
-    path: '/dashboard/individual/discover',
+    label: "Discover",
+    path: "/dashboard/individual/discover",
     icon: Compass,
   },
   {
-    label: 'Promote',
-    path: '/dashboard/individual/promotions',
+    label: "Promote",
+    path: "/dashboard/individual/promotions",
     icon: Megaphone,
   },
   {
-    label: 'Tasks',
-    path: '/dashboard/individual/tasks-earnings',
+    label: "Tasks",
+    path: "/dashboard/individual/tasks-earnings",
     icon: WalletCards,
   },
   {
-    label: 'Profile',
-    path: '/dashboard/individual/profile',
+    label: "Profile",
+    path: "/dashboard/individual/profile",
     icon: User,
   },
-]
+];
 
 const businessItems = [
   {
-    label: 'Home',
-    path: '/dashboard/business',
+    label: "Home",
+    path: "/dashboard/business",
     icon: House,
     end: true,
   },
   {
-    label: 'Products',
-    path: '/dashboard/business/products',
+    label: "Products",
+    path: "/dashboard/business/products",
     icon: Package,
   },
   {
-    label: 'Campaigns',
-    path: '/dashboard/business/campaigns',
+    label: "Campaigns",
+    path: "/dashboard/business/campaigns",
     icon: Megaphone,
   },
   {
-    label: 'Promoters',
-    path: '/dashboard/business/promoters',
+    label: "Paid Tasks",
+    path: "/dashboard/business/work",
+    icon: ClipboardList,
+  },
+  {
+    label: "Promoters",
+    path: "/dashboard/business/promoters",
     icon: Users,
   },
   {
-    label: 'Profile',
-    path: '/dashboard/business/profile',
+    label: "Profile",
+    path: "/dashboard/business/profile",
     icon: User,
   },
-]
+];
 
-function DashboardMobileNav({ accountType = 'individual' }) {
+function DashboardMobileNav({ accountType = "individual" }) {
   const navigationItems =
-    accountType === 'business' ? businessItems : individualItems
+    accountType === "business" ? businessItems : individualItems;
 
   return (
     <nav
@@ -78,7 +84,7 @@ function DashboardMobileNav({ accountType = 'individual' }) {
       aria-label="Mobile dashboard navigation"
     >
       {navigationItems.map((item) => {
-        const Icon = item.icon
+        const Icon = item.icon;
 
         return (
           <NavLink
@@ -87,17 +93,17 @@ function DashboardMobileNav({ accountType = 'individual' }) {
             end={item.end}
             className={({ isActive }) =>
               `dashboard-mobile-nav__link${
-                isActive ? ' dashboard-mobile-nav__link--active' : ''
+                isActive ? " dashboard-mobile-nav__link--active" : ""
               }`
             }
           >
             <Icon size={21} strokeWidth={1.9} />
             <span>{item.label}</span>
           </NavLink>
-        )
+        );
       })}
     </nav>
-  )
+  );
 }
 
-export default DashboardMobileNav
+export default DashboardMobileNav;
