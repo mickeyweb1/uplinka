@@ -6035,3 +6035,13 @@
 .business-profile-store-link:hover {
   text-decoration: underline;
 }
+
+.seller-application-description-count {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.seller-application-description-count.is-valid {
+  color: var(--green-dark);
+  font-weight: 700;
+}
