@@ -62,6 +62,7 @@ function MarketplacePage() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
   const [category, setCategory] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [sort, setSort] = useState("newest");
 
   const [page, setPage] = useState(1);
@@ -152,7 +153,7 @@ function MarketplacePage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [page, search, type, category, sort]);
+}, [page, search, type, category, sort, reloadKey]);
 
   function updateType(nextType) {
     setType(nextType);
@@ -181,7 +182,7 @@ function MarketplacePage() {
 
   return (
     <PublicLayout>
-      <main className="marketplace-page">
+      <div className="marketplace-page">
         {/* HEADER */}
         <section className="marketplace-hero">
           <div className="marketplace-hero__copy">
@@ -330,7 +331,7 @@ function MarketplacePage() {
 
               <button
                 type="button"
-                onClick={() => setPage((current) => current)}
+                onClick={() => setReloadKey((current) => current + 1)}
               >
                 Try again
               </button>
