@@ -199,39 +199,57 @@ export const updateBusinessProfile = async (req, res) => {
     }
 
     // Storefront slug.
-    let storeSlug;
+    // Storefront slug: optional and selected by the business owner.
+    let storeSlug = workspace.storeSlug || null;
 
     if (Object.hasOwn(body, "storeSlug")) {
-      storeSlug = slugify(
-        cleanText(body.storeSlug, 100) || businessName
-      );
-    } else {
-      storeSlug =
-        workspace.storeSlug ||
-        slugify(businessName);
+      const rawStoreSlug = cleanText(body.storeSlug, 100);
+
+      if (rawStoreSlug === null) {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid storefront name.",
+        });
+      }
+
+      // Blank means the business has not chosen a storefront URL.
+      storeSlug = rawStoreSlug
+        ? slugify(rawStoreSlug)
+        : null;
     }
 
-    if (storeSlug.length < 3) {
-      storeSlug = `business-${workspace._id.toString().slice(-6)}`;
-    }
-
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(storeSlug)) {
+    if (storeSlug && storeSlug.length < 3) {
       return res.status(400).json({
         success: false,
-        message: "Please provide a valid storefront name.",
+        message: "Storefront URL must contain at least 3 characters.",
       });
     }
 
-    const existingSlug = await Workspace.findOne({
-      storeSlug,
-      _id: { $ne: workspace._id },
-    }).select("_id");
-
-    if (existingSlug) {
-      return res.status(409).json({
+    if (
+      storeSlug &&
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(storeSlug)
+    ) {
+      return res.status(400).json({
         success: false,
-        message: "This storefront address is already taken.",
+        message: "Please use a valid storefront name.",
       });
+    }
+
+    // Only check uniqueness when a storefront URL was provided.
+    if (storeSlug) {
+      const existingSlug = await Workspace.findOne({
+        storeSlug,
+        type: "business",
+        _id: { $ne: workspace._id },
+      }).select("_id");
+
+      if (existingSlug) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "This storefront URL is already taken. Please choose another one.",
+        });
+      }
     }
 
     workspace.storeSlug = storeSlug;
@@ -250,10 +268,11 @@ export const updateBusinessProfile = async (req, res) => {
       ...serializeProfile(workspace),
     });
   } catch (error) {
-    if (error.code === 11000) {
+       if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "This storefront address is already in use.",
+        message:
+          "This storefront URL is already in use. Please choose another one.",
       });
     }
 
