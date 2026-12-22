@@ -82,20 +82,24 @@ const storefrontUrl = savedStoreSlug
           "/api/business/profile"
         );
 
-        if (!cancelled) {
-          setProfile({
-            ...emptyProfile,
-            ...result.profile,
-            storeSlug: result.storeSlug || "",
-          });
+       if (!cancelled) {
+  const loadedSlug = result.storeSlug || "";
 
-          setVerification(
-            result.verification || {
-              status: "not_submitted",
-              reviewNote: "",
-            }
-          );
-        }
+  setSavedStoreSlug(loadedSlug);
+
+  setProfile({
+    ...emptyProfile,
+    ...result.profile,
+    storeSlug: loadedSlug,
+  });
+
+  setVerification(
+    result.verification || {
+      status: "not_submitted",
+      reviewNote: "",
+    }
+  );
+}
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -127,6 +131,7 @@ const storefrontUrl = savedStoreSlug
 
   async function handleSubmit(event) {
     event.preventDefault();
+    setSavedStoreSlug(result.storeSlug || "");
 
     setError("");
     setNotice("");
