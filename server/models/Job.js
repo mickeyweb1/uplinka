@@ -1,5 +1,27 @@
 import mongoose from "mongoose";
 
+const applicationQuestionSchema = new mongoose.Schema({
+  question: {
+    type: String,
+    required: true,
+    trim: true,
+    maxlength: 300,
+  },
+  type: {
+    type: String,
+    enum: ["objective", "theory", "file"],
+    required: true,
+  },
+  options: {
+    type: [String],
+    default: [],
+  },
+  required: {
+    type: Boolean,
+    default: false,
+  },
+});
+
 const jobSchema = new mongoose.Schema(
   {
     owner: {
@@ -64,6 +86,13 @@ const jobSchema = new mongoose.Schema(
       trim: true,
       maxlength: 4000,
     },
+
+    // Optional questions configured by the business.
+    applicationQuestions: {
+      type: [applicationQuestionSchema],
+      default: [],
+    },
+
     applicationDeadline: {
       type: Date,
       required: true,
