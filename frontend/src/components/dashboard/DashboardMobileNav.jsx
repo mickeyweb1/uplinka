@@ -34,6 +34,11 @@ const individualItems = [
     icon: WalletCards,
   },
   {
+  label: "Jobs",
+  path: "/dashboard/individual/jobs",
+  icon: Briefcase,
+},
+  {
     label: "Profile",
     path: "/dashboard/individual/profile",
     icon: User,
@@ -63,6 +68,11 @@ const businessItems = [
     icon: ClipboardList,
   },
   {
+  label: "Jobs",
+  path: "/dashboard/business/jobs",
+  icon: Briefcase,
+},
+  {
     label: "Promoters",
     path: "/dashboard/business/promoters",
     icon: Users,
@@ -80,7 +90,11 @@ function DashboardMobileNav({ accountType = "individual" }) {
 
   return (
     <nav
-      className="dashboard-mobile-nav"
+  className={`dashboard-mobile-nav ${
+    accountType === "business"
+      ? "dashboard-mobile-nav--business"
+      : "dashboard-mobile-nav--individual"
+  }`}
       aria-label="Mobile dashboard navigation"
     >
       {navigationItems.map((item) => {
