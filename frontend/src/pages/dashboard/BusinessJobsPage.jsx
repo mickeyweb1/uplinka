@@ -35,6 +35,7 @@ const emptyForm = {
   responsibilities: "",
   requirements: "",
   applicationDeadline: "",
+  applicationQuestions: []
 };
 
 const employmentLabels = {
@@ -121,6 +122,106 @@ function BusinessJobsPage() {
     }));
   }
 
+  function addApplicationQuestion() {
+  if (form.applicationQuestions.length >= 15) {
+    setError("You can add a maximum of 15 questions.");
+    return;
+  }
+
+  setError("");
+
+  setForm((current) => ({
+    ...current,
+    applicationQuestions: [
+      ...current.applicationQuestions,
+      {
+        localId: `question-${Date.now()}-${Math.random()}`,
+        question: "",
+        type: "theory",
+        options: [],
+        required: false,
+      },
+    ],
+  }));
+}
+
+function updateApplicationQuestion(localId, updates) {
+  setForm((current) => ({
+    ...current,
+    applicationQuestions: current.applicationQuestions.map((question) =>
+      question.localId === localId
+        ? { ...question, ...updates }
+        : question
+    ),
+  }));
+}
+
+function removeApplicationQuestion(localId) {
+  setForm((current) => ({
+    ...current,
+    applicationQuestions: current.applicationQuestions.filter(
+      (question) => question.localId !== localId
+    ),
+  }));
+}
+
+function changeApplicationQuestionType(localId, type) {
+  updateApplicationQuestion(localId, {
+    type,
+    options: type === "objective" ? ["", ""] : [],
+  });
+}
+
+function updateQuestionOption(localId, optionIndex, value) {
+  setForm((current) => ({
+    ...current,
+    applicationQuestions: current.applicationQuestions.map((question) => {
+      if (question.localId !== localId) return question;
+
+      return {
+        ...question,
+        options: question.options.map((option, index) =>
+          index === optionIndex ? value : option
+        ),
+      };
+    }),
+  }));
+}
+
+function addQuestionOption(localId) {
+  setForm((current) => ({
+    ...current,
+    applicationQuestions: current.applicationQuestions.map((question) => {
+      if (question.localId !== localId) return question;
+
+      if (question.options.length >= 8) return question;
+
+      return {
+        ...question,
+        options: [...question.options, ""],
+      };
+    }),
+  }));
+}
+
+function removeQuestionOption(localId, optionIndex) {
+  setForm((current) => ({
+    ...current,
+    applicationQuestions: current.applicationQuestions.map((question) => {
+      if (question.localId !== localId) return question;
+
+      if (question.options.length <= 2) return question;
+
+      return {
+        ...question,
+        options: question.options.filter(
+          (_, index) => index !== optionIndex
+        ),
+      };
+    }),
+  }));
+}
+
   async function handleCreateJob(event) {
     event.preventDefault();
 
@@ -135,6 +236,26 @@ function BusinessJobsPage() {
       return;
     }
 
+    for (const question of form.applicationQuestions) {
+  if (!question.question.trim()) {
+    setError("Please write the text for every application question.");
+    return;
+  }
+
+  if (question.type === "objective") {
+    const options = question.options
+      .map((option) => option.trim())
+      .filter(Boolean);
+
+    if (options.length < 2 || options.length > 8) {
+      setError(
+        "Every objective question must have between 2 and 8 options."
+      );
+      return;
+    }
+  }
+}
+
     const jobData = {
       ...form,
       title: form.title.trim(),
@@ -144,6 +265,16 @@ function BusinessJobsPage() {
       description: form.description.trim(),
       responsibilities: form.responsibilities.trim(),
       requirements: form.requirements.trim(),
+      applicationQuestions: form.applicationQuestions.map(
+  ({ question, type, options, required }) => ({
+    question: question.trim(),
+    type,
+    options: type === "objective"
+      ? options.map((option) => option.trim()).filter(Boolean)
+      : [],
+    required,
+  })
+),
       applicationDeadline: new Date(
         form.applicationDeadline
       ).toISOString(),
@@ -541,6 +672,189 @@ function BusinessJobsPage() {
               />
             </div>
 
+            {/* OPTIONAL APPLICATION QUESTION BUILDER */}
+<div className="job-question-builder">
+
+  <div className="job-question-builder-heading">
+    <div>
+      <span>OPTIONAL</span>
+      <h3>Application questions</h3>
+
+      <p>
+        Add extra questions applicants should answer
+        when applying for this job.
+      </p>
+    </div>
+  </div>
+
+  {form.applicationQuestions.map((question, index) => (
+    <div
+      className="job-question-card"
+      key={question.localId}
+    >
+      <div className="job-question-card-top">
+        <strong>Question {index + 1}</strong>
+
+        <button
+          type="button"
+          onClick={() =>
+            removeApplicationQuestion(question.localId)
+          }
+          aria-label={`Remove question ${index + 1}`}
+          title="Remove question"
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
+
+      <div className="job-form-field">
+        <label>
+          Question text *
+        </label>
+
+        <input
+          type="text"
+          maxLength={300}
+          value={question.question}
+          onChange={(event) =>
+            updateApplicationQuestion(question.localId, {
+              question: event.target.value,
+            })
+          }
+          placeholder="e.g. How many years of experience do you have?"
+        />
+      </div>
+
+      <div className="job-form-field">
+        <label>Answer type *</label>
+
+        <select
+          value={question.type}
+          onChange={(event) =>
+            changeApplicationQuestionType(
+              question.localId,
+              event.target.value
+            )
+          }
+        >
+          <option value="objective">
+            Objective – Multiple choice
+          </option>
+
+          <option value="theory">
+            Theory – Written answer
+          </option>
+
+          <option value="file">
+            File upload
+          </option>
+        </select>
+      </div>
+
+      {question.type === "objective" && (
+        <div className="job-question-options">
+
+          <strong>Answer options</strong>
+
+          {question.options.map((option, optionIndex) => (
+            <div
+              className="job-question-option"
+              key={optionIndex}
+            >
+              <input
+                type="text"
+                maxLength={150}
+                value={option}
+                onChange={(event) =>
+                  updateQuestionOption(
+                    question.localId,
+                    optionIndex,
+                    event.target.value
+                  )
+                }
+                placeholder={`Option ${optionIndex + 1}`}
+              />
+
+              <button
+                type="button"
+                disabled={question.options.length <= 2}
+                onClick={() =>
+                  removeQuestionOption(
+                    question.localId,
+                    optionIndex
+                  )
+                }
+                aria-label={`Remove option ${optionIndex + 1}`}
+              >
+                <XCircle size={16} />
+              </button>
+            </div>
+          ))}
+
+          <button
+            type="button"
+            className="job-question-add-option"
+            onClick={() => addQuestionOption(question.localId)}
+            disabled={question.options.length >= 8}
+          >
+            <Plus size={15} />
+            Add option
+          </button>
+
+        </div>
+      )}
+
+      {question.type === "theory" && (
+        <p className="job-question-help">
+          Applicants will see a text area where they can write
+          their answer.
+        </p>
+      )}
+
+      {question.type === "file" && (
+        <p className="job-question-help">
+          Applicants will be able to upload a PDF, Word document,
+          text file, RTF or supported image.
+        </p>
+      )}
+
+      <label className="job-question-required">
+        <input
+          type="checkbox"
+          checked={question.required}
+          onChange={(event) =>
+            updateApplicationQuestion(question.localId, {
+              required: event.target.checked,
+            })
+          }
+        />
+
+        <span>Applicant must answer this question</span>
+      </label>
+
+      <span className="job-question-required-label">
+        {question.required ? "Required" : "Optional"}
+      </span>
+    </div>
+  ))}
+
+  <button
+    type="button"
+    className="job-question-add-button"
+    onClick={addApplicationQuestion}
+    disabled={form.applicationQuestions.length >= 15}
+  >
+    <Plus size={17} />
+    Add application question
+  </button>
+
+  <p className="job-question-builder-footnote">
+    You can publish a job without adding any questions.
+    Applicants will only answer the questions you create.
+  </p>
+
+</div>
+
             <div className="job-form-field">
               <label htmlFor="job-deadline">
                 Application deadline *
@@ -797,6 +1111,46 @@ function BusinessJobsPage() {
                       </a>
                     )}
                   </div>
+
+                  {application.answers?.length > 0 && (
+  <div className="job-application-answers">
+    <h4>Application questions & answers</h4>
+
+    {application.answers.map((answer) => (
+      <div
+        className="job-application-answer"
+        key={answer.questionId}
+      >
+        <strong>{answer.questionText}</strong>
+
+        {answer.type === "file" ? (
+          answer.fileUrl ? (
+            <a
+              href={answer.fileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {answer.fileName || "View uploaded file"}
+              <ExternalLink size={14} />
+            </a>
+          ) : (
+            <p>No file uploaded.</p>
+          )
+        ) : (
+          <p>{answer.answer || "No answer provided."}</p>
+        )}
+
+        <span>
+          {answer.type === "objective"
+            ? "Multiple choice"
+            : answer.type === "theory"
+              ? "Written response"
+              : "File upload"}
+        </span>
+      </div>
+    ))}
+  </div>
+)}
 
                   {application.reviewNote && (
                     <div className="job-review-note">
