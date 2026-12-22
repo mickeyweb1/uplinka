@@ -16,6 +16,7 @@ import {
   BarChart3,
   ClipboardList,
   BadgeCheck,
+  ShoppingBag
 } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
@@ -28,6 +29,7 @@ const individualLinks = [
   { label: 'Jobs', path: 'jobs', icon: Briefcase },
   { label: 'Learn Skills', path: 'learn-skills', icon: BookOpen },
   { label: 'My Profile', path: 'profile', icon: User },
+  { label: "Marketplace", path: "/marketplace", icon: ShoppingBag },
   { label: 'Settings', path: 'settings', icon: Settings },
 ]
 
@@ -74,15 +76,17 @@ function DashboardSidebar({
         {links.map((item) => {
           const Icon = item.icon
 
-          const destination = item.path
-            ? `${basePath}/${item.path}`
-            : basePath
+          const destination = item.path.startsWith("/")
+  ? item.path
+  : item.path
+    ? `${basePath}/${item.path}`
+    : basePath;
 
           return (
             <NavLink
               key={item.label}
               to={destination}
-              end={item.path === ''}
+              end={item.path === "" || item.path === "/marketplace"}
               onClick={onNavigate}
               className={({ isActive }) =>
                 `dashboard-nav-link${
