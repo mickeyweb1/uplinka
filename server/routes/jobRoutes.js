@@ -15,6 +15,7 @@ import {
   getBusinessJobApplications,
   reviewJobApplication,
   updateJobStatus,
+    uploadJobApplicationFile,
 } from "../controllers/jobController.js";
 
 const router = express.Router();
