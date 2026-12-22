@@ -629,6 +629,14 @@
     display: grid;
   }
 
+   .dashboard-mobile-nav--individual {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.dashboard-mobile-nav--business {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
   .dashboard-content {
     padding: 25px 22px;
   }
