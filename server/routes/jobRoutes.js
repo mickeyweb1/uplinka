@@ -4,6 +4,7 @@ import authenticate from "../middleware/authenticate.js";
 import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
 import requireBusinessWorkspace from "../middleware/requireBusinessWorkspace.js";
 import requirePersonalWorkspace from "../middleware/requirePersonalWorkspace.js";
+import handleJobApplicationFileUpload from "../middleware/uploadJobApplicationFile.js";
 
 import {
   createJob,
@@ -20,6 +21,12 @@ const router = express.Router();
 
 router.use(requireTrustedOrigin);
 router.use(authenticate);
+router.post(
+  "/application-files",
+  requirePersonalWorkspace,
+  handleJobApplicationFileUpload,
+  uploadJobApplicationFile
+);
 
 // INDIVIDUAL WORKSPACE
 router.get(
