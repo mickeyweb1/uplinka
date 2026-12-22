@@ -190,9 +190,8 @@ export const createJob = async (req, res) => {
 export const getBusinessJobs = async (req, res) => {
   try {
     const jobs = await Job.find({
-      owner: req.user._id,
-      workspace: req.workspace._id,
-    })
+  workspace: req.workspace._id,
+})
       .populate("workspace", "name businessProfile")
       .sort({ createdAt: -1 })
       .lean();
@@ -494,13 +493,18 @@ export const updateJobStatus = async (req, res) => {
         message: "Choose open or closed.",
       });
     }
+    if (!canManageWorkspace(req.workspace, req.user._id)) {
+  return res.status(403).json({
+    success: false,
+    message: "You cannot manage jobs for this workspace.",
+  });
+}
 
     const job = await Job.findOneAndUpdate(
-      {
-        _id: jobId,
-        owner: req.user._id,
-        workspace: req.workspace._id,
-      },
+     {
+  _id: jobId,
+  workspace: req.workspace._id,
+},
       { $set: { status } },
       { new: true }
     ).populate("workspace", "name businessProfile");
