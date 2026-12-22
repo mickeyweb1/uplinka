@@ -9,6 +9,7 @@ import {
   Package,
   Users,
   ClipboardList,
+  Briefcase
 } from "lucide-react";
 
 const individualItems = [
