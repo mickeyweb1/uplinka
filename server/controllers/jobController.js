@@ -339,26 +339,33 @@ export const uploadJobApplicationFile = async (req, res) => {
       .slice(0, 255);
 
     const resourceType = req.file.mimetype.startsWith("image/")
-      ? "image"
-      : "raw";
+  ? "image"
+  : "raw";
 
-    const uploaded = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder: `uplinka/job-applications/${req.user._id}`,
-          resource_type: resourceType,
-          public_id: randomUUID(),
-          overwrite: false,
-          filename_override: safeName,
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      );
+const extension = safeName.split(".").pop().toLowerCase();
 
-      stream.end(req.file.buffer);
-    });
+const publicId =
+  resourceType === "raw"
+    ? `${randomUUID()}.${extension}`
+    : randomUUID();
+
+const uploaded = await new Promise((resolve, reject) => {
+  const stream = cloudinary.uploader.upload_stream(
+    {
+      folder: `uplinka/job-applications/${req.user._id}`,
+      resource_type: resourceType,
+      public_id: publicId,
+      overwrite: false,
+      filename_override: safeName,
+    },
+    (error, result) => {
+      if (error) reject(error);
+      else resolve(result);
+    }
+  );
+
+  stream.end(req.file.buffer);
+});
 
     if (!uploaded?.secure_url || !uploaded?.public_id) {
       throw new Error("Cloudinary did not return the uploaded file.");
