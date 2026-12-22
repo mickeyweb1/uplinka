@@ -127,7 +127,7 @@ setDescription(result.application?.description || "");
     return (
       <section className="seller-application-page">
         <div className="seller-application-alert seller-application-alert--error">
-          {error}
+{loadError}
         </div>
       </section>
     );
