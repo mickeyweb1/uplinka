@@ -20,6 +20,7 @@ import {
   getAvailableJobs,
   getMyJobApplications,
   applyForJob,
+  uploadJobApplicationFile,
 } from "../../data/jobs.js";
 
 import "../../styles/jobs.css";
