@@ -761,7 +761,7 @@ const answers = questions
               <button
                 type="button"
                 onClick={closeJob}
-                disabled={isApplying}
+                disabled={isApplying || Boolean(uploadingQuestionId)}
                 aria-label="Close"
               >
                 <XCircle size={21} />
@@ -1006,16 +1006,21 @@ const answers = questions
                 disabled={isApplying}
               >
                 {isApplying ? (
-                  <>
-                    <LoaderCircle size={17} className="jobs-spin" />
-                    Submitting application...
-                  </>
-                ) : (
-                  <>
-                    Submit application
-                    <ArrowRight size={17} />
-                  </>
-                )}
+  <>
+    <LoaderCircle size={17} className="jobs-spin" />
+    Submitting application...
+  </>
+) : uploadingQuestionId ? (
+  <>
+    <LoaderCircle size={17} className="jobs-spin" />
+    Finish uploading...
+  </>
+) : (
+  <>
+    Submit application
+    <ArrowRight size={17} />
+  </>
+)}
               </button>
             </form>
           </section>
