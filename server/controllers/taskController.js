@@ -143,9 +143,10 @@ export const getBusinessTasks = async (req, res) => {
 export const getAvailableTasks = async (req, res) => {
   try {
     const tasks = await Task.find({
-      status: "open",
-      deadline: { $gt: new Date() },
-    })
+  owner: { $ne: req.user._id },
+  status: "open",
+  deadline: { $gt: new Date() },
+})
       .populate("owner", "name")
       .sort({ createdAt: -1 })
       .limit(100)
