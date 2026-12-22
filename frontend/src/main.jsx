@@ -9,6 +9,7 @@ import './styles/pages.css'
 import './styles/polish.css'
 import './styles/admin-auth.css'
 import "./styles/storefront.css";
+import "./styles/business-tasks.css";
 import "./styles/auth-feedback.css";
 import App from './App.jsx'
 
