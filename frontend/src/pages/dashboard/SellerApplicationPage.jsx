@@ -35,6 +35,8 @@ function SellerApplicationPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+const [description, setDescription] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -45,6 +47,7 @@ function SellerApplicationPage() {
       setLoading(true);
 setApplication(null);
 setError("");
+      setLoadError("");
 
       try {
         const result = await apiRequest(
@@ -53,10 +56,11 @@ setError("");
 
         if (!cancelled) {
           setApplication(result.application);
+setDescription(result.application?.description || "");
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || "Unable to load your application.");
+          setLoadError(err.message || "Unable to load your application.");
         }
       } finally {
         if (!cancelled) {
@@ -119,7 +123,7 @@ setError("");
     );
   }
 
-  if (error && !application) {
+ if (loadError && !application) {
     return (
       <section className="seller-application-page">
         <div className="seller-application-alert seller-application-alert--error">
@@ -351,17 +355,32 @@ setError("");
               </label>
 
               <label className="seller-application-field seller-application-field--full">
-                <span>Describe your business *</span>
-                <textarea
-                  name="description"
-                  defaultValue={application?.description || ""}
-                  placeholder="Explain what your business does, the products or services you offer, and who your customers are."
-                  rows={6}
-                  minLength={30}
-                  maxLength={1500}
-                  required
-                />
-              </label>
+  <span>Describe your business *</span>
+
+  <textarea
+    name="description"
+    value={description}
+    onChange={(event) => {
+      setDescription(event.target.value);
+      setError("");
+    }}
+    placeholder="Explain what your business does, the products or services you offer, and who your customers are."
+    rows={6}
+    minLength={30}
+    maxLength={1500}
+    required
+    aria-describedby="seller-description-count"
+  />
+
+  <small
+    id="seller-description-count"
+    className={`seller-application-description-count ${
+      description.trim().length >= 30 ? "is-valid" : ""
+    }`}
+  >
+    {description.trim().length}/30 characters minimum
+  </small>
+</label>
             </div>
 
             <div className="seller-application-information">
@@ -377,7 +396,7 @@ setError("");
             <button
               type="submit"
               className="seller-application-submit"
-              disabled={submitting}
+              disabled={submitting || description.trim().length < 30}
             >
               {submitting
                 ? "Submitting application..."
