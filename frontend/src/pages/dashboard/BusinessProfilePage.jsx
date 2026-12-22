@@ -129,47 +129,50 @@ const storefrontUrl = savedStoreSlug
     }));
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+async function handleSubmit(event) {
+  event.preventDefault();
+
+  setError("");
+  setNotice("");
+  setSaving(true);
+
+  try {
+    const result = await apiRequest(
+      "/api/business/profile",
+      {
+        method: "PATCH",
+        body: JSON.stringify(profile),
+      }
+    );
+
+    // Update the saved storefront URL after successful saving.
     setSavedStoreSlug(result.storeSlug || "");
 
-    setError("");
-    setNotice("");
-    setSaving(true);
+    setProfile((current) => ({
+      ...current,
+      ...result.profile,
+      storeSlug: result.storeSlug || "",
+    }));
 
     try {
-      const result = await apiRequest(
-        "/api/business/profile",
-        {
-          method: "PATCH",
-          body: JSON.stringify(profile),
-        }
-      );
-
-      setProfile((current) => ({
-        ...current,
-        ...result.profile,
-        storeSlug: result.storeSlug || "",
-      }));
-
-      // Update the workspace switcher with the new workspace name.
-      try {
-        await refreshWorkspaces();
-      } catch (refreshError) {
-        console.error("Workspace refresh failed:", refreshError);
-      }
-
-      setNotice(
-        result.message || "Business profile updated successfully."
-      );
-    } catch (err) {
-      setError(
-        err.message || "Unable to update business profile."
-      );
-    } finally {
-      setSaving(false);
+      await refreshWorkspaces();
+    } catch (refreshError) {
+      console.error("Workspace refresh failed:", refreshError);
     }
+
+    setNotice(
+      result.message || "Business profile updated successfully."
+    );
+
+  } catch (err) {
+    setError(
+      err.message || "Unable to update business profile."
+    );
+
+  } finally {
+    setSaving(false);
   }
+}
 
   if (loading) {
     return (
