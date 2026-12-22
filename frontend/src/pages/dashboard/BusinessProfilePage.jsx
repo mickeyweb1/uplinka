@@ -29,8 +29,20 @@ const emptyProfile = {
   storeSlug: "",
 };
 
+const slugifyStoreSlug = (value) => {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)
+    .replace(/-+$/g, "");
+};
+
 function BusinessProfilePage() {
   const { activeWorkspace, refreshWorkspaces } = useAuth();
+  const [savedStoreSlug, setSavedStoreSlug] = useState("");
 
   const [profile, setProfile] = useState(emptyProfile);
 
@@ -45,8 +57,14 @@ function BusinessProfilePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const storefrontUrl = profile.storeSlug
-  ? `${window.location.origin}/store/${encodeURIComponent(profile.storeSlug)}`
+const previewSlug = slugifyStoreSlug(profile.storeSlug);
+
+const previewStorefrontUrl = previewSlug
+  ? `${window.location.origin}/store/${encodeURIComponent(previewSlug)}`
+  : "";
+
+const storefrontUrl = savedStoreSlug
+  ? `${window.location.origin}/store/${encodeURIComponent(savedStoreSlug)}`
   : "";
 
   useEffect(() => {
@@ -440,51 +458,60 @@ function BusinessProfilePage() {
         </div>
 
         {/* STOREFRONT ADDRESS */}
+<div className="business-profile-card">
+  <div className="business-profile-card__heading">
+    <Globe size={20} />
 
-        <div className="business-profile-card">
+    <div>
+      <h3>Storefront address</h3>
+      <p>Choose the public URL customers will use to find your business.</p>
+    </div>
+  </div>
 
-          <div className="business-profile-card__heading">
-            <Globe size={20} />
+  <label className="business-profile-slug">
+    Your preferred storefront name
 
-            <div>
-              <h3>Storefront address</h3>
-              <p>Your unique public business URL.</p>
-            </div>
-          </div>
+    <div>
+      <span>{window.location.host}/store/</span>
 
-          <label className="business-profile-slug">
-            Store name
+      <input
+        type="text"
+        name="storeSlug"
+        value={profile.storeSlug}
+        onChange={updateField}
+        placeholder="e.g. jans"
+        minLength={3}
+        maxLength={50}
+        autoComplete="off"
+        spellCheck={false}
+      />
+    </div>
+  </label>
 
-            <div>
-              <span>{window.location.host}/store/</span>
+  <small className="business-profile-hint">
+    This is optional. Leave it blank until you are ready to create
+    your public storefront. Use at least 3 characters.
+    Spaces will automatically become hyphens.
+  </small>
 
-              <input
-                name="storeSlug"
-                value={profile.storeSlug}
-                onChange={updateField}
-                placeholder="your-business"
-                maxLength={50}
-              />
-            </div>
-          </label>
+  {previewStorefrontUrl && (
+    <small className="business-profile-hint">
+      URL after saving: {previewStorefrontUrl}
+    </small>
+  )}
 
-          {storefrontUrl && (
-  <a
-    href={storefrontUrl}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="business-profile-store-link"
-  >
-    Open public storefront
-  </a>
-)}
+  {storefrontUrl && (
+    <a
+      href={storefrontUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="business-profile-store-link"
+    >
+      Open current public storefront
+    </a>
+  )}
+</div>
 
-          <small className="business-profile-hint">
-            Use lowercase letters, numbers and hyphens.
-            Your address must be unique.
-          </small>
-
-        </div>
 
         <div className="business-profile-actions">
 
