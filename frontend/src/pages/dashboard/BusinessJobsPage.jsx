@@ -12,6 +12,7 @@ import {
   RefreshCw,
   LoaderCircle,
   UserRound,
+  Trash2
 } from "lucide-react";
 
 import {
