@@ -249,7 +249,7 @@ function BusinessTasksPage() {
             BUSINESS WORKSPACE
           </p>
 
-          <h2>Tasks & Jobs</h2>
+          <h2>Paid Tasks</h2>
 
           <p>
             Create paid tasks, receive submissions and reward
