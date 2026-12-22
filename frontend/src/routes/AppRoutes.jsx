@@ -20,6 +20,7 @@ import ProtectedAdminRoute from "../components/auth/ProtectedAdminRoute.jsx";
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
 import ProtectedUserRoute from "../components/auth/ProtectedUserRoute.jsx";
+import BusinessTasksPage from "../pages/dashboard/BusinessTasksPage.jsx";
 import SellerApplicationPage from "../pages/dashboard/SellerApplicationPage.jsx";
 import BusinessProfilePage from "../pages/dashboard/BusinessProfilePage.jsx";
 
@@ -70,6 +71,7 @@ function AppRoutes() {
   <Route path="products" element={<BusinessProductsPage />} />
   <Route path="campaigns" element={<BusinessCampaignsPage />} />
   <Route path="promoters" element={<BusinessPromotersPage />} />
+  <Route path="work" element={<BusinessTasksPage />} />
 
   <Route
   path="seller-application"
