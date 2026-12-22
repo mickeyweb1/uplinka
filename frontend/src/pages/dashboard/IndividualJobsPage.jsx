@@ -86,6 +86,8 @@ function IndividualJobsPage() {
   });
 
   const [isApplying, setIsApplying] = useState(false);
+  const [questionAnswers, setQuestionAnswers] = useState({});
+const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -128,6 +130,43 @@ function IndividualJobsPage() {
     loadApplications();
   }, [loadJobs, loadApplications]);
 
+  function updateQuestionAnswer(questionId, answer) {
+  setQuestionAnswers((current) => ({
+    ...current,
+    [questionId]: {
+      ...current[questionId],
+      answer,
+    },
+  }));
+}
+
+async function handleQuestionFileUpload(question, file) {
+  if (!file) return;
+
+  setError("");
+  setUploadingQuestionId(question.id);
+
+  try {
+    const uploaded = await uploadJobApplicationFile(file);
+
+    setQuestionAnswers((current) => ({
+      ...current,
+      [question.id]: {
+        ...current[question.id],
+        fileUrl: uploaded.fileUrl,
+        fileName: uploaded.fileName,
+        filePublicId: uploaded.filePublicId,
+      },
+    }));
+  } catch (err) {
+    setError(
+      err.message || "Unable to upload your file."
+    );
+  } finally {
+    setUploadingQuestionId(null);
+  }
+}
+
   const activeApplications = useMemo(() => {
     return applications.filter(
       (application) => application.status !== "rejected"
@@ -169,6 +208,7 @@ function IndividualJobsPage() {
     setSelectedJob(job);
     setApplicationForm({ ...emptyApplication });
     setError("");
+    setQuestionAnswers({});
     setSuccess("");
   }
 
@@ -176,6 +216,7 @@ function IndividualJobsPage() {
     if (isApplying) return;
 
     setSelectedJob(null);
+    setQuestionAnswers({});
     setApplicationForm({ ...emptyApplication });
   }
 
@@ -203,6 +244,48 @@ function IndividualJobsPage() {
       return;
     }
 
+    const questions = selectedJob.applicationQuestions || [];
+
+for (const question of questions) {
+  const response = questionAnswers[question.id] || {};
+
+  if (!question.required) continue;
+
+  if (question.type === "file") {
+    if (!response.fileUrl || !response.filePublicId) {
+      setError(`Please upload a file for: ${question.question}`);
+      return;
+    }
+  } else if (!response.answer?.trim()) {
+    setError(`Please answer: ${question.question}`);
+    return;
+  }
+}
+
+const answers = questions
+  .map((question) => {
+    const response = questionAnswers[question.id] || {};
+
+    if (question.type === "file") {
+      return response.fileUrl
+        ? {
+            questionId: question.id,
+            fileUrl: response.fileUrl,
+            fileName: response.fileName,
+            filePublicId: response.filePublicId,
+          }
+        : null;
+    }
+
+    return response.answer?.trim()
+      ? {
+          questionId: question.id,
+          answer: response.answer.trim(),
+        }
+      : null;
+  })
+  .filter(Boolean);
+
     setIsApplying(true);
 
     try {
@@ -211,6 +294,7 @@ function IndividualJobsPage() {
         coverLetter: applicationForm.coverLetter.trim(),
         resumeUrl: applicationForm.resumeUrl.trim(),
         portfolioUrl: applicationForm.portfolioUrl.trim(),
+        answers,
       });
 
       setSelectedJob(null);
@@ -585,6 +669,34 @@ function IndividualJobsPage() {
                     )}
                   </div>
 
+                  {application.answers?.length > 0 && (
+  <div className="job-application-answers">
+    <h4>Your additional answers</h4>
+
+    {application.answers.map((answer) => (
+      <div
+        className="job-application-answer"
+        key={answer.questionId}
+      >
+        <strong>{answer.questionText}</strong>
+
+        {answer.type === "file" ? (
+          <a
+            href={answer.fileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {answer.fileName || "View uploaded file"}
+            <ExternalLink size={14} />
+          </a>
+        ) : (
+          <p>{answer.answer}</p>
+        )}
+      </div>
+    ))}
+  </div>
+)}
+
                   {application.reviewNote && (
                     <div className="individual-job-review-note">
                       <strong>Employer's note</strong>
@@ -743,6 +855,149 @@ function IndividualJobsPage() {
                 onChange={updateApplicationField}
                 placeholder="https://..."
               />
+
+              {/* BUSINESS-DEFINED APPLICATION QUESTIONS */}
+{(selectedJob.applicationQuestions || []).length > 0 && (
+  <div className="job-custom-questions">
+
+    <div className="job-custom-questions-heading">
+      <h4>Additional application questions</h4>
+
+      <p>
+        Answer the questions provided by the business.
+        Questions marked Required must be completed.
+      </p>
+    </div>
+
+    {selectedJob.applicationQuestions.map((question, index) => {
+      const response = questionAnswers[question.id] || {};
+      const isUploading = uploadingQuestionId === question.id;
+
+      return (
+        <div
+          className="job-custom-question"
+          key={question.id}
+        >
+          <label>
+            {index + 1}. {question.question}
+
+            {question.required && (
+              <span className="job-question-required-mark">
+                Required *
+              </span>
+            )}
+
+            {!question.required && (
+              <span className="job-question-optional-mark">
+                Optional
+              </span>
+            )}
+          </label>
+
+          {question.type === "objective" && (
+            <select
+              value={response.answer || ""}
+              onChange={(event) =>
+                updateQuestionAnswer(
+                  question.id,
+                  event.target.value
+                )
+              }
+              required={question.required}
+            >
+              <option value="">Choose an answer</option>
+
+              {(question.options || []).map((option, optionIndex) => (
+                <option key={optionIndex} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {question.type === "theory" && (
+            <textarea
+              rows={4}
+              maxLength={4000}
+              value={response.answer || ""}
+              onChange={(event) =>
+                updateQuestionAnswer(
+                  question.id,
+                  event.target.value
+                )
+              }
+              placeholder="Write your answer..."
+              required={question.required}
+            />
+          )}
+
+          {question.type === "file" && (
+            <div className="job-question-file-upload">
+
+              {response.fileUrl ? (
+                <div className="job-question-uploaded-file">
+                  <FileText size={19} />
+
+                  <span>{response.fileName}</span>
+
+                  <button
+                    type="button"
+                    disabled={isUploading || isApplying}
+                    onClick={() => {
+                      setQuestionAnswers((current) => ({
+                        ...current,
+                        [question.id]: {},
+                      }));
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <label className="job-question-file-picker">
+                  <FileText size={20} />
+
+                  <span>
+                    {isUploading
+                      ? "Uploading file..."
+                      : "Choose a file"}
+                  </span>
+
+                  <small>
+                    PDF, DOC, DOCX, TXT, RTF, JPG, PNG or WebP.
+                    Maximum 10 MB.
+                  </small>
+
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt,.rtf,.jpg,.jpeg,.png,.webp"
+                    disabled={isUploading || isApplying}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+
+                      handleQuestionFileUpload(question, file);
+                    }}
+                  />
+                </label>
+              )}
+
+              {isUploading && (
+                <p className="job-question-uploading">
+                  <LoaderCircle size={15} className="jobs-spin" />
+                  Uploading your file...
+                </p>
+              )}
+
+            </div>
+          )}
+
+        </div>
+      );
+    })}
+
+  </div>
+)}
 
               <button
                 type="submit"
