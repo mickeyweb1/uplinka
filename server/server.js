@@ -17,6 +17,7 @@ import campaignApplicationRoutes from "./routes/campaignApplicationRoutes.js";
 import workspaceRoutes from "./routes/workspaceRoutes.js";
 import businessProfileRoutes from "./routes/businessProfileRoutes.js";
 import storefrontRoutes from "./routes/storefrontRoutes.js";
+import taskRoutes from "./routes/taskRoutes.js";
 
 
 dotenv.config();
@@ -78,6 +79,7 @@ app.use("/api/seller-applications", sellerApplicationRoutes);
 app.use("/api/campaigns", campaignRoutes);
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/campaign-applications", campaignApplicationRoutes);
+app.use("/api/tasks", taskRoutes);
 app.use("/api/admin/campaigns", adminCampaignRoutes);
 
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
