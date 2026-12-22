@@ -63,3 +63,23 @@ export async function getMyJobApplications() {
   const result = await apiRequest("/api/jobs/my/applications");
   return result.applications || [];
 }
+
+// INDIVIDUAL: UPLOAD A JOB APPLICATION QUESTION FILE
+export async function uploadJobApplicationFile(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const result = await apiRequest(
+    "/api/jobs/application-files",
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  return {
+    fileUrl: result.fileUrl,
+    fileName: result.fileName,
+    filePublicId: result.filePublicId,
+  };
+}
