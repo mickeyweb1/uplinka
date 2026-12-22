@@ -1,5 +1,50 @@
 import mongoose from "mongoose";
 
+const applicationAnswerSchema = new mongoose.Schema(
+  {
+    questionId: {
+      type: String,
+      required: true,
+    },
+    questionText: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 300,
+    },
+    type: {
+      type: String,
+      enum: ["objective", "theory", "file"],
+      required: true,
+    },
+    answer: {
+      type: String,
+      trim: true,
+      maxlength: 4000,
+      default: "",
+    },
+    fileUrl: {
+      type: String,
+      trim: true,
+      maxlength: 1500,
+      default: "",
+    },
+    fileName: {
+      type: String,
+      trim: true,
+      maxlength: 255,
+      default: "",
+    },
+    filePublicId: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+  },
+  { _id: false }
+);
+
 const jobApplicationSchema = new mongoose.Schema(
   {
     job: {
@@ -40,6 +85,12 @@ const jobApplicationSchema = new mongoose.Schema(
       maxlength: 1000,
       default: "",
     },
+
+    answers: {
+      type: [applicationAnswerSchema],
+      default: [],
+    },
+
     status: {
       type: String,
       enum: ["pending", "reviewing", "shortlisted", "accepted", "rejected"],
