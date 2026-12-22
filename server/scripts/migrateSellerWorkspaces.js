@@ -1,15 +1,16 @@
+
 import dotenv from "dotenv";
 dotenv.config();
 
 import mongoose from "mongoose";
-
 import connectDatabase from "../config/database.js";
 
 import User from "../models/User.js";
 import Workspace from "../models/Workspace.js";
 import SellerApplication from "../models/SellerApplication.js";
 
-const APPLY_CHANGES = process.argv.includes("--apply");
+const args = process.argv.slice(2);
+const APPLY_CHANGES = args.includes("--apply");
 
 const missingWorkspace = {
   $or: [
@@ -18,172 +19,268 @@ const missingWorkspace = {
   ],
 };
 
-const getBusinessWorkspace = async (user, application) => {
-  let workspace = await Workspace.findOne({
+// Optional explicit mapping:
+// --map=APPLICATION_ID:WORKSPACE_ID
+const manualMappings = new Map();
+
+for (const arg of args.filter((item) => item.startsWith("--map="))) {
+  const value = arg.slice("--map=".length);
+  const [applicationId, workspaceId] = value.split(":");
+
+  if (
+    !mongoose.isValidObjectId(applicationId) ||
+    !mongoose.isValidObjectId(workspaceId)
+  ) {
+    throw new Error(`Invalid mapping argument: ${arg}`);
+  }
+
+  manualMappings.set(applicationId, workspaceId);
+}
+
+const normalizeName = (value) =>
+  String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+const getWorkspaceName = (workspace) =>
+  workspace.businessProfile?.businessName ||
+  workspace.name ||
+  "Unnamed business";
+
+const findWorkspaceMapping = async (application) => {
+  const user = await User.findById(application.user)
+    .select("name email");
+
+  if (!user) {
+    return {
+      application,
+      user: null,
+      workspace: null,
+      reason: "The application owner could not be found.",
+      candidates: [],
+    };
+  }
+
+  const candidates = await Workspace.find({
     owner: user._id,
     type: "business",
     isActive: true,
-  }).sort({ createdAt: 1 });
+  }).select("name owner type businessProfile");
 
-  if (workspace) {
-    return workspace;
+  if (!candidates.length) {
+    return {
+      application,
+      user,
+      workspace: null,
+      reason: "The user has no active business workspace.",
+      candidates,
+    };
   }
 
-  workspace = await Workspace.create({
-    name: application.businessName || `${user.name}'s Business`,
-
-    type: "business",
-
-    owner: user._id,
-
-    members: [
-      {
-        user: user._id,
-        role: "owner",
-      },
-    ],
-
-    businessProfile: {
-      businessName: application.businessName,
-      industry: application.industry,
-      businessType: application.businessType,
-    },
-  });
-
-  console.log(
-    `Created business workspace for ${user.email}`
+  const explicitWorkspaceId = manualMappings.get(
+    application._id.toString()
   );
 
-  return workspace;
-};
+  let selectedWorkspace = null;
 
-const runMigration = async () => {
-  await connectDatabase();
+  if (explicitWorkspaceId) {
+    selectedWorkspace = candidates.find(
+      (workspace) =>
+        workspace._id.toString() === explicitWorkspaceId
+    );
 
-  const applications = await SellerApplication.find(
-    missingWorkspace
-  ).select("_id user businessName status");
-
-  const total = applications.length;
-
-  let existingWorkspaces = 0;
-  let workspacesToCreate = 0;
-  let missingUsers = 0;
-
-  for (const application of applications) {
-    const user = await User.findById(application.user);
-
-    if (!user) {
-      missingUsers++;
-      continue;
+    if (!selectedWorkspace) {
+      return {
+        application,
+        user,
+        workspace: null,
+        reason: "The manually selected workspace does not belong to this user.",
+        candidates,
+      };
     }
+  } else {
+    const applicationName = normalizeName(
+      application.businessName
+    );
 
-    const workspace = await Workspace.findOne({
-      owner: user._id,
-      type: "business",
-      isActive: true,
+    const matches = candidates.filter((workspace) => {
+      return [
+        workspace.name,
+        workspace.businessProfile?.businessName,
+      ].some(
+        (name) => normalizeName(name) === applicationName
+      );
     });
 
-    if (workspace) {
-      existingWorkspaces++;
+    if (matches.length === 1) {
+      selectedWorkspace = matches[0];
+    } else if (matches.length > 1) {
+      return {
+        application,
+        user,
+        workspace: null,
+        reason: "More than one business workspace matches this business name.",
+        candidates,
+      };
+    } else if (candidates.length === 1) {
+      selectedWorkspace = candidates[0];
     } else {
-      workspacesToCreate++;
+      return {
+        application,
+        user,
+        workspace: null,
+        reason: "Multiple workspaces exist and none matches the application name exactly.",
+        candidates,
+      };
     }
   }
 
-  console.log("\nSELLER WORKSPACE MIGRATION");
-  console.log("--------------------------------");
+  const existingApplication = await SellerApplication.findOne({
+    workspace: selectedWorkspace._id,
+    _id: { $ne: application._id },
+  }).select("_id businessName status");
 
-  console.log(`Applications without workspace: ${total}`);
-  console.log(`Existing business workspaces: ${existingWorkspaces}`);
-  console.log(`Business workspaces to create: ${workspacesToCreate}`);
-  console.log(`Applications with missing users: ${missingUsers}`);
+  if (existingApplication) {
+    return {
+      application,
+      user,
+      workspace: null,
+      reason:
+        `The selected workspace already has an application: ${existingApplication._id}`,
+      candidates,
+    };
+  }
 
-  if (!APPLY_CHANGES) {
-    console.log("\nDRY RUN ONLY. No database records changed.");
+  return {
+    application,
+    user,
+    workspace: selectedWorkspace,
+    reason: "",
+    candidates,
+  };
+};
+
+const printPlan = (plan) => {
+  const { application, user, workspace, candidates, reason } = plan;
+
+  console.log("\n----------------------------------------");
+  console.log(`Application ID: ${application._id}`);
+  console.log(`Business name: ${application.businessName}`);
+  console.log(`Application status: ${application.status}`);
+  console.log(`Owner: ${user?.name || "Unknown"}`);
+  console.log(`Email: ${user?.email || "Unknown"}`);
+
+  console.log("\nBusiness workspaces:");
+
+  for (const candidate of candidates) {
+    const selected =
+      workspace &&
+      candidate._id.toString() === workspace._id.toString();
 
     console.log(
-      "Back up MongoDB and review the results before using --apply."
+      `${selected ? "  [MATCH]" : "  [OPTION]"} ` +
+      `${candidate._id} — ${getWorkspaceName(candidate)}`
     );
 
-    return;
+    console.log(`    Workspace name: ${candidate.name}`);
   }
 
-  let updated = 0;
-  let skipped = 0;
-
-  for (const application of applications) {
-    const user = await User.findById(application.user);
-
-    if (!user) {
-      console.warn(
-        `Skipping application with missing user: ${application._id}`
-      );
-
-      skipped++;
-      continue;
-    }
-
-    const workspace = await getBusinessWorkspace(
-      user,
-      application
+  if (workspace) {
+    console.log(
+      `\nSuggested assignment: ${workspace._id}`
     );
-
-    const result = await SellerApplication.updateOne(
-      {
-        _id: application._id,
-        ...missingWorkspace,
-      },
-      {
-        $set: {
-          workspace: workspace._id,
-        },
-      }
-    );
-
-    updated += result.modifiedCount || 0;
-
-    // Preserve approved business information.
-    if (application.status === "approved") {
-      Object.assign(workspace.businessProfile, {
-        businessName: application.businessName,
-      });
-
-      await workspace.save();
-    }
+  } else {
+    console.log(`\nNEEDS MANUAL MAPPING: ${reason}`);
   }
+};
 
-  const remaining = await SellerApplication.countDocuments(
+const migrateIndexes = async () => {
+  const missingCount = await SellerApplication.countDocuments(
     missingWorkspace
   );
 
-  console.log("\nMIGRATION RESULTS");
-  console.log("--------------------------------");
-
-  console.log(`Applications assigned: ${updated}`);
-  console.log(`Skipped applications: ${skipped}`);
-  console.log(`Applications remaining: ${remaining}`);
-
-  // Update database indexes only after every application has a workspace.
-  if (remaining === 0) {
-    const indexes = await SellerApplication.collection.indexes();
-
-    const oldUserIndex = indexes.find(
-      (index) =>
-        index.key?.user === 1 &&
-        Object.keys(index.key).length === 1 &&
-        index.unique === true
+  if (missingCount > 0) {
+    throw new Error(
+      `${missingCount} seller application(s) still have no workspace.`
     );
+  }
 
-    if (oldUserIndex) {
-      await SellerApplication.collection.dropIndex(
-        oldUserIndex.name
+  const duplicates = await SellerApplication.aggregate([
+    {
+      $match: {
+        workspace: { $type: "objectId" },
+      },
+    },
+    {
+      $group: {
+        _id: "$workspace",
+        count: { $sum: 1 },
+        applicationIds: { $push: "$_id" },
+      },
+    },
+    {
+      $match: {
+        count: { $gt: 1 },
+      },
+    },
+  ]);
+
+  if (duplicates.length > 0) {
+    console.error("\nDuplicate applications found for these workspaces:");
+
+    for (const duplicate of duplicates) {
+      console.error(
+        duplicate._id,
+        duplicate.applicationIds
       );
-
-      console.log("Removed old unique user index.");
     }
 
-    await SellerApplication.collection.createIndex(
+    throw new Error(
+      "Resolve duplicate workspace applications before changing indexes."
+    );
+  }
+
+  const collection = SellerApplication.collection;
+  let indexes = await collection.indexes();
+
+  const oldUserIndexes = indexes.filter(
+    (index) =>
+      index.unique === true &&
+      index.key?.user === 1 &&
+      Object.keys(index.key).length === 1
+  );
+
+  for (const index of oldUserIndexes) {
+    await collection.dropIndex(index.name);
+    console.log(`Removed old unique index: ${index.name}`);
+  }
+
+  indexes = await collection.indexes();
+
+  const workspaceIndex = indexes.find(
+    (index) =>
+      index.key?.workspace === 1 &&
+      Object.keys(index.key).length === 1
+  );
+
+  if (workspaceIndex && workspaceIndex.unique !== true) {
+    await collection.dropIndex(workspaceIndex.name);
+    console.log(`Removed old non-unique index: ${workspaceIndex.name}`);
+  }
+
+  indexes = await collection.indexes();
+
+  const uniqueWorkspaceIndex = indexes.find(
+    (index) =>
+      index.unique === true &&
+      index.key?.workspace === 1 &&
+      Object.keys(index.key).length === 1
+  );
+
+  if (!uniqueWorkspaceIndex) {
+    await collection.createIndex(
       { workspace: 1 },
       {
         unique: true,
@@ -193,17 +290,172 @@ const runMigration = async () => {
 
     console.log("Created unique workspace index.");
   } else {
-    console.log(
-      "Workspace uniqueness index was not changed because some records still need migration."
+    console.log("Unique workspace index already exists.");
+  }
+};
+
+const runMigration = async () => {
+  await connectDatabase();
+
+  console.log("\nSELLER APPLICATION MIGRATION");
+  console.log("----------------------------------------");
+  console.log(`Database: ${mongoose.connection.name}`);
+  console.log(`Mode: ${APPLY_CHANGES ? "APPLY" : "DRY RUN"}`);
+
+  const indexes = await SellerApplication.collection.indexes();
+
+  console.log("\nCurrent seller application indexes:");
+
+  for (const index of indexes) {
+    console.log({
+      name: index.name,
+      key: index.key,
+      unique: Boolean(index.unique),
+    });
+  }
+
+  const applications = await SellerApplication.find(
+    missingWorkspace
+  ).select("_id user businessName status");
+
+  console.log(
+    `\nApplications without workspace: ${applications.length}`
+  );
+
+  const plans = [];
+
+  for (const application of applications) {
+    const plan = await findWorkspaceMapping(application);
+    plans.push(plan);
+    printPlan(plan);
+  }
+
+  const usedMappings = new Set(
+    applications.map((application) =>
+      application._id.toString()
+    )
+  );
+
+  for (const applicationId of manualMappings.keys()) {
+    if (!usedMappings.has(applicationId)) {
+      throw new Error(
+        `Manual mapping refers to an application that does not need migration: ${applicationId}`
+      );
+    }
+  }
+
+  const unresolved = plans.filter(
+    (plan) => !plan.workspace
+  );
+
+  const assignedWorkspaceIds = plans
+    .filter((plan) => plan.workspace)
+    .map((plan) => plan.workspace._id.toString());
+
+  if (
+    new Set(assignedWorkspaceIds).size !==
+    assignedWorkspaceIds.length
+  ) {
+    throw new Error(
+      "Two applications are mapped to the same workspace."
     );
   }
 
-  console.log("\nMigration finished.");
+  console.log("\n----------------------------------------");
+  console.log(`Applications to migrate: ${plans.length}`);
+  console.log(`Unresolved mappings: ${unresolved.length}`);
+
+  if (!APPLY_CHANGES) {
+    console.log("\nDRY RUN COMPLETE. No database records changed.");
+
+    if (unresolved.length > 0) {
+      console.log(
+        "\nUse an explicit mapping for unresolved applications:"
+      );
+
+      for (const plan of unresolved) {
+        console.log(
+          `npm run migrate:seller-workspaces -- --map=${plan.application._id}:WORKSPACE_ID --apply`
+        );
+      }
+    } else {
+      console.log(
+        "\nAll application mappings are unambiguous."
+      );
+
+      console.log(
+        "After reviewing the output, use --apply to migrate them and update the indexes."
+      );
+    }
+
+    return;
+  }
+
+  if (unresolved.length > 0) {
+    throw new Error(
+      "Migration stopped. Resolve all workspace mappings first. No changes were made."
+    );
+  }
+
+  for (const plan of plans) {
+    const result = await SellerApplication.updateOne(
+      {
+        _id: plan.application._id,
+        ...missingWorkspace,
+      },
+      {
+        $set: {
+          workspace: plan.workspace._id,
+        },
+      }
+    );
+
+    if (result.modifiedCount !== 1) {
+      throw new Error(
+        `Could not safely assign application ${plan.application._id}.`
+      );
+    }
+
+    // Restore approved application information to its correct business.
+    if (plan.application.status === "approved") {
+      const profile =
+        plan.workspace.businessProfile?.toObject
+          ? plan.workspace.businessProfile.toObject()
+          : plan.workspace.businessProfile || {};
+
+      plan.workspace.businessProfile = {
+        ...profile,
+        businessName: plan.application.businessName,
+        businessType: plan.application.businessType,
+        industry: plan.application.industry,
+        description: plan.application.description,
+        phone: plan.application.phone,
+        state: plan.application.state,
+        city: plan.application.city,
+        website: plan.application.website,
+        socialLink: plan.application.socialLink,
+        registrationNumber: plan.application.registrationNumber,
+      };
+
+      await plan.workspace.save();
+    }
+
+    console.log(
+      `Assigned application ${plan.application._id} to ${plan.workspace.name}`
+    );
+  }
+
+  await migrateIndexes();
+
+  console.log("\nMIGRATION COMPLETED SUCCESSFULLY.");
+  console.log(
+    "Each business workspace can now have its own seller application."
+  );
 };
 
 runMigration()
   .catch((error) => {
-    console.error("Seller migration failed:", error);
+    console.error("\nSELLER MIGRATION FAILED:", error.message);
     process.exitCode = 1;
   })
   .finally(async () => {
