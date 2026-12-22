@@ -161,11 +161,30 @@ if (existing) {
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: "A seller application already exists for this account.",
-      });
-    }
+  const duplicateFields = Object.keys(error.keyPattern || {});
+
+  console.error("Seller application duplicate index:", {
+    keyPattern: error.keyPattern,
+    keyValue: error.keyValue,
+    message: error.message,
+  });
+
+  let message =
+    "A duplicate seller application was detected.";
+
+  if (duplicateFields.includes("user")) {
+    message =
+      "The database still has an outdated one-application-per-user restriction. Please contact support.";
+  } else if (duplicateFields.includes("workspace")) {
+    message =
+      "This business workspace already has a seller application.";
+  }
+
+  return res.status(409).json({
+    success: false,
+    message,
+  });
+}
 
     console.error("Submit seller application error:", error.message);
 
