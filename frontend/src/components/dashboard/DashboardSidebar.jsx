@@ -37,7 +37,7 @@ const businessLinks = [
   { label: 'Campaigns', path: 'campaigns', icon: Megaphone },
   { label: 'Promoters', path: 'promoters', icon: Users },
   { label: 'Sales & Referrals', path: 'sales', icon: BarChart3 },
-  { label: 'Tasks & Jobs', path: 'work', icon: ClipboardList },
+{ label: 'Paid Tasks', path: 'work', icon: ClipboardList },
   { label: 'Business Profile', path: 'profile', icon: Building2 },
   { label: 'Settings', path: 'settings', icon: Settings },
   {
