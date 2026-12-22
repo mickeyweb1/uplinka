@@ -87,7 +87,8 @@ function IndividualJobsPage() {
   });
 
   const [isApplying, setIsApplying] = useState(false);
-  const [questionAnswers, setQuestionAnswers] = useState({});
+const [questionAnswers, setQuestionAnswers] = useState({});
+const [questionValidationErrors, setQuestionValidationErrors] = useState({});
 const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
 
   const [error, setError] = useState("");
@@ -131,7 +132,7 @@ const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
     loadApplications();
   }, [loadJobs, loadApplications]);
 
-  function updateQuestionAnswer(questionId, answer) {
+function updateQuestionAnswer(questionId, answer) {
   setQuestionAnswers((current) => ({
     ...current,
     [questionId]: {
@@ -139,6 +140,18 @@ const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
       answer,
     },
   }));
+
+  clearQuestionValidationError(questionId);
+}
+
+  function clearQuestionValidationError(questionId) {
+  setQuestionValidationErrors((current) => {
+    if (!current[questionId]) return current;
+
+    const next = { ...current };
+    delete next[questionId];
+    return next;
+  });
 }
 
 async function handleQuestionFileUpload(question, file) {
@@ -159,6 +172,8 @@ async function handleQuestionFileUpload(question, file) {
         filePublicId: uploaded.filePublicId,
       },
     }));
+
+    clearQuestionValidationError(question.id);
   } catch (err) {
     setError(
       err.message || "Unable to upload your file."
@@ -207,6 +222,7 @@ async function handleQuestionFileUpload(question, file) {
 
   function openJob(job) {
     setSelectedJob(job);
+    setQuestionValidationErrors({});
     setApplicationForm({ ...emptyApplication });
     setError("");
     setQuestionAnswers({});
@@ -218,6 +234,7 @@ async function handleQuestionFileUpload(question, file) {
 
     setSelectedJob(null);
     setQuestionAnswers({});
+    setQuestionValidationErrors({});
     setApplicationForm({ ...emptyApplication });
   }
 
@@ -245,7 +262,8 @@ async function handleQuestionFileUpload(question, file) {
       return;
     }
 
-    const questions = selectedJob.applicationQuestions || [];
+const questions = selectedJob.applicationQuestions || [];
+const nextQuestionErrors = {};
 
 for (const question of questions) {
   const response = questionAnswers[question.id] || {};
@@ -254,13 +272,19 @@ for (const question of questions) {
 
   if (question.type === "file") {
     if (!response.fileUrl || !response.filePublicId) {
-      setError(`Please upload a file for: ${question.question}`);
-      return;
+      nextQuestionErrors[question.id] =
+        "This question is required. Please upload a file.";
     }
   } else if (!response.answer?.trim()) {
-    setError(`Please answer: ${question.question}`);
-    return;
+    nextQuestionErrors[question.id] =
+      "This question is required. Please provide an answer.";
   }
+}
+
+setQuestionValidationErrors(nextQuestionErrors);
+
+if (Object.keys(nextQuestionErrors).length > 0) {
+  return;
 }
 
 const answers = questions
@@ -876,9 +900,12 @@ const answers = questions
 
       return (
         <div
-          className="job-custom-question"
-          key={question.id}
-        >
+  id={`job-question-${question.id}`}
+  className={`job-custom-question ${
+    questionValidationErrors[question.id] ? "is-invalid" : ""
+  }`}
+  key={question.id}
+>
           <label>
             {index + 1}. {question.question}
 
@@ -904,7 +931,7 @@ const answers = questions
                   event.target.value
                 )
               }
-              required={question.required}
+            
             >
               <option value="">Choose an answer</option>
 
@@ -949,6 +976,7 @@ const answers = questions
                         ...current,
                         [question.id]: {},
                       }));
+                      clearQuestionValidationError(question.id);
                     }}
                   >
                     Remove
@@ -993,6 +1021,12 @@ const answers = questions
             </div>
           )}
 
+          {questionValidationErrors[question.id] && (
+  <p className="job-question-validation-error" role="alert">
+    {questionValidationErrors[question.id]}
+  </p>
+)}
+
         </div>
       );
     })}
@@ -1003,7 +1037,7 @@ const answers = questions
               <button
                 type="submit"
                 className="job-apply-submit"
-                disabled={isApplying}
+                disabled={isApplying || Boolean(uploadingQuestionId)}
               >
                 {isApplying ? (
   <>
