@@ -32,6 +32,8 @@ import DashboardSectionPage from '../pages/dashboard/DashboardSectionPage.jsx'
 import DiscoverPage from '../pages/dashboard/DiscoverPage.jsx'
 import PromotionsPage from '../pages/dashboard/PromotionsPage.jsx'
 import TasksEarningsPage from '../pages/dashboard/TasksEarningsPage.jsx'
+import BusinessJobsPage from "../pages/dashboard/BusinessJobsPage.jsx";
+import IndividualJobsPage from "../pages/dashboard/IndividualJobsPage.jsx";
 
 import BusinessDashboardPage from '../components/dashboard/BusinessDashboardPage.jsx'
 import BusinessDashboardSectionPage from '../components/dashboard/BusinessDashboardSectionPage.jsx'
@@ -55,6 +57,7 @@ function AppRoutes() {
         <Route path="discover" element={<DiscoverPage />} />
         <Route path="promotions" element={<PromotionsPage />} />
         <Route path="tasks-earnings" element={<TasksEarningsPage />} />
+        <Route path="jobs" element={<IndividualJobsPage />} />
         <Route path=":section" element={<DashboardSectionPage />} />
       </Route>
 
@@ -72,6 +75,7 @@ function AppRoutes() {
   <Route path="campaigns" element={<BusinessCampaignsPage />} />
   <Route path="promoters" element={<BusinessPromotersPage />} />
   <Route path="work" element={<BusinessTasksPage />} />
+  <Route path="jobs" element={<BusinessJobsPage />} />
 
   <Route
   path="seller-application"
