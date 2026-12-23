@@ -94,6 +94,19 @@ const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  useEffect(() => {
+  const firstInvalidQuestionId = Object.keys(questionValidationErrors)[0];
+
+  if (!firstInvalidQuestionId) return;
+
+  document
+    .getElementById(`job-question-${firstInvalidQuestionId}`)
+    ?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+}, [questionValidationErrors]);
+
   const loadJobs = useCallback(async () => {
     setIsLoadingJobs(true);
     setJobError("");
@@ -955,7 +968,7 @@ const answers = questions
                 )
               }
               placeholder="Write your answer..."
-              required={question.required}
+              
             />
           )}
 
