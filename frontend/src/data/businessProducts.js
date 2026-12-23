@@ -83,17 +83,25 @@ export async function saveBusinessProduct(product) {
   const isEditing = Boolean(product.id);
 
   // FIX: hasVariants and variants were never sent before, so options were lost on save.
-  const payload = {
-    type: product.type,
-    name: product.name,
-    category: product.category,
-    description: product.description,
-    priceMode: product.priceMode,
-    price: product.price,
-    imageUrl: product.imageUrl || "",
-    hasVariants: Boolean(product.hasVariants),
-    variants: Array.isArray(product.variants) ? product.variants : [],
-  };
+const payload = {
+  type: product.type,
+  name: product.name,
+  category: product.category,
+  description: product.description,
+  priceMode: product.priceMode,
+  price: product.price,
+  imageUrl: product.imageUrl || "",
+
+  stockQuantity:
+    product.type === "product" && !product.hasVariants
+      ? Number(product.stockQuantity ?? 0)
+      : 0,
+
+  hasVariants: Boolean(product.hasVariants),
+  variants: Array.isArray(product.variants)
+    ? product.variants
+    : [],
+};
 
   const endpoint = isEditing
     ? "/api/products/" + encodeURIComponent(product.id)
