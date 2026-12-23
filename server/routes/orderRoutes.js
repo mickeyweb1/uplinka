@@ -2,7 +2,7 @@ import express from "express";
 
 import authenticate from "../middleware/authenticate.js";
 import requireTrustedOrigin from "../middleware/requireTrustedOrigin.js";
-import requirePersonalWorkspace from "../middleware/requirePersonalWorkspace.js";
+import requireBuyerWorkspace from "../middleware/requireBuyerWorkspace.js";
 import requireBusinessWorkspace from "../middleware/requireBusinessWorkspace.js";
 
 import {
@@ -16,32 +16,32 @@ import {
 
 const router = express.Router();
 
-// Paystack calls this endpoint directly, without a user's login cookie.
-// Its signature is validated inside the controller.
+// Paystack webhook: no user login cookie is supplied.
 router.post("/webhook", handlePaystackWebhook);
 
-// Customer and business endpoints.
 router.use(requireTrustedOrigin);
 router.use(authenticate);
 
+// Buyers can purchase from either Personal or Business workspace.
 router.post(
   "/checkout",
-  requirePersonalWorkspace,
+  requireBuyerWorkspace,
   initializeCheckout
 );
 
 router.post(
   "/verify",
-  requirePersonalWorkspace,
+  requireBuyerWorkspace,
   verifyCheckout
 );
 
 router.get(
   "/my",
-  requirePersonalWorkspace,
+  requireBuyerWorkspace,
   getMyOrders
 );
 
+// Seller-side order management remains Business-only.
 router.get(
   "/business",
   requireBusinessWorkspace,
