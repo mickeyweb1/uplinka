@@ -537,10 +537,9 @@ export const verifyCheckout = async (req, res) => {
     }
 
     const checkout = await Checkout.findOne({
-      reference,
-      buyer: req.user._id,
-      buyerWorkspace: req.workspace._id,
-    });
+  reference,
+  buyer: req.user._id,
+});
 
     if (!checkout) {
       return res.status(404).json({
