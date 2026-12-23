@@ -57,6 +57,7 @@ const emptyForm = {
   category: "",
   categoryOther: "",
   description: "",
+  stockQuantity: "0",
   priceMode: "fixed",
   price: "",
   imageUrl: "",
@@ -82,6 +83,7 @@ function totalStock(product) {
 function productToForm(product, { asCopy = false } = {}) {
   const savedCategory = product.category || "";
   const isStandard = categories.includes(savedCategory);
+  stockQuantity: String(product.stockQuantity ?? 0),
 
   return {
     type: product.type,
@@ -128,6 +130,21 @@ function validate(form, finalCategory) {
       message: "Add a short description (at least 10 characters).",
     };
   }
+
+  if (
+  form.type === "product" &&
+  !form.hasVariants &&
+  (
+    form.stockQuantity === "" ||
+    !Number.isInteger(Number(form.stockQuantity)) ||
+    Number(form.stockQuantity) < 0
+  )
+) {
+  return {
+    field: "listing-stock",
+    message: "Enter a valid whole-number stock quantity.",
+  };
+}
 
 
 if (form.type === "product" && form.hasVariants) {
@@ -449,6 +466,11 @@ function BusinessProductsPage() {
 
     const finalCategory =
       form.category === "Other" ? form.categoryOther.trim() : form.category;
+
+    stockQuantity:
+  form.type === "product" && !useVariants
+    ? Number(form.stockQuantity)
+    : 0,
 
     const problem = validate(form, finalCategory);
 
@@ -1174,6 +1196,12 @@ const productData = {
         ? "Unpublish"
         : "Publish"}
   </button>
+
+                    {product.status === "published" && (
+  <small className="business-published-edit-note">
+    Unpublish to edit this listing.
+  </small>
+)}
 )}
 
 {product.status === "draft" && (
