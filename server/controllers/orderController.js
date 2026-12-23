@@ -54,9 +54,17 @@ async function paystackRequest(path, options = {}) {
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok || !result.status) {
-    throw new Error(
+    const error = new Error(
       result.message || "Paystack could not process the request."
     );
+
+    error.paystackHttpStatus = response.status;
+
+    error.paystackApiRejected =
+      (response.status >= 400 && response.status < 500) ||
+      (response.ok && result.status === false);
+
+    throw error;
   }
 
   return result;
@@ -467,17 +475,6 @@ const inventoryReservations = [];
     for (const cartItem of cartItems) {
       const product = productMap.get(cartItem.productId);
 
-
-      // Only physical products require inventory reservations.
-// Services do not have stock.
-if (product.type === "product") {
-  inventoryReservations.push({
-    product: product._id,
-    variantId: selectedVariant?._id?.toString() || "",
-    quantity: cartItem.quantity,
-  });
-}
-
       if (!product) {
         return res.status(409).json({
           success: false,
@@ -752,16 +749,20 @@ try {
   } catch (error) {
     console.error("Initialize checkout error:", error.message);
 
-    // Missing Paystack configuration is a definite failure.
-// Network errors may have an unknown payment outcome, so keep
-// their reservations until Paystack verification.
+
+const isConfigError = error.message.includes(
+  "Paystack test mode is not configured"
+);
+
 if (
   checkout &&
-  error.message.includes("Paystack test mode is not configured")
+  (isConfigError || error.paystackApiRejected)
 ) {
   await markCheckoutFailed(
     checkout,
-    "Paystack test configuration is unavailable."
+    isConfigError
+      ? "Paystack test configuration is unavailable."
+      : "Paystack rejected transaction initialization."
   ).catch((releaseError) => {
     console.error(
       "Inventory release error:",
@@ -769,9 +770,6 @@ if (
     );
   });
 }
-
-    const isConfigError =
-      error.message.includes("Paystack test mode is not configured");
 
     return res.status(isConfigError ? 503 : 502).json({
       success: false,
@@ -1102,6 +1100,15 @@ export const reconcilePendingCheckouts = async () => {
         `Checkout reconciliation failed (${checkout.reference}):`,
         error.message
       );
+
+      if (error.paystackHttpStatus === 404) {
+  await markCheckoutFailed(
+    checkout,
+    "Paystack could not find this transaction reference."
+  );
+
+  continue;
+}
 
       // Keep the inventory reserved and retry later.
       await Checkout.updateOne(
