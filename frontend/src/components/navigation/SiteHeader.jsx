@@ -4,6 +4,7 @@ import { Menu, X, ShoppingBag } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
 import Button from '../common/Button.jsx'
+import { useCart } from "../../context/CartContext.jsx";
 
 const navigationLinks = [
   { label: "About", to: "/about" },
@@ -15,6 +16,7 @@ const navigationLinks = [
 
 function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { cartCount } = useCart();
 
   function closeMenu() {
     setMenuOpen(false)
@@ -59,6 +61,21 @@ function SiteHeader() {
 >
   <ShoppingBag size={17} />
   <span>Marketplace</span>
+</Link>
+
+          <Link
+  to="/cart"
+  className="site-header__cart"
+  aria-label={`Shopping cart, ${cartCount} items`}
+  title="Shopping cart"
+  onClick={closeMenu}
+>
+  <ShoppingCart size={18} />
+  <span>Cart</span>
+
+  {cartCount > 0 && (
+    <small>{cartCount > 99 ? "99+" : cartCount}</small>
+  )}
 </Link>
           
           <Button
