@@ -629,7 +629,7 @@ function MarketplacePage() {
                   )}
                 </div>
 
-                <p className="marketplace-modal__note">
+                           <p className="marketplace-modal__note">
                   Contact the business directly to ask questions or
                   arrange a purchase. Uplinka checkout is not enabled yet.
                 </p>
@@ -637,8 +637,6 @@ function MarketplacePage() {
             </section>
           </div>
         )}
-      </main>
-         )}
       </div>
     </PublicLayout>
   );
