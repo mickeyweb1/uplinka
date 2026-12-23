@@ -1228,7 +1228,6 @@ const productData = {
     )}
   </>
 )}
-)}
 
 {product.status === "draft" && (
   <>
