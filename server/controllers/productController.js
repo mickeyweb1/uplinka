@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import { getCloudinary } from "../config/cloudinary.js";
 import SellerApplication from "../models/SellerApplication.js";
+import Checkout from "../models/Checkout.js";
 
 const cleanText = (value, maxLength = 200) => {
   if (typeof value !== "string") return "";
@@ -418,6 +419,20 @@ const product = await Product.findOne({
       });
     }
 
+    const hasActiveReservation = await Checkout.exists({
+  status: "pending",
+  inventoryState: "reserved",
+  "inventoryReservations.product": product._id,
+});
+
+if (hasActiveReservation) {
+  return res.status(409).json({
+    success: false,
+    message:
+      "This listing has stock reserved for an active checkout. Try again after the payment is resolved.",
+  });
+}
+
     Object.assign(product, validation.data);
 
     await product.save();
@@ -446,6 +461,20 @@ export const deleteProduct = async (req, res) => {
         message: "Invalid listing ID.",
       });
     }
+
+    const hasActiveReservation = await Checkout.exists({
+  status: "pending",
+  inventoryState: "reserved",
+  "inventoryReservations.product": req.params.productId,
+});
+
+if (hasActiveReservation) {
+  return res.status(409).json({
+    success: false,
+    message:
+      "This listing cannot be deleted while a checkout has reserved its stock.",
+  });
+}
 
     const product = await Product.findOneAndDelete({
   _id: req.params.productId,
