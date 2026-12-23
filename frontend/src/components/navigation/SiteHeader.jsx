@@ -6,7 +6,6 @@ import Brand from '../common/Brand.jsx'
 import Button from '../common/Button.jsx'
 
 const navigationLinks = [
-  { label: "Marketplace", to: "/marketplace" },
   { label: "About", to: "/about" },
   { label: "Opportunities", to: "/opportunities" },
   { label: "How it works", to: "/how-it-works" },
