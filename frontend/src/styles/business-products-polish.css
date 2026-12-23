@@ -224,3 +224,12 @@
 @media (prefers-reduced-motion: reduce) {
   .business-product-skeleton, .business-toast { animation: none; }
 }
+
+.business-published-edit-note {
+  display: block;
+  max-width: 150px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
