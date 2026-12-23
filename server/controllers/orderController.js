@@ -1069,8 +1069,8 @@ export const reconcilePendingCheckouts = async () => {
       }
 
       if (
-        ["failed", "abandoned"].includes(paymentData.status)
-      ) {
+  ["failed", "abandoned", "reversed"].includes(paymentData.status)
+) {
         await markCheckoutFailed(
           checkout,
           `Paystack confirmed payment status: ${paymentData.status}.`
