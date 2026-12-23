@@ -186,6 +186,7 @@ export const getMarketplaceListings = async (req, res) => {
           price: product.price,
           imageUrl: product.imageUrl || "",
           hasVariants: Boolean(product.hasVariants),
+          stockQuantity: product.stockQuantity ?? 0,
 
         variants: (product.variants || []).map((variant) => ({
   id: variant._id?.toString(),
