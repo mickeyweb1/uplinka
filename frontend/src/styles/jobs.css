@@ -1533,3 +1533,24 @@
 .individual-job-application-letter + .job-application-answers {
   margin-top: 14px;
 }
+
+/* REQUIRED JOB QUESTION VALIDATION */
+
+.job-custom-question.is-invalid {
+  border-color: #C94B4B;
+  background: #FFF8F8;
+  box-shadow: 0 0 0 2px rgba(201, 75, 75, 0.08);
+}
+
+.job-custom-question.is-invalid select,
+.job-custom-question.is-invalid textarea {
+  border-color: #C94B4B;
+}
+
+.job-question-validation-error {
+  margin: 0;
+  color: #A33E3E;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+}

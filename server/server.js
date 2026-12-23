@@ -23,6 +23,7 @@ import businessProfileRoutes from "./routes/businessProfileRoutes.js";
 import storefrontRoutes from "./routes/storefrontRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
+import marketplaceRoutes from "./routes/marketplaceRoutes.js";
 
 
 
@@ -93,6 +94,7 @@ app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
 app.use("/api/admin/dashboard", adminDashboardRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/stores", storefrontRoutes);
+app.use("/api/marketplace", marketplaceRoutes);
 
 const PORT = process.env.PORT || 5000;
 

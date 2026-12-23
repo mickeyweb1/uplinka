@@ -11,6 +11,7 @@ import './styles/admin-auth.css'
 import "./styles/storefront.css";
 import "./styles/business-tasks.css";
 import "./styles/auth-feedback.css";
+import "./styles/marketplace.css";
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

@@ -9,7 +9,8 @@ import {
   Package,
   Users,
   ClipboardList,
-  Briefcase
+  Briefcase,
+  ShoppingBag
 } from "lucide-react";
 
 const individualItems = [
@@ -44,6 +45,11 @@ const individualItems = [
     path: "/dashboard/individual/profile",
     icon: User,
   },
+  {
+  label: "Marketplace",
+  path: "/marketplace",
+  icon: ShoppingBag,
+},
 ];
 
 const businessItems = [

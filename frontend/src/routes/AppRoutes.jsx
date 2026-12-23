@@ -19,6 +19,7 @@ import AdminLoginPage from "../pages/admin/AdminLoginPage.jsx";
 import ProtectedAdminRoute from "../components/auth/ProtectedAdminRoute.jsx";
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
+import MarketplacePage from "../pages/public/MarketplacePage.jsx";
 import ProtectedUserRoute from "../components/auth/ProtectedUserRoute.jsx";
 import BusinessTasksPage from "../pages/dashboard/BusinessTasksPage.jsx";
 import SellerApplicationPage from "../pages/dashboard/SellerApplicationPage.jsx";
@@ -97,6 +98,7 @@ function AppRoutes() {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
       <Route path="/how-it-works" element={<HowItWorksPage />} />
+      <Route path="/marketplace" element={<MarketplacePage />} />
       <Route path="/businesses" element={<BusinessesPage />} />
       <Route path="/organisations" element={<OrganisationsPage />} />
 
