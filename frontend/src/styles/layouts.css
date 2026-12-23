@@ -479,3 +479,81 @@
     display: none;
   }
 }
+
+/* =========================================
+   MOBILE SITE HEADER REFINEMENT
+========================================= */
+
+@media (max-width: 640px) {
+  .site-header {
+    height: 64px;
+  }
+
+  .site-header__inner {
+    gap: 8px;
+  }
+
+  .site-header__actions {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .site-header .brand {
+    flex: 0 0 auto;
+    gap: 7px;
+    font-size: 18px;
+  }
+
+  .site-header .brand__icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .site-header--has-cart .brand > span:last-child {
+    display: none;
+  }
+
+  .site-header__actions > .button {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .site-header__marketplace,
+  .site-header__cart {
+    min-height: 38px;
+    gap: 5px;
+    padding: 8px 9px;
+    font-size: 11px;
+  }
+
+  .menu-button {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header__marketplace span,
+  .site-header__cart span {
+    display: none;
+  }
+
+  .site-header__marketplace,
+  .site-header__cart {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+
+  .site-header__actions {
+    gap: 5px;
+  }
+
+  .site-header__actions > .button {
+    padding: 8px;
+    font-size: 10px;
+  }
+}
