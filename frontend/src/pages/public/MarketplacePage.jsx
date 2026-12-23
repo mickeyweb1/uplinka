@@ -292,28 +292,35 @@ function MarketplacePage() {
   }, [selectedListing, selectedVariantId]);
 
   // Check whether listing can be added to cart
-  const canAddToCart = useMemo(() => {
-    if (!selectedListing) return false;
+const canAddToCart = useMemo(() => {
+  if (!selectedListing) return false;
 
-    if (selectedListing.priceMode !== "fixed") {
-      return false;
-    }
+  if (selectedListing.priceMode !== "fixed") {
+    return false;
+  }
 
-    const price = Number(selectedListing.price);
+  const price = Number(selectedListing.price);
 
-    if (!Number.isFinite(price) || price <= 0) {
-      return false;
-    }
+  if (!Number.isFinite(price) || price <= 0) {
+    return false;
+  }
 
-    if (selectedListing.hasVariants) {
-      return Boolean(
-        selectedVariant &&
-        Number(selectedVariant.quantity) > 0
-      );
-    }
-
+  // Services do not use inventory quantities.
+  if (selectedListing.type === "service") {
     return true;
-  }, [selectedListing, selectedVariant]);
+  }
+
+  // Products with variations use the selected variation's stock.
+  if (selectedListing.hasVariants) {
+    return Boolean(
+      selectedVariant &&
+      Number(selectedVariant.quantity) > 0
+    );
+  }
+
+  // Single products use stockQuantity.
+  return Number(selectedListing.stockQuantity ?? 0) > 0;
+}, [selectedListing, selectedVariant]);
 
   // Add listing to cart
   function handleAddToCart() {
@@ -925,6 +932,15 @@ function MarketplacePage() {
 
                     </div>
                   )}
+
+                {selectedListing.type === "product" &&
+  !selectedListing.hasVariants && (
+    <p className="marketplace-variant-stock">
+      {Number(selectedListing.stockQuantity ?? 0) > 0
+        ? `${selectedListing.stockQuantity} available`
+        : "Out of stock"}
+    </p>
+  )}
 
                 {/* Seller information */}
                 <div className="marketplace-modal__seller">
