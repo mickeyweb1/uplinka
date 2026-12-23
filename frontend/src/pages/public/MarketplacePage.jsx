@@ -597,15 +597,39 @@ function handleAddToCart() {
                     <div className="marketplace-modal__variants">
                       <strong>Available options</strong>
 
-                      {selectedListing.variants.map((variant, index) => (
-                        <div key={index}>
-                          {variant.attributes?.length > 0
-                            ? variant.attributes
-                                .map((item) => `${item.name}: ${item.value}`)
-                                .join(" · ")
-                            : `Option ${index + 1}`}
-                        </div>
-                      ))}
+                      {selectedListing.hasVariants && (
+  <label className="marketplace-variant-picker">
+    <strong>Choose an option</strong>
+
+    <select
+      value={selectedVariantId}
+      onChange={(event) => {
+        setSelectedVariantId(event.target.value);
+        setCartNotice("");
+      }}
+    >
+      <option value="">Select an option</option>
+
+      {(selectedListing.variants || []).map((variant, index) => {
+        const label = variant.attributes?.length
+          ? variant.attributes
+              .map((item) => `${item.name}: ${item.value}`)
+              .join(" · ")
+          : `Option ${index + 1}`;
+
+        return (
+          <option
+            key={variant.id}
+            value={variant.id}
+            disabled={Number(variant.quantity) < 1}
+          >
+            {label} — {variant.quantity} available
+          </option>
+        );
+      })}
+    </select>
+  </label>
+)}
                     </div>
                   )}
 
@@ -639,6 +663,23 @@ function handleAddToCart() {
                 </div>
 
                 <div className="marketplace-modal__actions">
+                  {selectedListing.priceMode === "fixed" && (
+  <button
+    type="button"
+    className="marketplace-contact-button"
+    onClick={handleAddToCart}
+    disabled={!canAddToCart}
+  >
+    <ShoppingCart size={17} />
+    Add to cart
+  </button>
+)}
+
+{cartNotice && (
+  <p className="marketplace-cart-notice" role="status">
+    {cartNotice}
+  </p>
+)}
                   {getWhatsAppNumber(
                     selectedListing.seller.whatsappNumber ||
                       selectedListing.seller.phone
@@ -673,10 +714,10 @@ function handleAddToCart() {
                   )}
                 </div>
 
-                           <p className="marketplace-modal__note">
-                  Contact the business directly to ask questions or
-                  arrange a purchase. Uplinka checkout is not enabled yet.
-                </p>
+                     <p className="marketplace-modal__note">
+  Checkout is running in Paystack test mode.
+  Delivery fees are arranged separately with the seller.
+</p>
               </div>
             </section>
           </div>
