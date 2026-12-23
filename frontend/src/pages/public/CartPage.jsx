@@ -83,47 +83,51 @@ const personalWorkspace =
   }
 }
 
-  async function handleCheckout(event) {
-    event.preventDefault();
+async function handleCheckout(event) {
+  event.preventDefault();
+  setError("");
 
-    const requiredFields = [
-  "recipientName",
-  "phone",
-  "address",
-  "city",
-  "state",
-];
+  // Check account first.
+  if (!user) {
+    setError(
+      "Please log in or create an account to proceed to checkout."
+    );
+    return;
+  }
 
-const missingField = requiredFields.find(
-  (field) => !String(delivery[field] || "").trim()
-);
+  // Accept both Personal and Business workspaces.
+  if (
+    !activeWorkspace ||
+    !["personal", "business"].includes(activeWorkspace.type)
+  ) {
+    setError("Please select a valid workspace before checking out.");
+    return;
+  }
 
-if (missingField) {
-  setError("Please complete all required delivery details.");
-  return;
-}
+  if (items.length === 0) {
+    setError("Your cart is empty.");
+    return;
+  }
 
-    setError("");
+  // Validate delivery details after account verification.
+  const requiredFields = [
+    "recipientName",
+    "phone",
+    "address",
+    "city",
+    "state",
+  ];
 
-    if (!user) {
-  setError("Please log in or create an account to proceed to checkout.");
-  return;
-}
+  const missingField = requiredFields.find(
+    (field) => !String(delivery[field] || "").trim()
+  );
 
-if (
-  !activeWorkspace ||
-  !["personal", "business"].includes(activeWorkspace.type)
-) {
-  setError("Please select a valid workspace before checking out.");
-  return;
-}
+  if (missingField) {
+    setError("Please complete all required delivery details.");
+    return;
+  }
 
-    if (items.length === 0) {
-      setError("Your cart is empty.");
-      return;
-    }
-
-    setIsCheckingOut(true);
+  setIsCheckingOut(true);
 
     try {
       const result = await apiRequest("/api/orders/checkout", {
