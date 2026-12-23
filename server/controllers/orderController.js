@@ -353,7 +353,21 @@ export const initializeCheckout = async (req, res) => {
           success: false,
           message: `Remove the invalid option selected for ${product.name}.`,
         });
-      }
+      }else if (product.type === "product") {
+  const availableQuantity = Number(
+    product.stockQuantity ?? 0
+  );
+
+  if (
+    !Number.isInteger(availableQuantity) ||
+    availableQuantity < cartItem.quantity
+  ) {
+    return res.status(409).json({
+      success: false,
+      message: `Not enough stock available for ${product.name}.`,
+    });
+  }
+}
 
       const workspaceId = product.workspace.toString();
       const workspace = workspaceMap.get(workspaceId);
