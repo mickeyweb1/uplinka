@@ -19,6 +19,7 @@ const serializeProduct = (product) => ({
   price: product.price,
   imageUrl: product.imageUrl || "",
   status: product.status,
+  stockQuantity: product.stockQuantity ?? 0,
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
   hasVariants: Boolean(product.hasVariants),
@@ -171,6 +172,23 @@ const validateProductInput = (body = {}) => {
     }
   }
   const hasVariants = input.hasVariants === true;
+  let stockQuantity = 0;
+
+if (type === "product" && !hasVariants) {
+  stockQuantity = Number(input.stockQuantity);
+
+  if (
+    input.stockQuantity === "" ||
+    input.stockQuantity === null ||
+    input.stockQuantity === undefined ||
+    !Number.isInteger(stockQuantity) ||
+    stockQuantity < 0
+  ) {
+    return {
+      error: "Enter a valid whole-number stock quantity.",
+    };
+  }
+}
 
 let variants = [];
 
@@ -298,6 +316,10 @@ if (hasVariants) {
       description,
       priceMode,
       price,
+      stockQuantity:
+  type === "product" && !hasVariants
+    ? stockQuantity
+    : 0,
       imageUrl,
       hasVariants,
 variants: hasVariants ? variants : [],
