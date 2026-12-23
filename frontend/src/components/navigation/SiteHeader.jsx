@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, X, ShoppingBag } from 'lucide-react'
+import {
+  Menu,
+  X,
+  ShoppingBag,
+  ShoppingCart,
+} from "lucide-react";
 
 import Brand from '../common/Brand.jsx'
 import Button from '../common/Button.jsx'
