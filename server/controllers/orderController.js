@@ -467,6 +467,17 @@ const inventoryReservations = [];
     for (const cartItem of cartItems) {
       const product = productMap.get(cartItem.productId);
 
+
+      // Only physical products require inventory reservations.
+// Services do not have stock.
+if (product.type === "product") {
+  inventoryReservations.push({
+    product: product._id,
+    variantId: selectedVariant?._id?.toString() || "",
+    quantity: cartItem.quantity,
+  });
+}
+
       if (!product) {
         return res.status(409).json({
           success: false,
@@ -618,40 +629,83 @@ if (product.type === "product") {
       });
     }
 
-    checkout = await Checkout.create({
-      buyer: req.user._id,
-      buyerWorkspace: req.workspace._id,
-      reference: `UPL-${randomUUID()}`,
-      amountKobo,
-      currency: "NGN",
-      status: "pending",
-    });
+ const checkoutReference = `UPL-${randomUUID()}`;
+let orders = [];
+
+const session = await mongoose.startSession();
+
+try {
+  await session.withTransaction(async () => {
+    // Create the checkout and its reservation records.
+    const [createdCheckout] = await Checkout.create(
+      [
+        {
+          buyer: req.user._id,
+          buyerWorkspace: req.workspace._id,
+          reference: checkoutReference,
+          amountKobo,
+          currency: "NGN",
+          status: "pending",
+
+          inventoryState: "reserved",
+          inventoryReservations,
+
+          // Reconcile unresolved payments after 30 minutes.
+          reconcileAfter: new Date(
+            Date.now() + 30 * 60 * 1000
+          ),
+        },
+      ],
+      { session }
+    );
+
+    checkout = createdCheckout;
+
+    // Reserve every product atomically.
+    // If any reservation fails, the whole transaction rolls back.
+    for (const reservation of inventoryReservations) {
+      await reserveInventoryItem(reservation, session);
+    }
 
     const orderDocuments = groups.map((group) => ({
       checkout: checkout._id,
       orderNumber: `UPL-ORD-${randomUUID()}`,
+
       buyer: req.user._id,
       buyerWorkspace: req.workspace._id,
+
       sellerWorkspace: group.workspace._id,
+
       sellerName:
         group.workspace.businessProfile?.businessName ||
         group.workspace.name,
+
       buyerName: delivery.recipientName,
       buyerEmail: req.user.email,
+
       items: group.items,
       delivery,
+
       subtotalKobo: group.subtotalKobo,
       deliveryFeeKobo: 0,
       totalKobo: group.subtotalKobo,
+
       currency: "NGN",
       paymentStatus: "pending",
       status: "awaiting_payment",
     }));
 
-    const orders = await Order.insertMany(orderDocuments);
+    orders = await Order.insertMany(orderDocuments, {
+      session,
+    });
 
     checkout.orders = orders.map((order) => order._id);
-    await checkout.save();
+
+    await checkout.save({ session });
+  });
+} finally {
+  await session.endSession();
+}
 
     const payment = await paystackRequest(
       "/transaction/initialize",
