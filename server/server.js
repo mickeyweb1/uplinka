@@ -22,6 +22,7 @@ import workspaceRoutes from "./routes/workspaceRoutes.js";
 import businessProfileRoutes from "./routes/businessProfileRoutes.js";
 import storefrontRoutes from "./routes/storefrontRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
+import { reconcilePendingCheckouts } from "./controllers/orderController.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import marketplaceRoutes from "./routes/marketplaceRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
@@ -113,6 +114,36 @@ const startServer = async () => {
   }
 
   await connectDatabase();
+
+  // Periodically reconcile unresolved marketplace payments.
+let reconciliationRunning = false;
+
+const runCheckoutReconciliation = async () => {
+  if (reconciliationRunning) return;
+
+  reconciliationRunning = true;
+
+  try {
+    await reconcilePendingCheckouts();
+  } catch (error) {
+    console.error(
+      "Checkout reconciliation process error:",
+      error.message
+    );
+  } finally {
+    reconciliationRunning = false;
+  }
+};
+
+// Run once at startup, then every minute.
+const reconciliationTimer = setInterval(
+  runCheckoutReconciliation,
+  60 * 1000
+);
+
+reconciliationTimer.unref?.();
+
+void runCheckoutReconciliation();
 
  app.listen(PORT, "0.0.0.0", () => {
     console.log(`Uplinka server running on port ${PORT}`);
