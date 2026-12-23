@@ -187,11 +187,12 @@ export const getMarketplaceListings = async (req, res) => {
           imageUrl: product.imageUrl || "",
           hasVariants: Boolean(product.hasVariants),
 
-          variants: (product.variants || []).map((variant) => ({
-            attributes: variant.attributes || [],
-            quantity: variant.quantity,
-            imageUrl: variant.imageUrl || "",
-          })),
+        variants: (product.variants || []).map((variant) => ({
+  id: variant._id?.toString(),
+  attributes: variant.attributes || [],
+  quantity: variant.quantity,
+  imageUrl: variant.imageUrl || "",
+})),
 
           seller: {
             name: profile.businessName || workspace.name,
