@@ -1021,6 +1021,108 @@ export const handlePaystackWebhook = async (req, res) => {
   }
 };
 
+// RECONCILE CHECKOUTS WITH UNRESOLVED PAYMENTS
+export const reconcilePendingCheckouts = async () => {
+  const now = new Date();
+
+  const pendingCheckouts = await Checkout.find({
+    status: "pending",
+    inventoryState: "reserved",
+    reconcileAfter: { $lte: now },
+  })
+    .sort({ reconcileAfter: 1 })
+    .limit(10);
+
+  for (const checkout of pendingCheckouts) {
+    try {
+      const result = await paystackRequest(
+        `/transaction/verify/${encodeURIComponent(
+          checkout.reference
+        )}`
+      );
+
+      const paymentData = result.data;
+
+      // Never release stock based on mismatched payment details.
+      if (
+        paymentData?.reference !== checkout.reference ||
+        Number(paymentData.amount) !== checkout.amountKobo ||
+        paymentData.currency !== checkout.currency
+      ) {
+        throw new Error(
+          "Paystack verification did not match the checkout."
+        );
+      }
+
+      if (paymentData.status === "success") {
+        const markedPaid = await markCheckoutPaid(
+          checkout,
+          paymentData
+        );
+
+        if (!markedPaid) {
+          console.error(
+            "Payment succeeded but inventory was already released:",
+            checkout.reference
+          );
+        }
+
+        continue;
+      }
+
+      if (
+        ["failed", "abandoned"].includes(paymentData.status)
+      ) {
+        await markCheckoutFailed(
+          checkout,
+          `Paystack confirmed payment status: ${paymentData.status}.`
+        );
+
+        continue;
+      }
+
+      // The payment is still pending or processing.
+      await Checkout.updateOne(
+        {
+          _id: checkout._id,
+          status: "pending",
+          inventoryState: "reserved",
+        },
+        {
+          $set: {
+            lastReconciledAt: new Date(),
+            reconcileAfter: new Date(
+              Date.now() + 10 * 60 * 1000
+            ),
+          },
+        }
+      );
+    } catch (error) {
+      console.error(
+        `Checkout reconciliation failed (${checkout.reference}):`,
+        error.message
+      );
+
+      // Keep the inventory reserved and retry later.
+      await Checkout.updateOne(
+        {
+          _id: checkout._id,
+          status: "pending",
+          inventoryState: "reserved",
+        },
+        {
+          $set: {
+            lastReconciledAt: new Date(),
+            reconcileAfter: new Date(
+              Date.now() + 5 * 60 * 1000
+            ),
+          },
+        }
+      );
+    }
+  }
+};
+
 // BUYER ORDER HISTORY
 export const getMyOrders = async (req, res) => {
   try {
