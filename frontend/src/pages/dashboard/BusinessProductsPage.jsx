@@ -606,9 +606,9 @@ const productData = {
           <p className="dashboard-eyebrow">BUSINESS WORKSPACE</p>
           <h2>Products & Services</h2>
           <p>
-            Add what your business offers. Everything you save here stays a
-            private draft until campaigns go live.
-          </p>
+  Manage your business products and services, control inventory,
+  save drafts and publish listings to your storefront and Marketplace.
+</p>
         </div>
 
         <Link to="/dashboard/business" className="business-products-back">
@@ -1129,6 +1129,12 @@ const productData = {
             <div className="business-product-list__items">
               {filteredProducts.map((product) => {
                 const variantCount = product.hasVariants ? product.variants?.length || 0 : 0;
+              const availableStock =
+  product.type === "product"
+    ? product.hasVariants
+      ? totalStock(product)
+      : Number(product.stockQuantity ?? 0)
+    : null;
                 const isConfirming = confirmingId === product.id;
 
                 return (
@@ -1163,10 +1169,25 @@ const productData = {
       : product.status}
 </span>
                         {variantCount > 0 && (
-                          <span className="business-stock-pill">
-                            {variantCount} {variantCount === 1 ? "variation" : "variations"} · {totalStock(product)} in stock
-                          </span>
-                        )}
+  <span className="business-stock-pill">
+    {variantCount} {variantCount === 1 ? "variation" : "variations"}
+  </span>
+)}
+
+{product.type === "product" && (
+  <span
+    className={
+      "business-stock-pill " +
+      (availableStock > 0
+        ? "is-in-stock"
+        : "is-out-of-stock")
+    }
+  >
+    {availableStock > 0
+      ? `${availableStock} in stock`
+      : "Out of stock"}
+  </span>
+)}
                       </div>
 
                       <h4>{product.name}</h4>
