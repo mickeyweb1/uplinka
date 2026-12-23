@@ -233,3 +233,320 @@
   line-height: 1.5;
   text-align: center;
 }
+
+/* =========================================
+   PRODUCTS & SERVICES — UI REFINEMENT
+========================================= */
+
+.business-products-page {
+  gap: 26px;
+}
+
+/* Page heading */
+.business-products-heading {
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.business-products-heading h2 {
+  line-height: 1.15;
+}
+
+.business-products-heading > div > p:last-child {
+  max-width: 610px;
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* Main layout */
+.business-products-layout {
+  grid-template-columns:
+    minmax(0, 0.95fr)
+    minmax(0, 1.05fr);
+  gap: 22px;
+}
+
+/* Form and listing panels */
+.business-product-form,
+.business-product-list {
+  border-color: #E2E9E3;
+  border-radius: 16px;
+  padding: 23px;
+  box-shadow: 0 5px 20px rgba(30, 45, 35, 0.035);
+}
+
+.business-product-form {
+  gap: 22px;
+}
+
+/* Panel headings */
+.business-product-form__heading,
+.business-product-list__heading {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.business-product-form__heading h3,
+.business-product-list__heading h3 {
+  font-size: 19px;
+  letter-spacing: -0.55px;
+}
+
+/* Sections */
+.business-form-section {
+  gap: 15px;
+  padding-top: 20px;
+}
+
+.business-form-section > legend {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+/* Form fields */
+.business-product-field {
+  gap: 8px;
+}
+
+.business-product-field > label {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.business-product-field input:not([type="radio"]):not([type="file"]),
+.business-product-field select,
+.business-product-field textarea {
+  min-height: 46px;
+  border-radius: 9px;
+  padding: 12px 13px;
+  font-size: 12px;
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease,
+    background .18s ease;
+}
+
+.business-product-field input:hover,
+.business-product-field select:hover,
+.business-product-field textarea:hover {
+  border-color: #B9CDBD;
+}
+
+/* Product / service selection */
+.business-product-type-options {
+  gap: 10px;
+}
+
+.business-product-type-card {
+  min-height: 90px;
+  border-radius: 11px;
+  padding: 15px;
+  transition:
+    border-color .18s ease,
+    background .18s ease,
+    transform .18s ease;
+}
+
+.business-product-type-card:hover {
+  transform: translateY(-2px);
+  border-color: #AFC9B6;
+}
+
+/* Pricing and options */
+.business-segmented {
+  border-radius: 10px;
+}
+
+.business-segmented button {
+  min-height: 43px;
+  font-size: 11px;
+}
+
+.business-variant-card {
+  border-radius: 12px;
+  padding: 16px;
+  background: #FAFBF9;
+}
+
+.business-variant-card__top {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+.business-variant-stock input {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+/* Product image area */
+.business-dropzone {
+  min-height: 150px;
+  border-radius: 12px;
+  background: #FAFCFA;
+}
+
+.business-product-image-preview img {
+  max-height: 250px;
+  border-radius: 12px;
+}
+
+/* Save action */
+.business-form-actions {
+  border-top-color: #DFE8E1;
+  background: rgba(255, 255, 255, .97);
+}
+
+.business-product-submit {
+  min-height: 49px;
+  border-radius: 10px;
+  font-size: 12px;
+  box-shadow: 0 4px 10px rgba(23, 107, 77, .12);
+}
+
+.business-product-submit:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Listing filters */
+.business-product-filters {
+  gap: 8px;
+}
+
+.business-product-filters button {
+  min-height: 37px;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 10px;
+}
+
+.business-list-search {
+  min-height: 43px;
+}
+
+/* Listing cards */
+.business-product-card {
+  align-items: center;
+  gap: 14px;
+  border-color: #E5EBE6;
+  border-radius: 12px;
+  padding: 14px;
+  background: #FFFFFF;
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease;
+}
+
+.business-product-card:hover {
+  transform: translateY(-2px);
+  border-color: #C5D8CA;
+  box-shadow: 0 8px 20px rgba(30, 45, 35, .055);
+}
+
+.business-product-card__image {
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
+}
+
+.business-product-card h4 {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.business-product-card__details > strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--green-dark);
+  font-size: 12px;
+}
+
+.business-stock-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  padding: 5px 9px;
+  background: #EEF4EF;
+  color: #42634B;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.business-stock-pill.is-in-stock {
+  background: #EAF4EC;
+  color: #286340;
+}
+
+.business-stock-pill.is-out-of-stock {
+  background: #FBEEEE;
+  color: #A33E3E;
+}
+
+/* Listing action buttons */
+.business-product-card__actions {
+  align-items: stretch;
+  gap: 7px;
+}
+
+.business-product-card__actions button {
+  min-height: 35px;
+  border-radius: 8px;
+  transition: background .18s ease;
+}
+
+.business-product-card__actions button:hover {
+  background: var(--green-soft);
+}
+
+.business-product-publication-button {
+  padding: 8px 11px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Responsive */
+@media (max-width: 1050px) {
+  .business-products-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .business-product-list {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .business-products-heading {
+    align-items: flex-start;
+  }
+
+  .business-product-form,
+  .business-product-list {
+    border-radius: 13px;
+    padding: 16px;
+  }
+
+  .business-product-card {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px;
+  }
+
+  .business-product-card__image {
+    width: 62px;
+    height: 62px;
+  }
+
+  .business-product-card__actions {
+    align-items: center;
+  }
+
+  .business-product-type-options {
+    grid-template-columns: 1fr;
+  }
+}
