@@ -698,9 +698,23 @@ if (product.type === "product") {
   } catch (error) {
     console.error("Initialize checkout error:", error.message);
 
-    if (checkout) {
-      await markCheckoutFailed(checkout).catch(() => {});
-    }
+    // Missing Paystack configuration is a definite failure.
+// Network errors may have an unknown payment outcome, so keep
+// their reservations until Paystack verification.
+if (
+  checkout &&
+  error.message.includes("Paystack test mode is not configured")
+) {
+  await markCheckoutFailed(
+    checkout,
+    "Paystack test configuration is unavailable."
+  ).catch((releaseError) => {
+    console.error(
+      "Inventory release error:",
+      releaseError.message
+    );
+  });
+}
 
     const isConfigError =
       error.message.includes("Paystack test mode is not configured");
