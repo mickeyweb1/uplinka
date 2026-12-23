@@ -4,6 +4,8 @@ import HomePage from '../pages/public/HomePage.jsx'
 import NotFoundPage from '../pages/public/NotFoundPage.jsx'
 import BusinessCampaignsPage from '../pages/dashboard/BusinessCampaignsPage.jsx'
 import BusinessPromotersPage from "../pages/dashboard/BusinessPromotersPage.jsx";
+import CartPage from "../pages/public/CartPage.jsx";
+import CheckoutVerifyPage from "../pages/public/CheckoutVerifyPage.jsx";
 
 import {
   AboutPage,
@@ -101,6 +103,8 @@ function AppRoutes() {
       <Route path="/marketplace" element={<MarketplacePage />} />
       <Route path="/businesses" element={<BusinessesPage />} />
       <Route path="/organisations" element={<OrganisationsPage />} />
+      <Route path="/cart" element={<CartPage />} />
+<Route path="/checkout/verify" element={<CheckoutVerifyPage />} />
 
       {/* AUTHENTICATION */}
       <Route path="/login" element={<LoginPage />} />
