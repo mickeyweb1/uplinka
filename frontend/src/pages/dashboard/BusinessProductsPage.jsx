@@ -776,29 +776,6 @@ const productData = {
               ))}
             </div>
 
-            {!form.hasVariants && (
-  <div className="business-product-field">
-    <label htmlFor="listing-stock">
-      Quantity in stock
-    </label>
-
-    <input
-      id="listing-stock"
-      name="stockQuantity"
-      type="number"
-      min="0"
-      step="1"
-      inputMode="numeric"
-      value={form.stockQuantity}
-      onChange={updateField}
-    />
-
-    <span className="business-product-help">
-      Enter how many units are currently available.
-    </span>
-  </div>
-)}
-
             {form.priceMode === "fixed" ? (
               <div className="business-product-field">
                 <label htmlFor="listing-price">Price</label>
