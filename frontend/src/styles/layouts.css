@@ -392,7 +392,7 @@
 /* MARKETPLACE HEADER SHORTCUT */
 
 .site-header__marketplace {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
@@ -414,9 +414,6 @@
   }
 
   /* Avoid showing Marketplace twice in the collapsed menu. */
-  .site-nav > a:first-child {
-    display: none;
-  }
 }
 
 @media (max-width: 420px) {
