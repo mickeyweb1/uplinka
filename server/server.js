@@ -24,6 +24,7 @@ import storefrontRoutes from "./routes/storefrontRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import marketplaceRoutes from "./routes/marketplaceRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 
 
 
@@ -64,7 +65,14 @@ const corsOptions = {
 app.use(helmet());
 app.use(cors(corsOptions));
 
-app.use(express.json({ limit: "1mb" }));
+app.use(
+  express.json({
+    limit: "1mb",
+    verify: (req, res, buffer) => {
+      req.rawBody = Buffer.from(buffer);
+    },
+  })
+);
 app.use(cookieParser());
 
 // API health check
@@ -87,6 +95,7 @@ app.use("/api/campaigns", campaignRoutes);
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/campaign-applications", campaignApplicationRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/orders", orderRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/admin/campaigns", adminCampaignRoutes);
 
