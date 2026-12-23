@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, ShoppingBag } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
 import Button from '../common/Button.jsx'
@@ -51,6 +51,17 @@ function SiteHeader() {
         </nav>
 
         <div className="site-header__actions">
+          <Link
+  to="/marketplace"
+  className="site-header__marketplace"
+  aria-label="Marketplace"
+  title="Marketplace"
+  onClick={closeMenu}
+>
+  <ShoppingBag size={17} />
+  <span>Marketplace</span>
+</Link>
+          
           <Button
             to="/signup"
             onClick={closeMenu}
