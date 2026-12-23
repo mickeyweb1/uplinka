@@ -58,10 +58,12 @@ function DashboardHeader({
 
         <div className="dashboard-header__title">
           <p className="dashboard-header__eyebrow">
-            {isBusiness
-              ? "BUSINESS WORKSPACE"
-              : "PERSONAL WORKSPACE"}
-          </p>
+  <span>
+    {isBusiness ? "BUSINESS" : "PERSONAL"}
+  </span>
+
+  <span>WORKSPACE</span>
+</p>
 
           <h1>
             {isBusiness
