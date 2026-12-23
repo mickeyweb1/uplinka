@@ -98,9 +98,15 @@ function CartPage() {
 
       window.location.assign(result.authorizationUrl);
     } catch (err) {
-      setError(err.message || "Unable to start checkout.");
-      setIsCheckingOut(false);
-    }
+  console.error("Paystack checkout error:", err);
+
+  setError(
+    err.message ||
+    "Checkout could not start. Please try again."
+  );
+
+  setIsCheckingOut(false);
+}
   }
 
   return (
@@ -327,20 +333,26 @@ function CartPage() {
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  className="cart-primary-button cart-checkout-button"
-                  disabled={
-                    isCheckingOut ||
-                    !user ||
-                    activeWorkspace?.type !== "personal"
-                  }
-                >
-                  {isCheckingOut
-                    ? "Opening Paystack..."
-                    : "Continue to Paystack"}
-                  <ArrowRight size={17} />
-                </button>
+               <button
+  type="submit"
+  className="cart-primary-button cart-checkout-button"
+  disabled={
+    isCheckingOut ||
+    !user ||
+    activeWorkspace?.type !== "personal" ||
+    items.length === 0
+  }
+>
+  {isCheckingOut
+    ? "Opening Paystack..."
+    : !user
+      ? "Log in to continue"
+      : activeWorkspace?.type !== "personal"
+        ? "Switch to personal workspace"
+        : "Continue to Paystack"}
+
+  <ArrowRight size={17} />
+</button>
 
                 <p className="cart-secure-note">
                   <MapPin size={13} />
