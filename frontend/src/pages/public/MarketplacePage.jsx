@@ -16,6 +16,7 @@ import {
 
 import PublicLayout from "../../layouts/PublicLayout.jsx";
 import { apiRequest } from "../../services/api.js";
+import { useCart } from "../../context/CartContext.jsx";
 
 import "../../styles/marketplace.css";
 
@@ -63,6 +64,10 @@ function MarketplacePage() {
   const [type, setType] = useState("all");
   const [category, setCategory] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const { addItem } = useCart();
+
+const [selectedVariantId, setSelectedVariantId] = useState("");
+const [cartNotice, setCartNotice] = useState("");
   const [sort, setSort] = useState("newest");
 
   const [page, setPage] = useState(1);
@@ -179,6 +184,45 @@ function MarketplacePage() {
   }
 
   const totalPages = Math.max(1, pagination.totalPages || 1);
+
+  function openListing(listing) {
+  setSelectedListing(listing);
+
+  const firstAvailable = (listing.variants || []).find(
+    (variant) =>
+      variant.id && Number(variant.quantity) > 0
+  );
+
+  setSelectedVariantId(firstAvailable?.id || "");
+  setCartNotice("");
+}
+
+const selectedVariant = selectedListing?.variants?.find(
+  (variant) => variant.id === selectedVariantId
+);
+
+const canAddToCart =
+  selectedListing?.priceMode === "fixed" &&
+  (
+    !selectedListing.hasVariants ||
+    Number(selectedVariant?.quantity) > 0
+  );
+
+function handleAddToCart() {
+  if (!selectedListing) return;
+
+  const result = addItem(selectedListing, {
+    variantId: selectedListing.hasVariants
+      ? selectedVariantId
+      : "",
+  });
+
+  setCartNotice(
+    result.success
+      ? "Added to your shopping cart."
+      : result.message
+  );
+}
 
   return (
     <PublicLayout>
@@ -363,7 +407,7 @@ function MarketplacePage() {
                       <button
                         type="button"
                         className="marketplace-card__image"
-                        onClick={() => setSelectedListing(listing)}
+                      onClick={() => openListing(listing)}
                         aria-label={`View ${listing.name}`}
                       >
                         {listing.imageUrl ? (
@@ -446,7 +490,7 @@ function MarketplacePage() {
                         <button
                           type="button"
                           className="marketplace-card__button"
-                          onClick={() => setSelectedListing(listing)}
+                         onClick={() => openListing(listing)}
                         >
                           View listing
                           <ArrowUpRight size={16} />
