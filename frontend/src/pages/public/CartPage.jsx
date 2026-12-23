@@ -336,20 +336,13 @@ function CartPage() {
                <button
   type="submit"
   className="cart-primary-button cart-checkout-button"
-  disabled={
-    isCheckingOut ||
-    !user ||
-    activeWorkspace?.type !== "personal" ||
-    items.length === 0
-  }
+  disabled={isCheckingOut || status === "checking"}
 >
-  {isCheckingOut
-    ? "Opening Paystack..."
-    : !user
-      ? "Log in to continue"
-      : activeWorkspace?.type !== "personal"
-        ? "Switch to personal workspace"
-        : "Continue to Paystack"}
+  {status === "checking"
+    ? "Checking account..."
+    : isCheckingOut
+      ? "Opening Paystack..."
+      : "Continue to Paystack"}
 
   <ArrowRight size={17} />
 </button>
