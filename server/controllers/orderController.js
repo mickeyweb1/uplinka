@@ -82,6 +82,113 @@ function serializeOrder(order) {
   };
 }
 
+// RESERVE INVENTORY ATOMICALLY
+async function reserveInventoryItem(reservation, session) {
+  const quantity = reservation.quantity;
+
+  let result;
+
+  if (reservation.variantId) {
+    const variantId = new mongoose.Types.ObjectId(
+      reservation.variantId
+    );
+
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        status: "published",
+        hasVariants: true,
+        variants: {
+          $elemMatch: {
+            _id: variantId,
+            quantity: { $gte: quantity },
+          },
+        },
+      },
+      {
+        $inc: {
+          "variants.$.quantity": -quantity,
+        },
+      },
+      { session }
+    );
+  } else {
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        status: "published",
+        hasVariants: false,
+        stockQuantity: { $gte: quantity },
+      },
+      {
+        $inc: {
+          stockQuantity: -quantity,
+        },
+      },
+      { session }
+    );
+  }
+
+  if (result.modifiedCount !== 1) {
+    throw new Error(
+      "Stock changed during checkout. Please refresh your cart and try again."
+    );
+  }
+}
+
+
+// RESTORE INVENTORY AFTER CONFIRMED PAYMENT FAILURE
+async function restoreInventoryItem(reservation, session) {
+  const quantity = reservation.quantity;
+
+  let result;
+
+  if (reservation.variantId) {
+    const variantId = new mongoose.Types.ObjectId(
+      reservation.variantId
+    );
+
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        hasVariants: true,
+        "variants._id": variantId,
+      },
+      {
+        $inc: {
+          "variants.$.quantity": quantity,
+        },
+      },
+      { session }
+    );
+  } else {
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        hasVariants: false,
+      },
+      {
+        $inc: {
+          stockQuantity: quantity,
+        },
+      },
+      { session }
+    );
+  }
+
+  if (result.modifiedCount !== 1) {
+    throw new Error(
+      "Unable to restore reserved inventory. Manual reconciliation is required."
+    );
+  }
+}
+
+
+// MARK A CHECKOUT AS PAID
 async function markCheckoutPaid(checkout, paymentData) {
   if (
     paymentData?.status !== "success" ||
@@ -92,55 +199,128 @@ async function markCheckoutPaid(checkout, paymentData) {
     return false;
   }
 
-  if (checkout.status !== "paid") {
-    await Checkout.updateOne(
-      { _id: checkout._id, status: { $ne: "paid" } },
-      {
-        $set: {
-          status: "paid",
-          paidAt: paymentData.paid_at
-            ? new Date(paymentData.paid_at)
-            : new Date(),
-          paystackTransactionId: Number.isFinite(Number(paymentData.id))
+  const session = await mongoose.startSession();
+  let markedPaid = false;
+
+  try {
+    await session.withTransaction(async () => {
+      const current = await Checkout.findById(
+        checkout._id
+      ).session(session);
+
+      if (!current) return;
+
+      // Already committed: safe to process repeated webhook/callbacks.
+      if (
+        current.status === "paid" &&
+        current.inventoryState === "committed"
+      ) {
+        markedPaid = true;
+      } else {
+        // Never fulfil an order whose reservation was released.
+        if (
+          current.status !== "pending" ||
+          current.inventoryState !== "reserved"
+        ) {
+          return;
+        }
+
+        current.status = "paid";
+        current.inventoryState = "committed";
+
+        current.paidAt = paymentData.paid_at
+          ? new Date(paymentData.paid_at)
+          : new Date();
+
+        current.paystackTransactionId =
+          Number.isFinite(Number(paymentData.id))
             ? Number(paymentData.id)
-            : null,
-        },
+            : null;
+
+        await current.save({ session });
+
+        markedPaid = true;
       }
-    );
+
+      if (markedPaid) {
+        await Order.updateMany(
+          {
+            checkout: current._id,
+            paymentStatus: { $ne: "paid" },
+          },
+          {
+            $set: {
+              paymentStatus: "paid",
+              status: "awaiting_seller_confirmation",
+            },
+          },
+          { session }
+        );
+      }
+    });
+
+    return markedPaid;
+  } finally {
+    await session.endSession();
   }
-
-  // Idempotent: a callback and webhook can both arrive.
-  await Order.updateMany(
-    {
-      checkout: checkout._id,
-      paymentStatus: { $ne: "paid" },
-    },
-    {
-      $set: {
-        paymentStatus: "paid",
-        status: "awaiting_seller_confirmation",
-      },
-    }
-  );
-
-  return true;
 }
 
-async function markCheckoutFailed(checkout) {
-  if (checkout.status === "paid") return;
 
-  await Checkout.updateOne(
-    { _id: checkout._id, status: { $ne: "paid" } },
-    { $set: { status: "failed" } }
-  );
+// MARK A CHECKOUT AS FAILED AND RELEASE ITS STOCK
+async function markCheckoutFailed(
+  checkout,
+  reason = "Payment was not completed."
+) {
+  const session = await mongoose.startSession();
 
-  await Order.updateMany(
-    {
-      checkout: checkout._id,
-      paymentStatus: "pending",
-    },
-    { $set: { paymentStatus: "failed" } }
-  );
+  try {
+    await session.withTransaction(async () => {
+      const current = await Checkout.findById(
+        checkout._id
+      ).session(session);
+
+      if (!current) return;
+
+      // Never release stock from a paid checkout.
+      if (
+        current.status === "paid" ||
+        current.inventoryState === "committed"
+      ) {
+        return;
+      }
+
+      // Restore only once.
+      if (current.inventoryState === "reserved") {
+        for (const reservation of current.inventoryReservations) {
+          await restoreInventoryItem(reservation, session);
+        }
+      } else if (current.inventoryState === "released") {
+        return;
+      }
+
+      current.status = "failed";
+      current.inventoryState = "released";
+      current.releasedAt = new Date();
+      current.releaseReason = reason;
+
+      await current.save({ session });
+
+      await Order.updateMany(
+        {
+          checkout: current._id,
+          paymentStatus: "pending",
+        },
+        {
+          $set: {
+            paymentStatus: "failed",
+          },
+        },
+        { session }
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
 }
 
 // INITIALIZE A CHECKOUT
@@ -282,6 +462,7 @@ export const initializeCheckout = async (req, res) => {
     }
 
     const sellerGroups = new Map();
+const inventoryReservations = [];
 
     for (const cartItem of cartItems) {
       const product = productMap.get(cartItem.productId);
@@ -369,6 +550,15 @@ export const initializeCheckout = async (req, res) => {
   }
 }
 
+// Only physical products require inventory reservations.
+// Services do not have stock.
+if (product.type === "product") {
+  inventoryReservations.push({
+    product: product._id,
+    variantId: selectedVariant?._id?.toString() || "",
+    quantity: cartItem.quantity,
+  });
+}
       const workspaceId = product.workspace.toString();
       const workspace = workspaceMap.get(workspaceId);
 
