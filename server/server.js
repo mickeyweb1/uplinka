@@ -1,3 +1,7 @@
+import dns from "node:dns";
+
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -19,6 +23,7 @@ import businessProfileRoutes from "./routes/businessProfileRoutes.js";
 import storefrontRoutes from "./routes/storefrontRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
+
 
 
 dotenv.config();
@@ -109,3 +114,4 @@ startServer().catch((error) => {
   console.error("Server startup failed:", error.message);
   process.exit(1);
 });
+

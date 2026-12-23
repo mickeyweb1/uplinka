@@ -18,7 +18,7 @@ router.use(requireTrustedOrigin);
 // Limit repeated login attempts.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 8,
+  limit: 16,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
