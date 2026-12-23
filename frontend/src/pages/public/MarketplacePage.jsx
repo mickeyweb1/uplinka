@@ -638,6 +638,7 @@ function MarketplacePage() {
           </div>
         )}
       </main>
+    </div>
     </PublicLayout>
   );
 }
