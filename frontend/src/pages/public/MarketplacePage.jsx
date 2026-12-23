@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Store,
   X,
+  ShoppingCart
 } from "lucide-react";
 
 import PublicLayout from "../../layouts/PublicLayout.jsx";
