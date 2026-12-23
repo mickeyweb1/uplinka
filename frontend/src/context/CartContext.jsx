@@ -73,9 +73,23 @@ export function CartProvider({ children }) {
     const existing = items.find((item) => item.key === key);
     const nextQuantity = (existing?.quantity || 0) + 1;
 
-    const availableQuantity = selectedVariant
+    const availableQuantity =
+  listing.type === "service"
+    ? null
+    : selectedVariant
       ? Number(selectedVariant.quantity)
-      : null;
+      : Number(listing.stockQuantity ?? 0);
+
+if (
+  listing.type === "product" &&
+  (!Number.isInteger(availableQuantity) ||
+    availableQuantity < 1)
+) {
+  return {
+    success: false,
+    message: "This product is out of stock.",
+  };
+}
 
     if (nextQuantity > 20) {
       return {
