@@ -86,6 +86,23 @@ const personalWorkspace =
   async function handleCheckout(event) {
     event.preventDefault();
 
+    const requiredFields = [
+  "recipientName",
+  "phone",
+  "address",
+  "city",
+  "state",
+];
+
+const missingField = requiredFields.find(
+  (field) => !String(delivery[field] || "").trim()
+);
+
+if (missingField) {
+  setError("Please complete all required delivery details.");
+  return;
+}
+
     setError("");
 
     if (!user) {
@@ -312,7 +329,7 @@ if (
   </div>
 )}
 
-              <form onSubmit={handleCheckout}>
+              <form onSubmit={handleCheckout} noValidate>
                 <label>
                   Recipient name
                   <input
