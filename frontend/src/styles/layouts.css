@@ -388,3 +388,46 @@
     justify-content: center;
   }
 }
+
+/* MARKETPLACE HEADER SHORTCUT */
+
+.site-header__marketplace {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  border: 1px solid var(--green);
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 1080px) {
+  .site-header__marketplace {
+    display: inline-flex;
+  }
+
+  /* Avoid showing Marketplace twice in the collapsed menu. */
+  .site-nav > a:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-header__marketplace {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .site-header__marketplace span {
+    display: none;
+  }
+}
