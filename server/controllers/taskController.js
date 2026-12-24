@@ -6,6 +6,9 @@ import Earning from "../models/Earning.js";
 const cleanText = (value, max = 2000) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const canManageWorkspace = (workspace, userId) => {
   if (workspace.owner.toString() === userId.toString()) return true;
 
@@ -142,11 +145,26 @@ export const getBusinessTasks = async (req, res) => {
 // PUBLIC TO AUTHENTICATED INDIVIDUALS: DISCOVER OPEN TASKS
 export const getAvailableTasks = async (req, res) => {
   try {
-    const tasks = await Task.find({
-  owner: { $ne: req.user._id },
-  status: "open",
-  deadline: { $gt: new Date() },
-})
+    const search = String(req.query.q || "")
+      .trim()
+      .slice(0, 100);
+
+    const taskFilter = {
+      owner: { $ne: req.user._id },
+      status: "open",
+      deadline: { $gt: new Date() },
+    };
+
+    if (search) {
+      const searchRegex = new RegExp(escapeRegex(search), "i");
+
+      taskFilter.$or = [
+        { title: searchRegex },
+        { description: searchRegex },
+      ];
+    }
+
+    const tasks = await Task.find(taskFilter)
       .populate("owner", "name")
       .sort({ createdAt: -1 })
       .limit(100)
