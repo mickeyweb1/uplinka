@@ -13,6 +13,7 @@ import {
   RefreshCw,
   LoaderCircle,
   FileText,
+  Search,
 } from "lucide-react";
 
 import {
@@ -378,6 +379,22 @@ function IndividualTasksEarningsPage() {
           <span>{success}</span>
         </div>
       )}
+
+      {/* SEARCH BAR */}
+      <div className="searchBar">
+        <div className="InputBorber">
+          <input type="text" 
+          class="inputbar"
+          placeholder="search.."
+          
+          
+          />
+
+          <button className="submit">
+            <Search size={20} />
+          </button>
+        </div>
+      </div>
 
       {/* TABS */}
       <div className="individual-task-tabs" role="tablist">
