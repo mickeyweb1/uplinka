@@ -35,9 +35,9 @@ const individualItems = [
     path: "/dashboard/individual/tasks-earnings",
     icon: WalletCards,
   },
-  {
+{
   label: "Orders",
-  path: "/dashboard/business/orders",
+  path: "/dashboard/individual/orders",
   icon: ShoppingBag,
 },
   {
