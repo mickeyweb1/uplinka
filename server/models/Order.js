@@ -72,6 +72,13 @@ const deliverySchema = new mongoose.Schema(
       maxlength: 30,
     },
 
+    contactPhone: {
+  type: String,
+  trim: true,
+  maxlength: 30,
+  default: "",
+},
+
     address: {
       type: String,
       required: true,
@@ -140,6 +147,13 @@ const orderSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+
+    sellerContactPhone: {
+  type: String,
+  trim: true,
+  maxlength: 30,
+  default: "",
+},
 
     buyerName: {
       type: String,
