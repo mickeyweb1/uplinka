@@ -17,7 +17,6 @@ import {
   ClipboardList,
   BadgeCheck,
   ShoppingBag,
-  Orders
 } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
