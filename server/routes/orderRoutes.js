@@ -35,11 +35,7 @@ router.post(
   verifyCheckout
 );
 
-router.get(
-  "/my",
-  requireBuyerWorkspace,
-  getMyOrders
-);
+router.get("/my", getMyOrders);
 
 // Seller-side order management remains Business-only.
 router.get(
