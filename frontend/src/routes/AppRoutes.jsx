@@ -18,6 +18,7 @@ import {
 import LoginPage from '../pages/auth/LoginPage.jsx'
 import SignupPage from "../pages/auth/SignupPage.jsx";
 import AdminLoginPage from "../pages/admin/AdminLoginPage.jsx";
+import BusinessOrdersPage from "../pages/dashboard/BusinessOrdersPage.jsx";
 import ProtectedAdminRoute from "../components/auth/ProtectedAdminRoute.jsx";
 import BusinessProductsPage from '../pages/dashboard/BusinessProductsPage.jsx'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage.jsx'
@@ -78,6 +79,7 @@ function AppRoutes() {
   <Route path="campaigns" element={<BusinessCampaignsPage />} />
   <Route path="promoters" element={<BusinessPromotersPage />} />
   <Route path="work" element={<BusinessTasksPage />} />
+  <Route path="orders" element={<BusinessOrdersPage />} />
   <Route path="jobs" element={<BusinessJobsPage />} />
 
   <Route
