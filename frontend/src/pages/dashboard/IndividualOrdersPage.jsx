@@ -36,7 +36,7 @@ function formatDate(value) {
   }).format(new Date(value));
 }
 
-function IndividualOrdersPage() {
+function IndividualOrdersPage({ embedded = false }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,9 +79,17 @@ function IndividualOrdersPage() {
     <section className="individual-orders">
       <header className="individual-orders__header">
         <div>
-          <p className="dashboard-eyebrow">PERSONAL WORKSPACE</p>
-          <h2>My Orders</h2>
-          <p>View your purchases and track their progress.</p>
+         <p className="dashboard-eyebrow">
+  {embedded ? "BUSINESS WORKSPACE" : "PERSONAL WORKSPACE"}
+</p>
+
+<h2>{embedded ? "My purchases" : "My Orders"}</h2>
+
+<p>
+  {embedded
+    ? "View purchases made using this business account."
+    : "View your purchases and track their progress."}
+</p>
         </div>
 
         <button
