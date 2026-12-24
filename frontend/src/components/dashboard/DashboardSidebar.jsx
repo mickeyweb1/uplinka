@@ -26,6 +26,7 @@ const individualLinks = [
   { label: 'Discover', path: 'discover', icon: Compass },
   { label: 'My Promotions', path: 'promotions', icon: Megaphone },
   { label: 'Tasks & Earnings', path: 'tasks-earnings', icon: WalletCards },
+  { label: "My Orders", path: "orders", icon: ShoppingBag },
   { label: 'Jobs', path: 'jobs', icon: Briefcase },
   { label: 'Learn Skills', path: 'learn-skills', icon: BookOpen },
   { label: 'My Profile', path: 'profile', icon: User },
