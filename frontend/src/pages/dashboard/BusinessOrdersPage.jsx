@@ -10,6 +10,7 @@ import {
   Search,
   Truck,
 } from "lucide-react";
+import IndividualOrdersPage from "./IndividualOrdersPage.jsx";
 
 import { apiRequest } from "../../services/api.js";
 import "../../styles/business-orders.css";
@@ -64,6 +65,9 @@ function BusinessOrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeSection, setActiveSection] = useState("received");
+
+const isPurchases = activeSection === "purchases";
   const [updatingId, setUpdatingId] = useState(null);
 
   const [search, setSearch] = useState("");
@@ -165,7 +169,7 @@ function BusinessOrdersPage() {
     (order) => order.status === "awaiting_seller_confirmation"
   ).length;
 
-  if (loading) {
+if (loading && !isPurchases) {
     return (
       <section className="business-orders">
         <div className="business-orders__loading">
@@ -182,9 +186,14 @@ function BusinessOrdersPage() {
         <div>
           <p className="dashboard-eyebrow">BUSINESS WORKSPACE</p>
           <h2>Orders</h2>
-          <p>Manage purchases made from your business.</p>
+         <p>
+  {isPurchases
+    ? "View purchases made using this business account."
+    : "Manage orders customers place with your business."}
+</p>
         </div>
 
+        {!isPurchases && (
         <button
           type="button"
           className="business-orders__refresh"
@@ -197,7 +206,43 @@ function BusinessOrdersPage() {
           />
           Refresh
         </button>
+      )}
       </header>
+
+      <div
+  className="business-orders__tabs"
+  role="tablist"
+  aria-label="Order sections"
+>
+  <button
+    type="button"
+    role="tab"
+    aria-selected={activeSection === "received"}
+    className={
+      activeSection === "received" ? "is-active" : ""
+    }
+    onClick={() => setActiveSection("received")}
+  >
+    Orders received
+  </button>
+
+  <button
+    type="button"
+    role="tab"
+    aria-selected={activeSection === "purchases"}
+    className={
+      activeSection === "purchases" ? "is-active" : ""
+    }
+    onClick={() => setActiveSection("purchases")}
+  >
+    My purchases
+  </button>
+</div>
+
+      {isPurchases ? (
+  <IndividualOrdersPage embedded />
+) : (
+  <>
 
       <div className="business-orders__stats">
         <article>
@@ -217,6 +262,8 @@ function BusinessOrdersPage() {
           </strong>
         </article>
       </div>
+      </>
+)}
 
       {error && (
         <div className="business-orders__alert is-error">
