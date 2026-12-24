@@ -3,6 +3,37 @@
   gap: 24px;
 }
 
+.searchBar{
+  width: 100%;
+  /* border: 1px soli */
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+}
+
+.InputBorber{
+ border: 1px solid #246B45;
+ width:100%;
+ border-radius: 10px;
+ padding: 10px;
+ display: flex;
+   background: white;
+
+}
+
+.inputbar{
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 16px;
+}
+  .submit{
+    border: none;
+    background: white
+  }
+
 .business-tasks-heading {
   display: flex;
   align-items: center;
