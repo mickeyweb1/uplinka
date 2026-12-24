@@ -35,8 +35,20 @@ export async function reviewBusinessTaskSubmission(
 }
 
 // INDIVIDUAL
-export async function getAvailableTasks() {
-  const result = await apiRequest("/api/tasks/available");
+export async function getAvailableTasks(searchTerm = "", options = {}) {
+  const query = String(searchTerm || "").trim().slice(0, 100);
+  const params = new URLSearchParams();
+
+  if (query) {
+    params.set("q", query);
+  }
+
+  const queryString = params.toString();
+  const endpoint = queryString
+    ? `/api/tasks/available?${queryString}`
+    : "/api/tasks/available";
+
+  const result = await apiRequest(endpoint, options);
   return result.tasks || [];
 }
 

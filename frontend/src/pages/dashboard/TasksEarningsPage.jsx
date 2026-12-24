@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   ClipboardList,
@@ -13,6 +13,8 @@ import {
   RefreshCw,
   LoaderCircle,
   FileText,
+  Search,
+  X,
 } from "lucide-react";
 
 import {
@@ -77,6 +79,8 @@ function IndividualTasksEarningsPage() {
 
   const [tasks, setTasks] = useState([]);
   const [submissions, setSubmissions] = useState([]);
+  const [taskSearch, setTaskSearch] = useState("");
+  const [debouncedTaskSearch, setDebouncedTaskSearch] = useState("");
 
   const [earnings, setEarnings] = useState([]);
   const [earningsSummary, setEarningsSummary] = useState({
@@ -103,21 +107,54 @@ function IndividualTasksEarningsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const taskRequestRef = useRef(null);
+  const taskRequestSequenceRef = useRef(0);
+  const isMountedRef = useRef(true);
+
   // LOAD AVAILABLE TASKS
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (searchTerm = "") => {
+    const requestSequence = ++taskRequestSequenceRef.current;
+
+    taskRequestRef.current?.abort();
+
+    const controller = new AbortController();
+    taskRequestRef.current = controller;
+
     setIsLoadingTasks(true);
     setTaskError("");
 
     try {
-      const result = await getAvailableTasks();
+      const result = await getAvailableTasks(searchTerm, {
+        signal: controller.signal,
+      });
+
+      if (
+        !isMountedRef.current ||
+        requestSequence !== taskRequestSequenceRef.current
+      ) {
+        return;
+      }
 
       setTasks(Array.isArray(result) ? result : []);
     } catch (err) {
+      if (
+        err.name === "AbortError" ||
+        !isMountedRef.current ||
+        requestSequence !== taskRequestSequenceRef.current
+      ) {
+        return;
+      }
+
       setTaskError(
         err.message || "Unable to load available tasks."
       );
     } finally {
-      setIsLoadingTasks(false);
+      if (
+        isMountedRef.current &&
+        requestSequence === taskRequestSequenceRef.current
+      ) {
+        setIsLoadingTasks(false);
+      }
     }
   }, []);
 
@@ -168,10 +205,32 @@ function IndividualTasksEarningsPage() {
   }, []);
 
   useEffect(() => {
-    loadTasks();
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+      taskRequestRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedTaskSearch(taskSearch.trim());
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [taskSearch]);
+
+  useEffect(() => {
+    loadTasks(debouncedTaskSearch);
+  }, [debouncedTaskSearch, loadTasks]);
+
+  useEffect(() => {
     loadSubmissions();
     loadEarnings();
-  }, [loadTasks, loadSubmissions, loadEarnings]);
+  }, [loadSubmissions, loadEarnings]);
 
   // REFRESH ALL DATA
   async function refreshAll() {
@@ -179,7 +238,7 @@ function IndividualTasksEarningsPage() {
     setError("");
 
     await Promise.all([
-      loadTasks(),
+      loadTasks(debouncedTaskSearch),
       loadSubmissions(),
       loadEarnings(),
     ]);
@@ -245,7 +304,7 @@ function IndividualTasksEarningsPage() {
       );
 
       await Promise.all([
-        loadTasks(),
+        loadTasks(debouncedTaskSearch),
         loadSubmissions(),
       ]);
 
@@ -275,6 +334,11 @@ function IndividualTasksEarningsPage() {
   const approvedSubmissions = submissions.filter(
     (item) => item.status === "approved"
   ).length;
+
+  function clearTaskSearch() {
+    setTaskSearch("");
+    setDebouncedTaskSearch("");
+  }
 
   return (
     <section className="individual-tasks-page">
@@ -450,6 +514,40 @@ function IndividualTasksEarningsPage() {
             <ClipboardList size={24} />
           </div>
 
+          <form
+            className={`individual-task-search ${
+              taskSearch.trim() ? "is-active" : ""
+            }`}
+            role="search"
+            aria-label="Search available tasks"
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <Search size={18} aria-hidden="true" />
+
+            <input
+              id="available-task-search"
+              type="search"
+              value={taskSearch}
+              maxLength={100}
+              onChange={(event) => setTaskSearch(event.target.value)}
+              placeholder="Search tasks by title or description..."
+              aria-label="Search available tasks by title or description"
+              aria-controls="available-task-results"
+              aria-busy={isLoadingTasks}
+            />
+
+            {taskSearch && (
+              <button
+                type="button"
+                onClick={clearTaskSearch}
+                aria-label="Clear task search"
+                title="Clear search"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
+            )}
+          </form>
+
           {isLoadingTasks ? (
             <div className="individual-task-empty">
               <LoaderCircle className="is-spinning" size={27} />
@@ -461,7 +559,10 @@ function IndividualTasksEarningsPage() {
               <h4>Unable to load tasks</h4>
               <p>{taskError}</p>
 
-              <button type="button" onClick={loadTasks}>
+              <button
+                type="button"
+                onClick={() => loadTasks(debouncedTaskSearch)}
+              >
                 Try again
               </button>
             </div>
@@ -469,19 +570,34 @@ function IndividualTasksEarningsPage() {
             <div className="individual-task-empty">
               <ClipboardList size={30} />
 
-              <h4>No available tasks right now</h4>
+              <h4>
+                {debouncedTaskSearch
+                  ? "No tasks match your search"
+                  : "No available tasks right now"}
+              </h4>
 
               <p>
-                New paid tasks from Uplinka businesses will appear here.
-                Check again later.
+                {debouncedTaskSearch
+                  ? `No task titles or descriptions match "${debouncedTaskSearch}". Try another search or clear it.`
+                  : "New paid tasks from Uplinka businesses will appear here. Check again later."}
               </p>
 
-              <button type="button" onClick={loadTasks}>
-                Refresh tasks
+              <button
+                type="button"
+                onClick={
+                  debouncedTaskSearch
+                    ? clearTaskSearch
+                    : () => loadTasks("")
+                }
+              >
+                {debouncedTaskSearch ? "Clear search" : "Refresh tasks"}
               </button>
             </div>
           ) : (
-            <div className="individual-task-grid">
+            <div
+              id="available-task-results"
+              className="individual-task-grid"
+            >
 
               {availableTasks.map((task) => (
                 <article
