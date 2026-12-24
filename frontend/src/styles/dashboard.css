@@ -24,6 +24,7 @@
    SIDEBAR
 ================================= */
 
+
 .dashboard-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
@@ -34,7 +35,22 @@
   border-right: 1px solid var(--border);
   padding: 25px 18px 18px;
   background: var(--surface);
+
+  /* Independent sidebar scrolling */
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
+
+
+.dashboard-sidebar__nav,
+.dashboard-sidebar__bottom {
+  flex-shrink: 0;
+}
+
 
 .dashboard-sidebar__brand {
   padding: 0 8px 30px;
