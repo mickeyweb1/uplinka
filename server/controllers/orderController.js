@@ -1,0 +1,1273 @@
+import mongoose from "mongoose";
+import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
+
+import Checkout from "../models/Checkout.js";
+import Order from "../models/Order.js";
+import Product from "../models/Product.js";
+import Workspace from "../models/Workspace.js";
+import SellerApplication from "../models/SellerApplication.js";
+
+const cleanText = (value, maxLength = 300) => {
+  return typeof value === "string"
+    ? value.trim().slice(0, maxLength)
+    : "";
+};
+
+function getPaystackSecret() {
+  const secret = process.env.PAYSTACK_SECRET_KEY?.trim();
+
+  // This first release deliberately refuses live keys.
+  if (!secret || !secret.startsWith("sk_test_")) {
+    throw new Error(
+      "Paystack test mode is not configured. Add a test secret key to the server environment."
+    );
+  }
+
+  return secret;
+}
+
+function getPaystackCallbackUrl() {
+  if (process.env.PAYSTACK_CALLBACK_URL) {
+    return process.env.PAYSTACK_CALLBACK_URL;
+  }
+
+  const frontendUrl =
+    process.env.FRONTEND_URL ||
+    process.env.FRONTEND_URLS?.split(",")[0] ||
+    "http://localhost:5173";
+
+  return new URL("/checkout/verify", frontendUrl).toString();
+}
+
+async function paystackRequest(path, options = {}) {
+  const secret = getPaystackSecret();
+
+  const response = await fetch(`https://api.paystack.co${path}`, {
+    method: options.method || "GET",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "application/json",
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.status) {
+    const error = new Error(
+      result.message || "Paystack could not process the request."
+    );
+
+    error.paystackHttpStatus = response.status;
+
+    error.paystackApiRejected =
+      (response.status >= 400 && response.status < 500) ||
+      (response.ok && result.status === false);
+
+    throw error;
+  }
+
+  return result;
+}
+
+function serializeOrder(order) {
+  return {
+    id: order._id.toString(),
+    orderNumber: order.orderNumber,
+    sellerName: order.sellerName,
+    buyerName: order.buyerName,
+    buyerEmail: order.buyerEmail,
+    items: order.items,
+    delivery: order.delivery,
+    subtotalKobo: order.subtotalKobo,
+    deliveryFeeKobo: order.deliveryFeeKobo,
+    totalKobo: order.totalKobo,
+    currency: order.currency,
+    paymentStatus: order.paymentStatus,
+    status: order.status,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+  };
+}
+
+// RESERVE INVENTORY ATOMICALLY
+async function reserveInventoryItem(reservation, session) {
+  const quantity = reservation.quantity;
+
+  let result;
+
+  if (reservation.variantId) {
+    const variantId = new mongoose.Types.ObjectId(
+      reservation.variantId
+    );
+
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        status: "published",
+        hasVariants: true,
+        variants: {
+          $elemMatch: {
+            _id: variantId,
+            quantity: { $gte: quantity },
+          },
+        },
+      },
+      {
+        $inc: {
+          "variants.$.quantity": -quantity,
+        },
+      },
+      { session }
+    );
+  } else {
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        status: "published",
+        hasVariants: false,
+        stockQuantity: { $gte: quantity },
+      },
+      {
+        $inc: {
+          stockQuantity: -quantity,
+        },
+      },
+      { session }
+    );
+  }
+
+  if (result.modifiedCount !== 1) {
+    throw new Error(
+      "Stock changed during checkout. Please refresh your cart and try again."
+    );
+  }
+}
+
+
+// RESTORE INVENTORY AFTER CONFIRMED PAYMENT FAILURE
+async function restoreInventoryItem(reservation, session) {
+  const quantity = reservation.quantity;
+
+  let result;
+
+  if (reservation.variantId) {
+    const variantId = new mongoose.Types.ObjectId(
+      reservation.variantId
+    );
+
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        hasVariants: true,
+        "variants._id": variantId,
+      },
+      {
+        $inc: {
+          "variants.$.quantity": quantity,
+        },
+      },
+      { session }
+    );
+  } else {
+    result = await Product.updateOne(
+      {
+        _id: reservation.product,
+        type: "product",
+        hasVariants: false,
+      },
+      {
+        $inc: {
+          stockQuantity: quantity,
+        },
+      },
+      { session }
+    );
+  }
+
+  if (result.modifiedCount !== 1) {
+    throw new Error(
+      "Unable to restore reserved inventory. Manual reconciliation is required."
+    );
+  }
+}
+
+
+// MARK A CHECKOUT AS PAID
+async function markCheckoutPaid(checkout, paymentData) {
+  if (
+    paymentData?.status !== "success" ||
+    paymentData.reference !== checkout.reference ||
+    Number(paymentData.amount) !== checkout.amountKobo ||
+    paymentData.currency !== checkout.currency
+  ) {
+    return false;
+  }
+
+  const session = await mongoose.startSession();
+  let markedPaid = false;
+
+  try {
+    await session.withTransaction(async () => {
+      const current = await Checkout.findById(
+        checkout._id
+      ).session(session);
+
+      if (!current) return;
+
+      // Already committed: safe to process repeated webhook/callbacks.
+      if (
+        current.status === "paid" &&
+        current.inventoryState === "committed"
+      ) {
+        markedPaid = true;
+      } else {
+        // Never fulfil an order whose reservation was released.
+        if (
+          current.status !== "pending" ||
+          current.inventoryState !== "reserved"
+        ) {
+          return;
+        }
+
+        current.status = "paid";
+        current.inventoryState = "committed";
+
+        current.paidAt = paymentData.paid_at
+          ? new Date(paymentData.paid_at)
+          : new Date();
+
+        current.paystackTransactionId =
+          Number.isFinite(Number(paymentData.id))
+            ? Number(paymentData.id)
+            : null;
+
+        await current.save({ session });
+
+        markedPaid = true;
+      }
+
+      if (markedPaid) {
+        await Order.updateMany(
+          {
+            checkout: current._id,
+            paymentStatus: { $ne: "paid" },
+          },
+          {
+            $set: {
+              paymentStatus: "paid",
+              status: "awaiting_seller_confirmation",
+            },
+          },
+          { session }
+        );
+      }
+    });
+
+    return markedPaid;
+  } finally {
+    await session.endSession();
+  }
+}
+
+
+// MARK A CHECKOUT AS FAILED AND RELEASE ITS STOCK
+async function markCheckoutFailed(
+  checkout,
+  reason = "Payment was not completed."
+) {
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const current = await Checkout.findById(
+        checkout._id
+      ).session(session);
+
+      if (!current) return;
+
+      // Never release stock from a paid checkout.
+      if (
+        current.status === "paid" ||
+        current.inventoryState === "committed"
+      ) {
+        return;
+      }
+
+      // Restore only once.
+      if (current.inventoryState === "reserved") {
+        for (const reservation of current.inventoryReservations) {
+          await restoreInventoryItem(reservation, session);
+        }
+      } else if (current.inventoryState === "released") {
+        return;
+      }
+
+      current.status = "failed";
+      current.inventoryState = "released";
+      current.releasedAt = new Date();
+      current.releaseReason = reason;
+
+      await current.save({ session });
+
+      await Order.updateMany(
+        {
+          checkout: current._id,
+          paymentStatus: "pending",
+        },
+        {
+          $set: {
+            paymentStatus: "failed",
+          },
+        },
+        { session }
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+}
+
+// INITIALIZE A CHECKOUT
+export const initializeCheckout = async (req, res) => {
+  let checkout = null;
+
+  try {
+    const inputItems = req.body?.items;
+
+    if (
+      !Array.isArray(inputItems) ||
+      inputItems.length < 1 ||
+      inputItems.length > 30
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Your cart must contain between 1 and 30 items.",
+      });
+    }
+
+    const deliveryInput = req.body?.delivery || {};
+
+    const delivery = {
+      recipientName: cleanText(deliveryInput.recipientName, 100),
+      phone: cleanText(deliveryInput.phone, 30),
+      address: cleanText(deliveryInput.address, 300),
+      city: cleanText(deliveryInput.city, 80),
+      state: cleanText(deliveryInput.state, 80),
+      note: cleanText(deliveryInput.note, 500),
+    };
+
+    if (
+      !delivery.recipientName ||
+      !delivery.phone ||
+      !delivery.address ||
+      !delivery.city ||
+      !delivery.state
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Complete all required delivery details.",
+      });
+    }
+
+    // Validate and merge duplicate cart entries.
+    const normalizedMap = new Map();
+
+    for (const item of inputItems) {
+      const productId = cleanText(item?.productId, 40);
+      const variantId = cleanText(item?.variantId, 40);
+      const quantity = Number(item?.quantity);
+
+      if (
+        !mongoose.isValidObjectId(productId) ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 20
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "One of the cart items is invalid.",
+        });
+      }
+
+      if (variantId && !mongoose.isValidObjectId(variantId)) {
+        return res.status(400).json({
+          success: false,
+          message: "A product variation is invalid.",
+        });
+      }
+
+      const key = `${productId}:${variantId}`;
+
+      const current = normalizedMap.get(key) || {
+        productId,
+        variantId,
+        quantity: 0,
+      };
+
+      current.quantity += quantity;
+
+      if (current.quantity > 20) {
+        return res.status(400).json({
+          success: false,
+          message: "Maximum quantity per listing is 20.",
+        });
+      }
+
+      normalizedMap.set(key, current);
+    }
+
+    const cartItems = [...normalizedMap.values()];
+    const productIds = [
+      ...new Set(cartItems.map((item) => item.productId)),
+    ];
+
+    // Only verified, active business workspaces are eligible.
+    const approvedWorkspaceIds = await SellerApplication.distinct(
+      "workspace",
+      { status: "approved" }
+    );
+
+    const workspaces = await Workspace.find({
+      _id: { $in: approvedWorkspaceIds },
+      type: "business",
+      isActive: true,
+    })
+      .select("name storeSlug businessProfile")
+      .lean();
+
+    const workspaceMap = new Map(
+      workspaces.map((workspace) => [
+        workspace._id.toString(),
+        workspace,
+      ])
+    );
+
+    const activeWorkspaceIds = workspaces.map(
+      (workspace) => workspace._id
+    );
+
+    // Prices and seller details are always read from MongoDB.
+    // Never accept prices supplied by the browser.
+    const products = await Product.find({
+      _id: { $in: productIds },
+      workspace: { $in: activeWorkspaceIds },
+      status: "published",
+    }).lean();
+
+    const productMap = new Map(
+      products.map((product) => [product._id.toString(), product])
+    );
+
+    if (products.length !== productIds.length) {
+      return res.status(409).json({
+        success: false,
+        message: "Some cart listings are no longer available.",
+      });
+    }
+
+    const sellerGroups = new Map();
+const inventoryReservations = [];
+
+    for (const cartItem of cartItems) {
+      const product = productMap.get(cartItem.productId);
+
+      if (!product) {
+        return res.status(409).json({
+          success: false,
+          message: "A cart listing is no longer available.",
+        });
+      }
+
+      if (product.priceMode !== "fixed") {
+        return res.status(400).json({
+          success: false,
+          message: `${product.name} requires a price quotation and cannot be checked out yet.`,
+        });
+      }
+
+      const price = Number(product.price);
+      const unitPriceKobo = Math.round(price * 100);
+
+      if (
+        !Number.isFinite(price) ||
+        price <= 0 ||
+        !Number.isSafeInteger(unitPriceKobo) ||
+        unitPriceKobo < 1
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `The price for ${product.name} is invalid.`,
+        });
+      }
+
+      let selectedVariant = null;
+      let variantLabel = "";
+
+      if (product.hasVariants) {
+        if (!cartItem.variantId) {
+          return res.status(400).json({
+            success: false,
+            message: `Choose an option for ${product.name}.`,
+          });
+        }
+
+        selectedVariant = (product.variants || []).find(
+          (variant) =>
+            variant._id?.toString() === cartItem.variantId
+        );
+
+        if (!selectedVariant) {
+          return res.status(409).json({
+            success: false,
+            message: `The selected option for ${product.name} is unavailable.`,
+          });
+        }
+
+        if (Number(selectedVariant.quantity) < cartItem.quantity) {
+          return res.status(409).json({
+            success: false,
+            message: `There is not enough stock for ${product.name}.`,
+          });
+        }
+
+        variantLabel = (selectedVariant.attributes || [])
+          .map((attribute) => `${attribute.name}: ${attribute.value}`)
+          .join(" · ");
+      } else if (cartItem.variantId) {
+        return res.status(400).json({
+          success: false,
+          message: `Remove the invalid option selected for ${product.name}.`,
+        });
+      }else if (product.type === "product") {
+  const availableQuantity = Number(
+    product.stockQuantity ?? 0
+  );
+
+  if (
+    !Number.isInteger(availableQuantity) ||
+    availableQuantity < cartItem.quantity
+  ) {
+    return res.status(409).json({
+      success: false,
+      message: `Not enough stock available for ${product.name}.`,
+    });
+  }
+}
+
+// Only physical products require inventory reservations.
+// Services do not have stock.
+if (product.type === "product") {
+  inventoryReservations.push({
+    product: product._id,
+    variantId: selectedVariant?._id?.toString() || "",
+    quantity: cartItem.quantity,
+  });
+}
+      const workspaceId = product.workspace.toString();
+      const workspace = workspaceMap.get(workspaceId);
+
+      if (!workspace) {
+        return res.status(409).json({
+          success: false,
+          message: "A seller is no longer available.",
+        });
+      }
+
+      const lineTotalKobo = unitPriceKobo * cartItem.quantity;
+
+      if (!Number.isSafeInteger(lineTotalKobo)) {
+        return res.status(400).json({
+          success: false,
+          message: "The cart total is too large.",
+        });
+      }
+
+      const group = sellerGroups.get(workspaceId) || {
+        workspace,
+        items: [],
+        subtotalKobo: 0,
+      };
+
+      group.items.push({
+        product: product._id,
+        variantId: cartItem.variantId || "",
+        productName: product.name,
+        productType: product.type,
+        imageUrl:
+          selectedVariant?.imageUrl ||
+          product.imageUrl ||
+          "",
+        variantLabel,
+        quantity: cartItem.quantity,
+        unitPriceKobo,
+        lineTotalKobo,
+      });
+
+      group.subtotalKobo += lineTotalKobo;
+
+      sellerGroups.set(workspaceId, group);
+    }
+
+    const groups = [...sellerGroups.values()];
+
+    const amountKobo = groups.reduce(
+      (total, group) => total + group.subtotalKobo,
+      0
+    );
+
+    if (!Number.isSafeInteger(amountKobo) || amountKobo < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "The checkout total is invalid.",
+      });
+    }
+
+ const checkoutReference = `UPL-${randomUUID()}`;
+let orders = [];
+
+const session = await mongoose.startSession();
+
+try {
+  await session.withTransaction(async () => {
+    // Create the checkout and its reservation records.
+    const [createdCheckout] = await Checkout.create(
+      [
+        {
+          buyer: req.user._id,
+          buyerWorkspace: req.workspace._id,
+          reference: checkoutReference,
+          amountKobo,
+          currency: "NGN",
+          status: "pending",
+
+          inventoryState: "reserved",
+          inventoryReservations,
+
+          // Reconcile unresolved payments after 30 minutes.
+          reconcileAfter: new Date(
+            Date.now() + 30 * 60 * 1000
+          ),
+        },
+      ],
+      { session }
+    );
+
+    checkout = createdCheckout;
+
+    // Reserve every product atomically.
+    // If any reservation fails, the whole transaction rolls back.
+    for (const reservation of inventoryReservations) {
+      await reserveInventoryItem(reservation, session);
+    }
+
+    const orderDocuments = groups.map((group) => ({
+      checkout: checkout._id,
+      orderNumber: `UPL-ORD-${randomUUID()}`,
+
+      buyer: req.user._id,
+      buyerWorkspace: req.workspace._id,
+
+      sellerWorkspace: group.workspace._id,
+
+      sellerName:
+        group.workspace.businessProfile?.businessName ||
+        group.workspace.name,
+
+      buyerName: delivery.recipientName,
+      buyerEmail: req.user.email,
+
+      items: group.items,
+      delivery,
+
+      subtotalKobo: group.subtotalKobo,
+      deliveryFeeKobo: 0,
+      totalKobo: group.subtotalKobo,
+
+      currency: "NGN",
+      paymentStatus: "pending",
+      status: "awaiting_payment",
+    }));
+
+    orders = await Order.insertMany(orderDocuments, {
+      session,
+    });
+
+    checkout.orders = orders.map((order) => order._id);
+
+    await checkout.save({ session });
+  });
+} finally {
+  await session.endSession();
+}
+
+    const payment = await paystackRequest(
+      "/transaction/initialize",
+      {
+        method: "POST",
+        body: {
+          email: req.user.email,
+          amount: String(amountKobo),
+          currency: "NGN",
+          reference: checkout.reference,
+          callback_url: getPaystackCallbackUrl(),
+          metadata: {
+            source: "uplinka-marketplace",
+            checkoutId: checkout._id.toString(),
+            orderCount: orders.length,
+          },
+        },
+      }
+    );
+
+    const authorizationUrl = payment.data?.authorization_url;
+    const accessCode = payment.data?.access_code;
+
+    if (!authorizationUrl || !accessCode) {
+      throw new Error("Paystack did not return a checkout URL.");
+    }
+
+    checkout.authorizationUrl = authorizationUrl;
+    checkout.accessCode = accessCode;
+
+    await checkout.save();
+
+    return res.status(201).json({
+      success: true,
+      message: "Checkout initialized.",
+      authorizationUrl,
+      reference: checkout.reference,
+      amountKobo,
+      orders: orders.map((order) => ({
+        orderNumber: order.orderNumber,
+        sellerName: order.sellerName,
+      })),
+    });
+  } catch (error) {
+    console.error("Initialize checkout error:", error.message);
+
+
+const isConfigError = error.message.includes(
+  "Paystack test mode is not configured"
+);
+
+if (
+  checkout &&
+  (isConfigError || error.paystackApiRejected)
+) {
+  await markCheckoutFailed(
+    checkout,
+    isConfigError
+      ? "Paystack test configuration is unavailable."
+      : "Paystack rejected transaction initialization."
+  ).catch((releaseError) => {
+    console.error(
+      "Inventory release error:",
+      releaseError.message
+    );
+  });
+}
+
+    return res.status(isConfigError ? 503 : 502).json({
+      success: false,
+      message: isConfigError
+        ? error.message
+        : "Unable to start checkout. Please try again.",
+    });
+  }
+};
+
+// VERIFY A CHECKOUT AFTER PAYSTACK REDIRECT
+export const verifyCheckout = async (req, res) => {
+  try {
+    const reference = cleanText(req.body?.reference, 100);
+
+    if (!reference) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment reference is required.",
+      });
+    }
+
+    const checkout = await Checkout.findOne({
+  reference,
+  buyer: req.user._id,
+});
+
+    if (!checkout) {
+      return res.status(404).json({
+        success: false,
+        message: "Checkout not found.",
+      });
+    }
+
+    if (checkout.status === "paid") {
+      const orders = await Order.find({
+        checkout: checkout._id,
+      }).sort({ createdAt: 1 });
+
+      return res.status(200).json({
+        success: true,
+        paymentStatus: "success",
+        orders: orders.map(serializeOrder),
+      });
+    }
+
+    const result = await paystackRequest(
+      `/transaction/verify/${encodeURIComponent(reference)}`
+    );
+
+    const paymentData = result.data;
+
+    if (
+      paymentData.reference !== checkout.reference ||
+      Number(paymentData.amount) !== checkout.amountKobo ||
+      paymentData.currency !== checkout.currency
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Payment details did not match this checkout.",
+      });
+    }
+
+    if (paymentData.status === "success") {
+      const markedPaid = await markCheckoutPaid(
+        checkout,
+        paymentData
+      );
+
+      if (!markedPaid) {
+        return res.status(409).json({
+          success: false,
+          message: "Payment verification did not match the order.",
+        });
+      }
+
+      const orders = await Order.find({
+        checkout: checkout._id,
+      }).sort({ createdAt: 1 });
+
+      return res.status(200).json({
+        success: true,
+        paymentStatus: "success",
+        orders: orders.map(serializeOrder),
+      });
+    }
+
+    if (["failed", "abandoned"].includes(paymentData.status)) {
+      await markCheckoutFailed(checkout);
+
+      return res.status(200).json({
+        success: false,
+        paymentStatus: paymentData.status,
+        message: "The payment was not completed.",
+      });
+    }
+
+    return res.status(202).json({
+      success: false,
+      paymentStatus: paymentData.status,
+      message: "Payment is still being processed.",
+    });
+  } catch (error) {
+    console.error("Verify checkout error:", error.message);
+
+    const isConfigError =
+      error.message.includes("Paystack test mode is not configured");
+
+    return res.status(isConfigError ? 503 : 502).json({
+      success: false,
+      message: isConfigError
+        ? error.message
+        : "Unable to verify this payment right now.",
+    });
+  }
+};
+
+// PAYSTACK WEBHOOK SIGNATURE VALIDATION
+function verifyWebhookSignature(req) {
+  const rawBody = req.rawBody;
+
+  if (!Buffer.isBuffer(rawBody)) return false;
+
+  const modernHeader = req.get("paystack-signature");
+  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET;
+
+  if (modernHeader && webhookSecret) {
+    let timestamp = null;
+    const signatures = [];
+
+    for (const part of modernHeader.split(",")) {
+      const separator = part.indexOf("=");
+
+      if (separator === -1) continue;
+
+      const key = part.slice(0, separator).trim();
+      const value = part.slice(separator + 1).trim();
+
+      if (key === "t") {
+        if (timestamp !== null || !/^\d+$/.test(value)) {
+          return false;
+        }
+
+        timestamp = Number(value);
+      }
+
+      if (key === "v1") {
+        const separatorIndex = value.indexOf(":");
+
+        if (separatorIndex !== -1) {
+          signatures.push(value.slice(separatorIndex + 1));
+        }
+      }
+    }
+
+    if (
+      timestamp === null ||
+      Math.abs(Date.now() / 1000 - timestamp) > 300 ||
+      signatures.length === 0
+    ) {
+      return false;
+    }
+
+    const expected = createHmac("sha512", webhookSecret)
+      .update(`${timestamp}.`)
+      .update(rawBody)
+      .digest();
+
+    return signatures.some((signature) => {
+      if (!/^[0-9a-f]{128}$/.test(signature)) {
+        return false;
+      }
+
+      return timingSafeEqual(
+        expected,
+        Buffer.from(signature, "hex")
+      );
+    });
+  }
+
+  // Compatibility with the older Paystack signature header.
+  const legacyHeader = req.get("x-paystack-signature");
+
+  if (legacyHeader) {
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+
+    if (!secret || !/^[0-9a-f]{128}$/.test(legacyHeader)) {
+      return false;
+    }
+
+    const expected = createHmac("sha512", secret)
+      .update(rawBody)
+      .digest();
+
+    return timingSafeEqual(
+      expected,
+      Buffer.from(legacyHeader, "hex")
+    );
+  }
+
+  return false;
+}
+
+// PAYSTACK WEBHOOK
+export const handlePaystackWebhook = async (req, res) => {
+  try {
+    if (!verifyWebhookSignature(req)) {
+      return res.sendStatus(401);
+    }
+
+    const event = req.body;
+
+    if (event?.event !== "charge.success") {
+      return res.sendStatus(200);
+    }
+
+    const paymentData = event.data;
+
+    const checkout = await Checkout.findOne({
+      reference: paymentData?.reference,
+    });
+
+    if (!checkout) {
+      return res.sendStatus(200);
+    }
+
+    const markedPaid = await markCheckoutPaid(
+      checkout,
+      paymentData
+    );
+
+    if (!markedPaid) {
+      console.warn(
+        "Paystack webhook did not match checkout:",
+        checkout.reference
+      );
+
+      return res.sendStatus(200);
+    }
+
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error("Paystack webhook error:", error.message);
+
+    // A server error allows Paystack to retry the event.
+    return res.sendStatus(500);
+  }
+};
+
+// RECONCILE CHECKOUTS WITH UNRESOLVED PAYMENTS
+export const reconcilePendingCheckouts = async () => {
+  const now = new Date();
+
+  const pendingCheckouts = await Checkout.find({
+    status: "pending",
+    inventoryState: "reserved",
+    reconcileAfter: { $lte: now },
+  })
+    .sort({ reconcileAfter: 1 })
+    .limit(10);
+
+  for (const checkout of pendingCheckouts) {
+    try {
+      const result = await paystackRequest(
+        `/transaction/verify/${encodeURIComponent(
+          checkout.reference
+        )}`
+      );
+
+      const paymentData = result.data;
+
+      // Never release stock based on mismatched payment details.
+      if (
+        paymentData?.reference !== checkout.reference ||
+        Number(paymentData.amount) !== checkout.amountKobo ||
+        paymentData.currency !== checkout.currency
+      ) {
+        throw new Error(
+          "Paystack verification did not match the checkout."
+        );
+      }
+
+      if (paymentData.status === "success") {
+        const markedPaid = await markCheckoutPaid(
+          checkout,
+          paymentData
+        );
+
+        if (!markedPaid) {
+          console.error(
+            "Payment succeeded but inventory was already released:",
+            checkout.reference
+          );
+        }
+
+        continue;
+      }
+
+      if (
+  ["failed", "abandoned", "reversed"].includes(paymentData.status)
+) {
+        await markCheckoutFailed(
+          checkout,
+          `Paystack confirmed payment status: ${paymentData.status}.`
+        );
+
+        continue;
+      }
+
+      // The payment is still pending or processing.
+      await Checkout.updateOne(
+        {
+          _id: checkout._id,
+          status: "pending",
+          inventoryState: "reserved",
+        },
+        {
+          $set: {
+            lastReconciledAt: new Date(),
+            reconcileAfter: new Date(
+              Date.now() + 10 * 60 * 1000
+            ),
+          },
+        }
+      );
+    } catch (error) {
+      console.error(
+        `Checkout reconciliation failed (${checkout.reference}):`,
+        error.message
+      );
+
+      if (error.paystackHttpStatus === 404) {
+  await markCheckoutFailed(
+    checkout,
+    "Paystack could not find this transaction reference."
+  );
+
+  continue;
+}
+
+      // Keep the inventory reserved and retry later.
+      await Checkout.updateOne(
+        {
+          _id: checkout._id,
+          status: "pending",
+          inventoryState: "reserved",
+        },
+        {
+          $set: {
+            lastReconciledAt: new Date(),
+            reconcileAfter: new Date(
+              Date.now() + 5 * 60 * 1000
+            ),
+          },
+        }
+      );
+    }
+  }
+};
+
+// BUYER ORDER HISTORY
+export const getMyOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({
+      buyer: req.user._id,
+      buyerWorkspace: req.workspace._id,
+      paymentStatus: "paid",
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      orders: orders.map(serializeOrder),
+    });
+  } catch (error) {
+    console.error("Get buyer orders error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load your orders.",
+    });
+  }
+};
+
+// BUSINESS ORDER MANAGEMENT
+export const getBusinessOrders = async (req, res) => {
+  try {
+    const userId = req.user._id.toString();
+
+    const isManager =
+      req.workspace.owner.toString() === userId ||
+      req.workspace.members?.some(
+        (member) =>
+          member.user.toString() === userId &&
+          ["owner", "admin"].includes(member.role)
+      );
+
+    if (!isManager) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to manage orders.",
+      });
+    }
+
+    const orders = await Order.find({
+      sellerWorkspace: req.workspace._id,
+      paymentStatus: "paid",
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      orders: orders.map(serializeOrder),
+    });
+  } catch (error) {
+    console.error("Get business orders error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load business orders.",
+    });
+  }
+};
+
+// UPDATE BUSINESS ORDER STATUS
+export const updateBusinessOrderStatus = async (req, res) => {
+  try {
+    const userId = req.user._id.toString();
+
+    const isManager =
+      req.workspace.owner.toString() === userId ||
+      req.workspace.members?.some(
+        (member) =>
+          member.user.toString() === userId &&
+          ["owner", "admin"].includes(member.role)
+      );
+
+    if (!isManager) {
+      return res.status(403).json({
+        success: false,
+        message: "You do not have permission to update orders.",
+      });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID.",
+      });
+    }
+
+    const transitions = {
+      awaiting_seller_confirmation: ["confirmed"],
+      confirmed: ["processing"],
+      processing: ["shipped"],
+      shipped: ["delivered"],
+    };
+
+    const nextStatus = cleanText(req.body?.status, 40);
+
+    const order = await Order.findOne({
+      _id: req.params.orderId,
+      sellerWorkspace: req.workspace._id,
+      paymentStatus: "paid",
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Paid order not found.",
+      });
+    }
+
+    const allowed = transitions[order.status] || [];
+
+    if (!allowed.includes(nextStatus)) {
+      return res.status(409).json({
+        success: false,
+        message: "This order status change is not allowed.",
+      });
+    }
+
+    order.status = nextStatus;
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Order status updated.",
+      order: serializeOrder(order),
+    });
+  } catch (error) {
+    console.error("Update business order error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update this order.",
+    });
+  }
+};

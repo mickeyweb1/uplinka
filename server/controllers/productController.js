@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import { getCloudinary } from "../config/cloudinary.js";
 import SellerApplication from "../models/SellerApplication.js";
+import Checkout from "../models/Checkout.js";
 
 const cleanText = (value, maxLength = 200) => {
   if (typeof value !== "string") return "";
@@ -19,6 +20,7 @@ const serializeProduct = (product) => ({
   price: product.price,
   imageUrl: product.imageUrl || "",
   status: product.status,
+  stockQuantity: product.stockQuantity ?? 0,
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
   hasVariants: Boolean(product.hasVariants),
@@ -171,6 +173,23 @@ const validateProductInput = (body = {}) => {
     }
   }
   const hasVariants = input.hasVariants === true;
+  let stockQuantity = 0;
+
+if (type === "product" && !hasVariants) {
+  stockQuantity = Number(input.stockQuantity);
+
+  if (
+    input.stockQuantity === "" ||
+    input.stockQuantity === null ||
+    input.stockQuantity === undefined ||
+    !Number.isInteger(stockQuantity) ||
+    stockQuantity < 0
+  ) {
+    return {
+      error: "Enter a valid whole-number stock quantity.",
+    };
+  }
+}
 
 let variants = [];
 
@@ -298,6 +317,10 @@ if (hasVariants) {
       description,
       priceMode,
       price,
+      stockQuantity:
+  type === "product" && !hasVariants
+    ? stockQuantity
+    : 0,
       imageUrl,
       hasVariants,
 variants: hasVariants ? variants : [],
@@ -396,6 +419,20 @@ const product = await Product.findOne({
       });
     }
 
+    const hasActiveReservation = await Checkout.exists({
+  status: "pending",
+  inventoryState: "reserved",
+  "inventoryReservations.product": product._id,
+});
+
+if (hasActiveReservation) {
+  return res.status(409).json({
+    success: false,
+    message:
+      "This listing has stock reserved for an active checkout. Try again after the payment is resolved.",
+  });
+}
+
     Object.assign(product, validation.data);
 
     await product.save();
@@ -424,6 +461,20 @@ export const deleteProduct = async (req, res) => {
         message: "Invalid listing ID.",
       });
     }
+
+    const hasActiveReservation = await Checkout.exists({
+  status: "pending",
+  inventoryState: "reserved",
+  "inventoryReservations.product": req.params.productId,
+});
+
+if (hasActiveReservation) {
+  return res.status(409).json({
+    success: false,
+    message:
+      "This listing cannot be deleted while a checkout has reserved its stock.",
+  });
+}
 
     const product = await Product.findOneAndDelete({
   _id: req.params.productId,

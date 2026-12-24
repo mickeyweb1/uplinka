@@ -16,7 +16,7 @@ import {
   BarChart3,
   ClipboardList,
   BadgeCheck,
-  ShoppingBag
+  ShoppingBag,
 } from 'lucide-react'
 
 import Brand from '../common/Brand.jsx'
@@ -41,6 +41,7 @@ const businessLinks = [
   { label: 'Sales & Referrals', path: 'sales', icon: BarChart3 },
   { label: "Jobs", path: "jobs", icon: Briefcase },
 { label: 'Paid Tasks', path: 'work', icon: ClipboardList },
+  { label: "Orders", path: "orders", icon: ShoppingBag },
   { label: 'Business Profile', path: 'profile', icon: Building2 },
   { label: 'Settings', path: 'settings', icon: Settings },
   {

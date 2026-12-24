@@ -35,6 +35,11 @@ const individualItems = [
     path: "/dashboard/individual/tasks-earnings",
     icon: WalletCards,
   },
+{
+  label: "Orders",
+  path: "/dashboard/individual/orders",
+  icon: ShoppingBag,
+},
   {
   label: "Jobs",
   path: "/dashboard/individual/jobs",
@@ -59,6 +64,11 @@ const businessItems = [
     icon: House,
     end: true,
   },
+  {
+  label: "Orders",
+  path: "/dashboard/business/orders",
+  icon: ShoppingBag,
+},
   {
     label: "Products",
     path: "/dashboard/business/products",

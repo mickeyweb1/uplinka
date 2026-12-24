@@ -826,3 +826,61 @@
     padding: 10px;
   }
 }
+
+/* MARKETPLACE SHOPPING CART */
+
+.marketplace-hero__cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  padding: 10px 13px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.marketplace-hero__cart:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.marketplace-hero__cart span {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 20px;
+  padding: 0 5px;
+  background: #fff;
+  color: #123D2D;
+  font-size: 9px;
+}
+
+.marketplace-variant-stock {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.marketplace-modal__actions a,
+.marketplace-modal__actions button {
+  width: 100%;
+  cursor: pointer;
+}
+
+.marketplace-modal__actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.marketplace-modal__actions a:focus-visible,
+.marketplace-modal__actions button:focus-visible,
+.marketplace-card__button:focus-visible {
+  outline: 3px solid rgba(23, 107, 77, 0.25);
+  outline-offset: 3px;
+}

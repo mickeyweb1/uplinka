@@ -22,8 +22,10 @@ import workspaceRoutes from "./routes/workspaceRoutes.js";
 import businessProfileRoutes from "./routes/businessProfileRoutes.js";
 import storefrontRoutes from "./routes/storefrontRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
+import { reconcilePendingCheckouts } from "./controllers/orderController.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import marketplaceRoutes from "./routes/marketplaceRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 
 
 
@@ -64,7 +66,14 @@ const corsOptions = {
 app.use(helmet());
 app.use(cors(corsOptions));
 
-app.use(express.json({ limit: "1mb" }));
+app.use(
+  express.json({
+    limit: "1mb",
+    verify: (req, res, buffer) => {
+      req.rawBody = Buffer.from(buffer);
+    },
+  })
+);
 app.use(cookieParser());
 
 // API health check
@@ -87,6 +96,7 @@ app.use("/api/campaigns", campaignRoutes);
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/campaign-applications", campaignApplicationRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/orders", orderRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/admin/campaigns", adminCampaignRoutes);
 
@@ -104,6 +114,36 @@ const startServer = async () => {
   }
 
   await connectDatabase();
+
+  // Periodically reconcile unresolved marketplace payments.
+let reconciliationRunning = false;
+
+const runCheckoutReconciliation = async () => {
+  if (reconciliationRunning) return;
+
+  reconciliationRunning = true;
+
+  try {
+    await reconcilePendingCheckouts();
+  } catch (error) {
+    console.error(
+      "Checkout reconciliation process error:",
+      error.message
+    );
+  } finally {
+    reconciliationRunning = false;
+  }
+};
+
+// Run once at startup, then every minute.
+const reconciliationTimer = setInterval(
+  runCheckoutReconciliation,
+  60 * 1000
+);
+
+reconciliationTimer.unref?.();
+
+void runCheckoutReconciliation();
 
  app.listen(PORT, "0.0.0.0", () => {
     console.log(`Uplinka server running on port ${PORT}`);

@@ -57,6 +57,7 @@ const emptyForm = {
   category: "",
   categoryOther: "",
   description: "",
+  stockQuantity: "0",
   priceMode: "fixed",
   price: "",
   imageUrl: "",
@@ -89,6 +90,7 @@ function productToForm(product, { asCopy = false } = {}) {
     category: isStandard ? savedCategory : savedCategory ? "Other" : "",
     categoryOther: !isStandard && savedCategory ? savedCategory : "",
     description: product.description || "",
+    stockQuantity: String(product.stockQuantity ?? 0),
     priceMode: product.priceMode || "fixed",
     price: product.priceMode === "fixed" ? String(product.price) : "",
     imageUrl: product.imageUrl || "",
@@ -128,6 +130,21 @@ function validate(form, finalCategory) {
       message: "Add a short description (at least 10 characters).",
     };
   }
+
+  if (
+  form.type === "product" &&
+  !form.hasVariants &&
+  (
+    form.stockQuantity === "" ||
+    !Number.isInteger(Number(form.stockQuantity)) ||
+    Number(form.stockQuantity) < 0
+  )
+) {
+  return {
+    field: "listing-stock",
+    message: "Enter a valid whole-number stock quantity.",
+  };
+}
 
 
 if (form.type === "product" && form.hasVariants) {
@@ -478,6 +495,11 @@ const productData = {
     : null,
   imageUrl: form.imageUrl.trim(),
 
+  stockQuantity:
+  form.type === "product" && !useVariants
+    ? Number(form.stockQuantity)
+    : 0,
+
   hasVariants: useVariants,
 
   variants: useVariants
@@ -584,9 +606,9 @@ const productData = {
           <p className="dashboard-eyebrow">BUSINESS WORKSPACE</p>
           <h2>Products & Services</h2>
           <p>
-            Add what your business offers. Everything you save here stays a
-            private draft until campaigns go live.
-          </p>
+  Manage your business products and services, control inventory,
+  save drafts and publish listings to your storefront and Marketplace.
+</p>
         </div>
 
         <Link to="/dashboard/business" className="business-products-back">
@@ -809,6 +831,29 @@ const productData = {
                   Has sizes, colours or other options
                 </button>
               </div>
+
+              {!form.hasVariants && (
+  <div className="business-product-field">
+    <label htmlFor="listing-stock">
+      Quantity in stock
+    </label>
+
+    <input
+      id="listing-stock"
+      name="stockQuantity"
+      type="number"
+      min="0"
+      step="1"
+      inputMode="numeric"
+      value={form.stockQuantity}
+      onChange={updateField}
+    />
+
+    <span className="business-product-help">
+      How many units are currently available?
+    </span>
+  </div>
+)}
 
               {form.hasVariants && (
                 <div className="business-variant-area">
@@ -1084,6 +1129,12 @@ const productData = {
             <div className="business-product-list__items">
               {filteredProducts.map((product) => {
                 const variantCount = product.hasVariants ? product.variants?.length || 0 : 0;
+              const availableStock =
+  product.type === "product"
+    ? product.hasVariants
+      ? totalStock(product)
+      : Number(product.stockQuantity ?? 0)
+    : null;
                 const isConfirming = confirmingId === product.id;
 
                 return (
@@ -1118,10 +1169,25 @@ const productData = {
       : product.status}
 </span>
                         {variantCount > 0 && (
-                          <span className="business-stock-pill">
-                            {variantCount} {variantCount === 1 ? "variation" : "variations"} · {totalStock(product)} in stock
-                          </span>
-                        )}
+  <span className="business-stock-pill">
+    {variantCount} {variantCount === 1 ? "variation" : "variations"}
+  </span>
+)}
+
+{product.type === "product" && (
+  <span
+    className={
+      "business-stock-pill " +
+      (availableStock > 0
+        ? "is-in-stock"
+        : "is-out-of-stock")
+    }
+  >
+    {availableStock > 0
+      ? `${availableStock} in stock`
+      : "Out of stock"}
+  </span>
+)}
                       </div>
 
                       <h4>{product.name}</h4>
@@ -1156,24 +1222,32 @@ const productData = {
                     </div>
 
                     <div className="business-product-card__actions">
-                      {["draft", "published"].includes(product.status) && (
-  <button
-    type="button"
-    className="business-product-publication-button"
-    disabled={publicationId === product.id}
-    onClick={() => handlePublicationChange(product)}
-    title={
-      product.status === "published"
-        ? "Unpublish product"
-        : "Publish product"
-    }
-  >
-    {publicationId === product.id
-      ? "Please wait..."
-      : product.status === "published"
-        ? "Unpublish"
-        : "Publish"}
-  </button>
+{["draft", "published"].includes(product.status) && (
+  <>
+    <button
+      type="button"
+      className="business-product-publication-button"
+      disabled={publicationId === product.id}
+      onClick={() => handlePublicationChange(product)}
+      title={
+        product.status === "published"
+          ? "Unpublish product"
+          : "Publish product"
+      }
+    >
+      {publicationId === product.id
+        ? "Please wait..."
+        : product.status === "published"
+          ? "Unpublish"
+          : "Publish"}
+    </button>
+
+    {product.status === "published" && (
+      <small className="business-published-edit-note">
+        Unpublish to edit this listing.
+      </small>
+    )}
+  </>
 )}
 
 {product.status === "draft" && (
