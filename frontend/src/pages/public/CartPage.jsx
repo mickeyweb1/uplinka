@@ -43,14 +43,15 @@ const personalWorkspace =
     updateQuantity,
   } = useCart();
 
-  const [delivery, setDelivery] = useState({
-    recipientName: user?.name || "",
-    phone: "",
-    address: "",
-    city: "",
-    state: "",
-    note: "",
-  });
+const [delivery, setDelivery] = useState({
+  recipientName: user?.name || "",
+  phone: "",
+  contactPhone: "",
+  address: "",
+  city: "",
+  state: "",
+  note: "",
+});
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false);
@@ -346,7 +347,7 @@ async function handleCheckout(event) {
                 </label>
 
                 <label>
-                  Phone number
+                  Recipient phone number
                   <input
                     name="phone"
                     type="tel"
@@ -356,6 +357,24 @@ async function handleCheckout(event) {
                     required
                   />
                 </label>
+
+                <label>
+  Your contact number (optional)
+
+  <input
+    name="contactPhone"
+    type="tel"
+    value={delivery.contactPhone}
+    onChange={updateDelivery}
+    maxLength={30}
+    placeholder="Your own phone number"
+  />
+
+  <small>
+    Sellers can use this number to contact you about your order.
+    It will be shared with the sellers handling your purchase.
+  </small>
+</label>
 
                 <label>
                   Delivery address
