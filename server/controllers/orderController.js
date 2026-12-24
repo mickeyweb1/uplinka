@@ -84,6 +84,12 @@ function serializeOrder(order) {
     totalKobo: order.totalKobo,
     currency: order.currency,
     paymentStatus: order.paymentStatus,
+    sellerContactPhone:
+  order.sellerContactPhone ||
+  order.sellerWorkspace?.businessProfile?.phone ||
+  order.sellerWorkspace?.businessProfile?.whatsappNumber ||
+  order.sellerWorkspace?.phone ||
+  "",
     status: order.status,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
@@ -355,6 +361,7 @@ export const initializeCheckout = async (req, res) => {
       recipientName: cleanText(deliveryInput.recipientName, 100),
       phone: cleanText(deliveryInput.phone, 30),
       address: cleanText(deliveryInput.address, 300),
+      contactPhone: cleanText(deliveryInput.contactPhone, 30),
       city: cleanText(deliveryInput.city, 80),
       state: cleanText(deliveryInput.state, 80),
       note: cleanText(deliveryInput.note, 500),
@@ -436,7 +443,7 @@ export const initializeCheckout = async (req, res) => {
       type: "business",
       isActive: true,
     })
-      .select("name storeSlug businessProfile")
+     .select("name storeSlug businessProfile phone")
       .lean();
 
     const workspaceMap = new Map(
@@ -670,6 +677,11 @@ try {
 
       buyer: req.user._id,
       buyerWorkspace: req.workspace._id,
+      sellerContactPhone:
+  group.workspace.businessProfile?.phone ||
+  group.workspace.businessProfile?.whatsappNumber ||
+  group.workspace.phone ||
+  "",
 
       sellerWorkspace: group.workspace._id,
 
@@ -1131,13 +1143,14 @@ export const reconcilePendingCheckouts = async () => {
 };
 
 // BUYER ORDER HISTORY
+// BUYER ORDER HISTORY — ALL WORKSPACES
 export const getMyOrders = async (req, res) => {
   try {
     const orders = await Order.find({
       buyer: req.user._id,
-      buyerWorkspace: req.workspace._id,
       paymentStatus: "paid",
     })
+      .populate("sellerWorkspace", "phone businessProfile")
       .sort({ createdAt: -1 })
       .lean();
 

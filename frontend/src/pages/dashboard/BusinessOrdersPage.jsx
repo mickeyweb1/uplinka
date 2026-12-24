@@ -418,9 +418,16 @@ if (loading && !isPurchases) {
                     </p>
 
                     <p>
-                      <span className="delivery-label">Phone:</span>
-                      {order.delivery?.phone}
-                    </p>
+  <span className="delivery-label">Recipient phone:</span>
+  {order.delivery?.phone}
+</p>
+
+{order.delivery?.contactPhone && (
+  <p>
+    <span className="delivery-label">Customer contact:</span>
+    {order.delivery.contactPhone}
+  </p>
+)}
 
                     {order.delivery?.note && (
                       <p>

@@ -297,3 +297,20 @@
     font-size: 14px;
   }
 }
+
+.individual-order-card__seller-contact {
+  width: fit-content;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.individual-order-card__seller-contact:hover {
+  text-decoration: underline;
+}
+
+.individual-order-card__no-contact {
+  color: var(--muted);
+  font-size: 11px;
+}

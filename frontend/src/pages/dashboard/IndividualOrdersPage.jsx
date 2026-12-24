@@ -141,9 +141,22 @@ function IndividualOrdersPage({ embedded = false }) {
               </div>
 
               <div className="individual-order-card__seller">
-                <span>Sold by</span>
-                <strong>{order.sellerName}</strong>
-              </div>
+  <span>Sold by</span>
+  <strong>{order.sellerName}</strong>
+
+  {order.sellerContactPhone ? (
+    <a
+      className="individual-order-card__seller-contact"
+      href={`tel:${order.sellerContactPhone}`}
+    >
+      Contact seller: {order.sellerContactPhone}
+    </a>
+  ) : (
+    <span className="individual-order-card__no-contact">
+      Seller contact number unavailable.
+    </span>
+  )}
+</div>
 
               <div className="individual-order-card__items">
                 {(order.items || []).map((item, index) => (
