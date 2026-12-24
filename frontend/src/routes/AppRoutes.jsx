@@ -14,7 +14,7 @@ import {
   BusinessesPage,
   OrganisationsPage,
 } from '../pages/public/InfoPages.jsx'
-
+import IndividualOrdersPage from "../pages/dashboard/IndividualOrdersPage.jsx";
 import LoginPage from '../pages/auth/LoginPage.jsx'
 import SignupPage from "../pages/auth/SignupPage.jsx";
 import AdminLoginPage from "../pages/admin/AdminLoginPage.jsx";
@@ -61,6 +61,7 @@ function AppRoutes() {
         <Route path="discover" element={<DiscoverPage />} />
         <Route path="promotions" element={<PromotionsPage />} />
         <Route path="tasks-earnings" element={<TasksEarningsPage />} />
+        <Route path="orders" element={<IndividualOrdersPage />} />
         <Route path="jobs" element={<IndividualJobsPage />} />
         <Route path=":section" element={<DashboardSectionPage />} />
       </Route>
