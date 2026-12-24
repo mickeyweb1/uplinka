@@ -437,3 +437,46 @@
     width: 100%;
   }
 }
+
+.business-orders__tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.business-orders__tabs button {
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 15px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.business-orders__tabs button.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.business-orders__tabs button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .business-orders__tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .business-orders__tabs button {
+    padding: 9px 6px;
+    font-size: 10px;
+  }
+}
