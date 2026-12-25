@@ -13,6 +13,7 @@ import {
   getBusinessOrders,
   updateBusinessOrderStatus,
   requestOrderCancellation,
+  reviewOrderCancellation,
 } from "../controllers/orderController.js";
 
 const router = express.Router();
@@ -41,6 +42,12 @@ router.get("/my", getMyOrders);
 router.post(
   "/my/:orderId/cancel",
   requestOrderCancellation
+);
+
+router.patch(
+  "/business/:orderId/cancellation",
+  requireBusinessWorkspace,
+  reviewOrderCancellation
 );
 // Seller-side order management remains Business-only.
 router.get(
