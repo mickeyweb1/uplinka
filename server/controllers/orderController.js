@@ -1700,6 +1700,7 @@ export const updateBusinessOrderStatus = async (req, res) => {
   try {
     const userId = req.user._id.toString();
 
+    // Only business owners and admins can update orders.
     const isManager =
       req.workspace.owner.toString() === userId ||
       req.workspace.members?.some(
@@ -1731,19 +1732,25 @@ export const updateBusinessOrderStatus = async (req, res) => {
 
     const nextStatus = cleanText(req.body?.status, 40);
 
-    const order = await Order.findOne({
+    // Find an order belonging to this seller workspace.
+    let order = await Order.findOne({
       _id: req.params.orderId,
       sellerWorkspace: req.workspace._id,
       paymentStatus: "paid",
+      cancellationStatus: {
+        $nin: ["requested", "approved", "cancelled"],
+      },
     });
 
     if (!order) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Paid order not found.",
+        message:
+          "This order is unavailable for status updates. Check its cancellation status.",
       });
     }
 
+    // Validate the requested transition.
     const allowed = transitions[order.status] || [];
 
     if (!allowed.includes(nextStatus)) {
@@ -1753,96 +1760,73 @@ export const updateBusinessOrderStatus = async (req, res) => {
       });
     }
 
+    // Atomic update prevents shipping if cancellation was
+    // requested while this operation was being processed.
+    order = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        sellerWorkspace: req.workspace._id,
+        paymentStatus: "paid",
+        status: order.status,
+        cancellationStatus: {
+          $nin: ["requested", "approved", "cancelled"],
+        },
+      },
+      {
+        $set: {
+          status: nextStatus,
+        },
+      },
+      {
+        new: true,
+      }
+    );
 
-let order = await Order.findOne({
-  _id: req.params.orderId,
-  sellerWorkspace: req.workspace._id,
-  paymentStatus: "paid",
-  cancellationStatus: {
-    $nin: ["requested", "approved", "cancelled"],
-  },
-});
+    if (!order) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "The order changed while you were updating it. Refresh and try again.",
+      });
+    }
 
-if (!order) {
-  return res.status(409).json({
-    success: false,
-    message:
-      "This order is unavailable for status updates. Check its cancellation status.",
-  });
-}
+    // Notify the buyer about the status change.
+    const buyerMessages = {
+      confirmed: {
+        title: "Order confirmed",
+        message: `The seller has confirmed order ${order.orderNumber}.`,
+      },
 
-const allowed = transitions[order.status] || [];
+      processing: {
+        title: "Order being prepared",
+        message: `Order ${order.orderNumber} is now being processed.`,
+      },
 
-if (!allowed.includes(nextStatus)) {
-  return res.status(409).json({
-    success: false,
-    message: "This order status change is not allowed.",
-  });
-}
+      shipped: {
+        title: "Order shipped",
+        message: `Order ${order.orderNumber} has been marked as shipped.`,
+      },
 
-// Atomic update prevents shipping if cancellation was
-// requested while this operation was being processed.
-order = await Order.findOneAndUpdate(
-  {
-    _id: order._id,
-    sellerWorkspace: req.workspace._id,
-    paymentStatus: "paid",
-    status: order.status,
-    cancellationStatus: {
-      $nin: ["requested", "approved", "cancelled"],
-    },
-  },
-  {
-    $set: { status: nextStatus },
-  },
-  { new: true }
-);
+      delivered: {
+        title: "Order delivered",
+        message: `Order ${order.orderNumber} has been marked as delivered.`,
+      },
+    };
 
-if (!order) {
-  return res.status(409).json({
-    success: false,
-    message:
-      "The order changed while you were updating it. Refresh and try again.",
-  });
-}
+    const notification = buyerMessages[nextStatus];
 
-
-const buyerMessages = {
-  confirmed: {
-    title: "Order confirmed",
-    message: `The seller has confirmed order ${order.orderNumber}.`,
-  },
-
-  processing: {
-    title: "Order being prepared",
-    message: `Order ${order.orderNumber} is now being processed.`,
-  },
-
-  shipped: {
-    title: "Order shipped",
-    message: `Order ${order.orderNumber} has been marked as shipped.`,
-  },
-
-  delivered: {
-    title: "Order delivered",
-    message: `Order ${order.orderNumber} has been marked as delivered.`,
-  },
-};
-
-const notification = buyerMessages[nextStatus];
-
-if (notification) {
-  await createNotificationOnce({
-    recipient: order.buyer,
-    workspace: null,
-    order: order._id,
-    type: "order_status",
-    title: notification.title,
-    message: notification.message,
-    href: "/dashboard/individual/orders",
-    dedupeKey: `order-status:${order._id}:${nextStatus}`,
-  });
-}
+    if (notification) {
+      await createNotificationOnce({
+        recipient: order.buyer,
+        workspace: null,
+        order: order._id,
+        type: "order_status",
+        title: notification.title,
+        message: notification.message,
+        href: "/dashboard/individual/orders",
+        dedupeKey: `order-status:${order._id}:${nextStatus}`,
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -1850,7 +1834,10 @@ if (notification) {
       order: serializeOrder(order),
     });
   } catch (error) {
-    console.error("Update business order error:", error.message);
+    console.error(
+      "Update business order error:",
+      error.message
+    );
 
     return res.status(500).json({
       success: false,
