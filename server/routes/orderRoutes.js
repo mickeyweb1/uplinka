@@ -37,6 +37,10 @@ router.post(
 
 router.get("/my", getMyOrders);
 
+router.post(
+  "/my/:orderId/cancel",
+  requestOrderCancellation
+);
 // Seller-side order management remains Business-only.
 router.get(
   "/business",
