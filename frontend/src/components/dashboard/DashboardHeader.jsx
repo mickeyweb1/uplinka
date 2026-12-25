@@ -9,6 +9,7 @@ import {
 
 import WorkspaceSwitcher from "./WorkspaceSwitcher.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import DashboardNotificationCenter from "./DashboardNotificationCenter.jsx";
 
 function DashboardHeader({
   onMenuClick,
@@ -75,9 +76,11 @@ function DashboardHeader({
       </div>
 
       {/* RIGHT */}
-      <div className="dashboard-header__actions">
+<div className="dashboard-header__actions">
 
-        <WorkspaceSwitcher />
+  <DashboardNotificationCenter />
+
+  <WorkspaceSwitcher />
 
         <Link
           to="/"
