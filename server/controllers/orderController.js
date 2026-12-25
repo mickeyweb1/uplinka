@@ -1342,8 +1342,45 @@ export const updateBusinessOrderStatus = async (req, res) => {
       });
     }
 
-    order.status = nextStatus;
-    await order.save();
+order.status = nextStatus;
+await order.save();
+
+const buyerMessages = {
+  confirmed: {
+    title: "Order confirmed",
+    message: `The seller has confirmed order ${order.orderNumber}.`,
+  },
+
+  processing: {
+    title: "Order being prepared",
+    message: `Order ${order.orderNumber} is now being processed.`,
+  },
+
+  shipped: {
+    title: "Order shipped",
+    message: `Order ${order.orderNumber} has been marked as shipped.`,
+  },
+
+  delivered: {
+    title: "Order delivered",
+    message: `Order ${order.orderNumber} has been marked as delivered.`,
+  },
+};
+
+const notification = buyerMessages[nextStatus];
+
+if (notification) {
+  await createNotificationOnce({
+    recipient: order.buyer,
+    workspace: null,
+    order: order._id,
+    type: "order_status",
+    title: notification.title,
+    message: notification.message,
+    href: "/dashboard/individual/orders",
+    dedupeKey: `order-status:${order._id}:${nextStatus}`,
+  });
+}
 
     return res.status(200).json({
       success: true,
