@@ -204,6 +204,10 @@ const orderSchema = new mongoose.Schema(
       ],
       default: "pending",
     },
+    statusBeforeCancellation: {
+  type: String,
+  default: "",
+},
 
     status: {
       type: String,
