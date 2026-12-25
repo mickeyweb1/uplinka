@@ -1753,8 +1753,59 @@ export const updateBusinessOrderStatus = async (req, res) => {
       });
     }
 
-order.status = nextStatus;
-await order.save();
+
+let order = await Order.findOne({
+  _id: req.params.orderId,
+  sellerWorkspace: req.workspace._id,
+  paymentStatus: "paid",
+  cancellationStatus: {
+    $nin: ["requested", "approved", "cancelled"],
+  },
+});
+
+if (!order) {
+  return res.status(409).json({
+    success: false,
+    message:
+      "This order is unavailable for status updates. Check its cancellation status.",
+  });
+}
+
+const allowed = transitions[order.status] || [];
+
+if (!allowed.includes(nextStatus)) {
+  return res.status(409).json({
+    success: false,
+    message: "This order status change is not allowed.",
+  });
+}
+
+// Atomic update prevents shipping if cancellation was
+// requested while this operation was being processed.
+order = await Order.findOneAndUpdate(
+  {
+    _id: order._id,
+    sellerWorkspace: req.workspace._id,
+    paymentStatus: "paid",
+    status: order.status,
+    cancellationStatus: {
+      $nin: ["requested", "approved", "cancelled"],
+    },
+  },
+  {
+    $set: { status: nextStatus },
+  },
+  { new: true }
+);
+
+if (!order) {
+  return res.status(409).json({
+    success: false,
+    message:
+      "The order changed while you were updating it. Refresh and try again.",
+  });
+}
+
 
 const buyerMessages = {
   confirmed: {
