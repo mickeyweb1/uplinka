@@ -24,13 +24,7 @@ const naira = new Intl.NumberFormat("en-NG", {
 });
 
 function CartPage() {
-  const {
-  user,
-  status,
-  activeWorkspace,
-  workspaces,
-  switchWorkspace,
-} = useAuth();
+const { user, status, activeWorkspace } = useAuth();
 
 const personalWorkspace =
   workspaces.find((workspace) => workspace.type === "personal") || null;
@@ -54,7 +48,6 @@ const [delivery, setDelivery] = useState({
 });
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
-  const [isSwitchingWorkspace, setIsSwitchingWorkspace] = useState(false);
   const [error, setError] = useState("");
 
   function updateDelivery(event) {
@@ -65,24 +58,6 @@ const [delivery, setDelivery] = useState({
       [name]: value,
     }));
   }
-
-  async function handleSwitchToPersonal() {
-  if (!personalWorkspace) {
-    setError("No Personal workspace is available on this account.");
-    return;
-  }
-
-  setIsSwitchingWorkspace(true);
-  setError("");
-
-  try {
-    await switchWorkspace(personalWorkspace.id);
-  } catch (err) {
-    setError(err.message || "Unable to switch workspace.");
-  } finally {
-    setIsSwitchingWorkspace(false);
-  }
-}
 
 async function handleCheckout(event) {
   event.preventDefault();
@@ -319,21 +294,6 @@ async function handleCheckout(event) {
       to your Personal workspace.
     </p>
 
-    {personalWorkspace && (
-      <button
-        type="button"
-        className="cart-switch-workspace-button"
-        onClick={handleSwitchToPersonal}
-        disabled={isSwitchingWorkspace}
-      >
-        {isSwitchingWorkspace
-          ? "Switching workspace..."
-          : "Switch to Personal workspace"}
-      </button>
-    )}
-  </div>
-)}
-
               <form onSubmit={handleCheckout} noValidate>
                 <label>
                   Recipient name
@@ -433,11 +393,7 @@ async function handleCheckout(event) {
                <button
   type="submit"
   className="cart-primary-button cart-checkout-button"
-  disabled={
-    isCheckingOut ||
-    status === "checking" ||
-    isSwitchingWorkspace
-  }
+disabled={isCheckingOut || status === "checking"}
 >
   {status === "checking"
     ? "Checking account..."
