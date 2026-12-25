@@ -346,6 +346,24 @@ if (loading && !isPurchases) {
                   <div>
                     <strong>{order.buyerName}</strong>
                     <span>{order.buyerEmail}</span>
+
+                    {order.delivery?.phone && (
+  <a
+    className="business-order-contact"
+    href={`tel:${order.delivery.phone}`}
+  >
+    Recipient: {order.delivery.phone}
+  </a>
+)}
+
+{order.delivery?.contactPhone && (
+  <a
+    className="business-order-contact"
+    href={`tel:${order.delivery.contactPhone}`}
+  >
+    Customer contact: {order.delivery.contactPhone}
+  </a>
+)}
                   </div>
 
                   <strong className="business-order-card__total">
