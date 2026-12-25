@@ -7,6 +7,7 @@ import Product from "../models/Product.js";
 import Notification from "../models/Notification.js";
 import Workspace from "../models/Workspace.js";
 import SellerApplication from "../models/SellerApplication.js";
+import { emitNotificationToUser } from "../realtime/socketServer.js";
 
 const cleanText = (value, maxLength = 300) => {
   return typeof value === "string"
@@ -97,21 +98,47 @@ function serializeOrder(order) {
   };
 }
 
-// CREATE A NOTIFICATION ONLY ONCE
+// CREATE A NOTIFICATION ONCE AND DELIVER IT LIVE
 async function createNotificationOnce(data) {
   try {
-    await Notification.updateOne(
+    const result = await Notification.updateOne(
       { dedupeKey: data.dedupeKey },
       {
         $setOnInsert: data,
       },
       { upsert: true }
     );
+
+    // Only emit when a new notification was actually inserted.
+    // Repeated Paystack callbacks won't send duplicate events.
+    if (result.upsertedCount > 0) {
+      const notification = await Notification.findOne({
+        dedupeKey: data.dedupeKey,
+      }).lean();
+
+      if (notification) {
+        emitNotificationToUser(
+          notification.recipient.toString(),
+          {
+            id: notification._id.toString(),
+            type: notification.type,
+            title: notification.title,
+            message: notification.message,
+            href: notification.href,
+            readAt: notification.readAt,
+            createdAt: notification.createdAt,
+          }
+        );
+      }
+    }
   } catch (error) {
-    // A notification failure must not undo a successful payment
-    // or an order status update.
+    // Never undo a successful payment or order update
+    // because a notification could not be delivered.
     if (error.code !== 11000) {
-      console.error("Notification creation error:", error.message);
+      console.error(
+        "Notification creation error:",
+        error.message
+      );
     }
   }
 }

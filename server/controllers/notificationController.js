@@ -1,5 +1,44 @@
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
+import jwt from "jsonwebtoken";
+
+// ISSUE A SHORT-LIVED TICKET FOR THE SOCKET CONNECTION
+export const createNotificationSocketTicket = async (req, res) => {
+  try {
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: "Authentication service is unavailable.",
+      });
+    }
+
+    const ticket = jwt.sign(
+      {
+        sub: req.user._id.toString(),
+        purpose: "notification_socket",
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "60s",
+        issuer: "uplinka",
+        audience: "uplinka-notifications",
+        algorithm: "HS256",
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      ticket,
+    });
+  } catch (error) {
+    console.error("Socket ticket error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to establish live notifications.",
+    });
+  }
+};
 
 function getNotificationScope(req) {
   const filter = {

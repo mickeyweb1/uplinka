@@ -1,9 +1,19 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
 import { Bell, CheckCheck, X } from "lucide-react";
 
 import { apiRequest } from "../../services/api.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (import.meta.env.DEV
+    ? "http://localhost:5000"
+    : "https://uplinkay.onrender.com");
+
+const IDLE_DISCONNECT_MS = 5 * 60 * 1000;
 
 function formatDate(value) {
   if (!value) return "";
@@ -24,41 +34,195 @@ function DashboardNotificationCenter() {
   const [error, setError] = useState("");
   const [markingAll, setMarkingAll] = useState(false);
 
+  const knownIdsRef = useRef(new Set());
+
   useEffect(() => {
-    let mounted = true;
+    if (!activeWorkspace?.id) return;
+
+    let disposed = false;
+    let idleTimer = null;
+    let lastActivityAt = 0;
+
+    knownIdsRef.current = new Set();
 
     async function loadNotifications() {
-      if (!activeWorkspace) return;
-
       try {
         const result = await apiRequest("/api/notifications");
 
-        if (!mounted) return;
+        if (disposed || !result.success) return;
 
-        if (result.success) {
-          setNotifications(
-            Array.isArray(result.notifications)
-              ? result.notifications
-              : []
-          );
+        const list = Array.isArray(result.notifications)
+          ? result.notifications
+          : [];
 
-          setUnreadCount(Number(result.unreadCount) || 0);
-          setError("");
-        }
+        knownIdsRef.current = new Set(
+          list.map((item) => item.id)
+        );
+
+        setNotifications(list);
+        setUnreadCount(Number(result.unreadCount) || 0);
+        setError("");
       } catch (err) {
-        if (mounted) {
-          setError(err.message || "Notifications unavailable.");
+        if (!disposed) {
+          setError(
+            err.message || "Unable to load notifications."
+          );
         }
       }
     }
 
-    loadNotifications();
+    const socket = io(SOCKET_URL, {
+      autoConnect: false,
+      transports: ["websocket"],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
 
-    const timer = setInterval(loadNotifications, 30000);
+      // A fresh short-lived ticket is requested on every connection,
+      // including automatic reconnections.
+      auth: (callback) => {
+        apiRequest("/api/notifications/socket-ticket", {
+          method: "POST",
+        })
+          .then((result) => {
+            if (!result.ticket) {
+              throw new Error("Socket ticket was not returned.");
+            }
+
+            callback({ ticket: result.ticket });
+          })
+          .catch((err) => {
+            if (!disposed) {
+              setError(
+                err.message || "Unable to authenticate live updates."
+              );
+            }
+
+            callback({});
+          });
+      },
+    });
+
+    socket.on("connect", () => {
+      if (disposed) return;
+
+      setError("");
+      loadNotifications();
+    });
+
+    socket.on("notification:new", (notification) => {
+      if (
+        disposed ||
+        !notification?.id ||
+        knownIdsRef.current.has(notification.id)
+      ) {
+        return;
+      }
+
+      knownIdsRef.current.add(notification.id);
+
+      setNotifications((current) =>
+        [notification, ...current].slice(0, 40)
+      );
+
+      if (!notification.readAt) {
+        setUnreadCount((current) => current + 1);
+      }
+    });
+
+    socket.on("connect_error", () => {
+      if (!disposed) {
+        setError("Reconnecting to live notifications...");
+      }
+    });
+
+    function clearIdleTimer() {
+      if (idleTimer) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    }
+
+    function scheduleIdleDisconnect() {
+      clearIdleTimer();
+
+      idleTimer = window.setTimeout(() => {
+        socket.disconnect();
+      }, IDLE_DISCONNECT_MS);
+    }
+
+    function handleUserActivity() {
+      if (document.visibilityState !== "visible") return;
+
+      // Ignore excessively frequent pointer events.
+      const now = Date.now();
+
+      if (now - lastActivityAt < 1000) return;
+
+      lastActivityAt = now;
+
+      if (!socket.connected && !socket.active) {
+        socket.connect();
+      }
+
+      scheduleIdleDisconnect();
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        clearIdleTimer();
+        socket.disconnect();
+        return;
+      }
+
+      lastActivityAt = 0;
+      handleUserActivity();
+    }
+
+    const activityEvents = [
+      "pointerdown",
+      "pointermove",
+      "keydown",
+      "touchstart",
+      "wheel",
+    ];
+
+    activityEvents.forEach((eventName) => {
+      window.addEventListener(
+        eventName,
+        handleUserActivity,
+        { passive: true }
+      );
+    });
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    // Connect when the dashboard first becomes active.
+    handleUserActivity();
 
     return () => {
-      mounted = false;
-      clearInterval(timer);
+      disposed = true;
+
+      clearIdleTimer();
+
+      activityEvents.forEach((eventName) => {
+        window.removeEventListener(
+          eventName,
+          handleUserActivity
+        );
+      });
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+
+      socket.removeAllListeners();
+      socket.disconnect();
     };
   }, [activeWorkspace?.id]);
 
@@ -80,7 +244,9 @@ function DashboardNotificationCenter() {
 
         setUnreadCount((current) => Math.max(0, current - 1));
       } catch (err) {
-        setError(err.message || "Unable to mark notification as read.");
+        setError(
+          err.message || "Unable to mark notification as read."
+        );
       }
     }
 
@@ -116,7 +282,9 @@ function DashboardNotificationCenter() {
       setUnreadCount(0);
       setError("");
     } catch (err) {
-      setError(err.message || "Unable to update notifications.");
+      setError(
+        err.message || "Unable to update notifications."
+      );
     } finally {
       setMarkingAll(false);
     }
@@ -128,7 +296,9 @@ function DashboardNotificationCenter() {
         type="button"
         className="dashboard-notifications__trigger"
         onClick={() => setIsOpen((current) => !current)}
-        aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+        aria-label={`Notifications${
+          unreadCount ? `, ${unreadCount} unread` : ""
+        }`}
         aria-expanded={isOpen}
       >
         <Bell size={19} />
@@ -145,9 +315,7 @@ function DashboardNotificationCenter() {
           <div className="dashboard-notifications__heading">
             <div>
               <strong>Notifications</strong>
-              <span>
-                {unreadCount} unread
-              </span>
+              <span>{unreadCount} unread</span>
             </div>
 
             <button

@@ -27,12 +27,15 @@ import { reconcilePendingCheckouts } from "./controllers/orderController.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import marketplaceRoutes from "./routes/marketplaceRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import { createServer } from "node:http";
+import { initializeSocketServer } from "./realtime/socketServer.js";
 
 
 
 dotenv.config();
 
 const app = express();
+const httpServer = createServer(app);
 
 // Allowed frontend addresses
 const allowedOrigins = (
@@ -147,11 +150,13 @@ reconciliationTimer.unref?.();
 
 void runCheckoutReconciliation();
 
- app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Uplinka server running on port ${PORT}`);
+// Attach Socket.IO to the same HTTP server as Express.
+initializeSocketServer(httpServer, allowedOrigins);
 
-    console.log("Allowed frontend origins:", allowedOrigins);
-  });
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`Uplinka server running on port ${PORT}`);
+  console.log("Allowed frontend origins:", allowedOrigins);
+});
 };
 
 startServer().catch((error) => {
