@@ -1970,107 +1970,93 @@ export const reviewOrderCancellation = async (req, res) => {
       });
     }
 
+    // Only business owners and admins can review cancellations.
     const userId = req.user._id.toString();
 
     const isManager =
       req.workspace.owner.toString() === userId ||
       req.workspace.members?.some(
         (member) =>
-          member.user.toString() === userId &&
+          member.user?.toString() === userId &&
           ["owner", "admin"].includes(member.role)
       );
 
     if (!isManager) {
       return res.status(403).json({
         success: false,
-        message: "Only business owners and admins can review cancellations.",
+        message:
+          "Only business owners and admins can review cancellations.",
       });
     }
 
-    const existingOrder = await Order.findOne({
+    // Orders that have shipped, been delivered, or already
+    // been cancelled cannot enter this refund workflow.
+    const eligibleOrderFilter = {
       _id: orderId,
       sellerWorkspace: req.workspace._id,
       paymentStatus: "paid",
       cancellationStatus: "requested",
-    });
+      status: {
+        $nin: [
+          "shipped",
+          "delivered",
+          "cancelled",
+          "cancellation_pending_refund",
+        ],
+      },
+    };
+
+    const existingOrder = await Order.findOne(
+      eligibleOrderFilter
+    );
 
     if (!existingOrder) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Pending cancellation request not found.",
+        message:
+          "This cancellation request is unavailable or the order can no longer be cancelled.",
       });
     }
 
-    let checkout = null;
-    let refundReference = "";
+    const requestVersion =
+      existingOrder.cancellationRequestedAt?.getTime() ||
+      Date.now();
 
-    if (decision === "approve") {
-      checkout = await Checkout.findById(existingOrder.checkout);
+    // REJECT CANCELLATION
+    if (decision === "reject") {
+      const rejectedOrder = await Order.findOneAndUpdate(
+        eligibleOrderFilter,
+        {
+          $set: {
+            cancellationStatus: "rejected",
+            cancellationReviewedAt: new Date(),
+            cancellationReviewedBy: req.user._id,
+            cancellationReviewNote: reviewNote,
+          },
+        },
+        { new: true }
+      );
 
-      if (
-        !checkout ||
-        checkout.status !== "paid" ||
-        (!checkout.paystackTransactionId && !checkout.reference)
-      ) {
+      if (!rejectedOrder) {
         return res.status(409).json({
           success: false,
-          message: "The original payment record is unavailable. Contact support.",
+          message:
+            "This cancellation request has already been reviewed.",
         });
       }
 
-      refundReference = `uplinka-${randomUUID()}`;
-    }
-
-    const update = {
-      cancellationStatus:
-        decision === "approve" ? "approved" : "rejected",
-      cancellationReviewedAt: new Date(),
-      cancellationReviewedBy: req.user._id,
-      cancellationReviewNote: reviewNote,
-    };
-
-    if (decision === "approve") {
-      update.refundStatus = "initiating";
-      update.refundReference = refundReference;
-      update.refundAmountKobo = existingOrder.totalKobo;
-      update.statusBeforeCancellation = existingOrder.status;
-      update.paymentStatus = "refund_pending";
-      update.status = "cancellation_pending_refund";
-      update.refundFailureReason = "";
-    }
-
-    // Only one manager can review a request.
-    const order = await Order.findOneAndUpdate(
-      {
-        _id: orderId,
-        sellerWorkspace: req.workspace._id,
-        paymentStatus: "paid",
-        cancellationStatus: "requested",
-      },
-      { $set: update },
-      { new: true }
-    );
-
-    if (!order) {
-      return res.status(409).json({
-        success: false,
-        message: "This cancellation request has already been reviewed.",
-      });
-    }
-
-    // Rejection: notify the buyer and stop here.
-    if (decision === "reject") {
       await createNotificationOnce({
-        recipient: order.buyer,
+        recipient: rejectedOrder.buyer,
         workspace: null,
-        order: order._id,
+        order: rejectedOrder._id,
         type: "order_cancel_update",
         title: "Cancellation request rejected",
         message: reviewNote
-          ? `Your cancellation request for order ${order.orderNumber} was rejected: ${reviewNote}`
-          : `Your cancellation request for order ${order.orderNumber} was rejected.`,
+          ? `Your cancellation request for order ${rejectedOrder.orderNumber} was rejected: ${reviewNote}`
+          : `Your cancellation request for order ${rejectedOrder.orderNumber} was rejected.`,
         href: "/dashboard/individual/orders",
-        dedupeKey: `cancel-rejected:${order._id}`,
+        dedupeKey:
+          `cancel-rejected:${rejectedOrder._id}:${requestVersion}`,
       });
 
       return res.status(200).json({
@@ -2079,7 +2065,58 @@ export const reviewOrderCancellation = async (req, res) => {
       });
     }
 
-    // Approval: initiate a partial refund for this seller's order only.
+    // APPROVAL: CHECK THE ORIGINAL CHECKOUT PAYMENT.
+    const checkout = await Checkout.findById(
+      existingOrder.checkout
+    );
+
+    if (
+      !checkout ||
+      checkout.status !== "paid" ||
+      (!checkout.paystackTransactionId && !checkout.reference)
+    ) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "The original payment record is unavailable. Contact support.",
+      });
+    }
+
+    const refundReference = `uplinka-${randomUUID()}`;
+
+    // Atomically claim this cancellation request.
+    // This prevents two managers from starting two refunds.
+    const order = await Order.findOneAndUpdate(
+      eligibleOrderFilter,
+      {
+        $set: {
+          cancellationStatus: "approved",
+          cancellationReviewedAt: new Date(),
+          cancellationReviewedBy: req.user._id,
+          cancellationReviewNote: reviewNote,
+
+          refundStatus: "initiating",
+          refundReference,
+          refundAmountKobo: existingOrder.totalKobo,
+          refundFailureReason: "",
+
+          statusBeforeCancellation: existingOrder.status,
+          paymentStatus: "refund_pending",
+          status: "cancellation_pending_refund",
+        },
+      },
+      { new: true }
+    );
+
+    if (!order) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This cancellation request has already been reviewed.",
+      });
+    }
+
+    // START THE REFUND WITH PAYSTACK.
     let refundResult;
 
     try {
@@ -2096,7 +2133,29 @@ export const reviewOrderCancellation = async (req, res) => {
         },
       });
     } catch (error) {
-      if (error.paystackApiRejected) {
+      // A duplicate reference may mean Paystack already received
+      // the original request. Check before treating it as a failure.
+      if (error.paystackHttpStatus === 409) {
+        try {
+          refundResult = await paystackRequest(
+            `/refund?reference=${encodeURIComponent(refundReference)}`
+          );
+        } catch (lookupError) {
+          console.error(
+            "Refund lookup after duplicate response failed:",
+            lookupError.message
+          );
+
+          // Do not start another refund while the result is uncertain.
+          return res.status(202).json({
+            success: true,
+            message:
+              "Refund status is being reconciled. Do not submit another refund request.",
+          });
+        }
+      } else if (error.paystackApiRejected) {
+        // Paystack definitively rejected the request.
+        // Restore the order state so the seller can retry.
         await Order.updateOne(
           {
             _id: order._id,
@@ -2105,10 +2164,14 @@ export const reviewOrderCancellation = async (req, res) => {
           },
           {
             $set: {
+              cancellationStatus: "requested",
               refundStatus: "failed",
               paymentStatus: "paid",
               status: existingOrder.status,
-              refundFailureReason: cleanText(error.message, 300),
+              refundFailureReason: cleanText(
+                error.message,
+                300
+              ),
             },
           }
         );
@@ -2119,73 +2182,108 @@ export const reviewOrderCancellation = async (req, res) => {
           order: order._id,
           type: "order_refund",
           title: "Refund could not be started",
-          message: `The refund for order ${order.orderNumber} could not be started. Please contact support.`,
+          message:
+            `The refund for order ${order.orderNumber} could not be started. The seller can review the request again.`,
           href: "/dashboard/individual/orders",
-          dedupeKey: `refund-start-failed:${order._id}`,
+          dedupeKey:
+            `refund-start-failed:${order._id}:${refundReference}`,
         });
 
         return res.status(502).json({
           success: false,
-          message: "Paystack rejected the refund request. No refund was confirmed.",
+          message:
+            "Paystack rejected the refund request. The cancellation request is available for another review.",
+        });
+      } else {
+        // A timeout or network error does not prove that Paystack
+        // rejected the request. Keep it in initiating state.
+        console.error(
+          "Refund initiation result is uncertain:",
+          error.message
+        );
+
+        return res.status(202).json({
+          success: true,
+          message:
+            "Refund initiation is awaiting confirmation. Do not submit another refund request.",
         });
       }
+    }
 
-      // A network timeout can happen after Paystack receives the request.
-      // Keep the reference and initiating state for safe reconciliation.
-      console.error("Refund initiation uncertain:", error.message);
-
+    if (!refundResult?.data) {
       return res.status(202).json({
         success: true,
         message:
-          "Cancellation approved. Refund initiation is awaiting confirmation. Do not submit another refund request.",
+          "Paystack received the request, but confirmation is still pending. Do not submit another refund request.",
       });
     }
 
-    const paystackStatus = refundResult.data?.status;
-const statusMap = {
-  pending: "pending",
-  processing: "processing",
-  "needs-attention": "needs_attention",
-};
+    const statusMap = {
+      pending: "pending",
+      processing: "processing",
+      "needs-attention": "needs_attention",
+    };
 
-const refundStatus =
-  statusMap[refundResult.data?.status] || "pending";
+    const returnedStatus = cleanText(
+      refundResult.data.status,
+      40
+    ).toLowerCase();
 
-    await Order.updateOne(
+    const refundStatus =
+      statusMap[returnedStatus] || "pending";
+
+    // Do not mark an order as refunded here.
+    // The refund.processed webhook handles final confirmation
+    // and one-time inventory restoration.
+    const updatedOrder = await Order.findOneAndUpdate(
       {
         _id: order._id,
         refundReference,
-         refundStatus: "initiating",
+        refundStatus: "initiating",
       },
       {
         $set: {
           refundStatus,
-          paystackRefundId: refundResult.data?.id || null,
+          paystackRefundId:
+            refundResult.data.id || null,
         },
-      }
+      },
+      { new: true }
     );
 
-    await createNotificationOnce({
-      recipient: order.buyer,
-      workspace: null,
-      order: order._id,
-      type: "order_refund",
-      title: "Refund initiated",
-      message: `The seller approved cancellation of order ${order.orderNumber}. Your refund is being processed.`,
-      href: "/dashboard/individual/orders",
-      dedupeKey: `refund-initiated:${order._id}`,
-    });
+    const latestOrder =
+      updatedOrder || await Order.findById(order._id);
+
+    if (latestOrder?.refundStatus !== "processed") {
+      await createNotificationOnce({
+        recipient: order.buyer,
+        workspace: null,
+        order: order._id,
+        type: "order_refund",
+        title: "Refund initiated",
+        message:
+          `The seller approved cancellation of order ${order.orderNumber}. Your refund is being processed.`,
+        href: "/dashboard/individual/orders",
+        dedupeKey:
+          `refund-initiated:${order._id}:${refundReference}`,
+      });
+    }
 
     return res.status(200).json({
       success: true,
-      message: "Cancellation approved and refund initiated.",
+      message:
+        "Cancellation approved and refund initiated.",
     });
   } catch (error) {
-    console.error("Cancellation review error:", error.message);
+    console.error(
+      "Cancellation review error:",
+      error.message
+    );
 
     return res.status(500).json({
       success: false,
-      message: "Unable to review this cancellation request.",
+      message:
+        "Unable to review this cancellation request.",
     });
   }
 };
