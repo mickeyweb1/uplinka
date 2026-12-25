@@ -4,6 +4,7 @@ import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
 import Checkout from "../models/Checkout.js";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
+import Notification from "../models/Notification.js";
 import Workspace from "../models/Workspace.js";
 import SellerApplication from "../models/SellerApplication.js";
 
@@ -94,6 +95,76 @@ function serializeOrder(order) {
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
+}
+
+// CREATE A NOTIFICATION ONLY ONCE
+async function createNotificationOnce(data) {
+  try {
+    await Notification.updateOne(
+      { dedupeKey: data.dedupeKey },
+      {
+        $setOnInsert: data,
+      },
+      { upsert: true }
+    );
+  } catch (error) {
+    // A notification failure must not undo a successful payment
+    // or an order status update.
+    if (error.code !== 11000) {
+      console.error("Notification creation error:", error.message);
+    }
+  }
+}
+
+// NOTIFY SELLER MANAGERS AFTER PAYMENT
+async function notifySellersOfPaidCheckout(checkoutId) {
+  try {
+    const orders = await Order.find({
+      checkout: checkoutId,
+      paymentStatus: "paid",
+    })
+      .populate("sellerWorkspace", "owner members")
+      .lean();
+
+    for (const order of orders) {
+      const workspace = order.sellerWorkspace;
+
+      if (!workspace?._id) continue;
+
+      const recipients = new Set();
+
+      if (workspace.owner) {
+        recipients.add(workspace.owner.toString());
+      }
+
+      for (const member of workspace.members || []) {
+        if (
+          ["owner", "admin"].includes(member.role) &&
+          member.user
+        ) {
+          recipients.add(member.user.toString());
+        }
+      }
+
+      for (const recipientId of recipients) {
+        await createNotificationOnce({
+          recipient: recipientId,
+          workspace: workspace._id,
+          order: order._id,
+          type: "order_paid",
+          title: "New paid order",
+          message: `A customer has paid for order ${order.orderNumber}.`,
+          href: "/dashboard/business/orders",
+          dedupeKey: `paid-order:${order._id}:${recipientId}`,
+        });
+      }
+    }
+  } catch (error) {
+    console.error(
+      "Seller payment notification error:",
+      error.message
+    );
+  }
 }
 
 // RESERVE INVENTORY ATOMICALLY
@@ -224,14 +295,12 @@ async function markCheckoutPaid(checkout, paymentData) {
 
       if (!current) return;
 
-      // Already committed: safe to process repeated webhook/callbacks.
       if (
         current.status === "paid" &&
         current.inventoryState === "committed"
       ) {
         markedPaid = true;
       } else {
-        // Never fulfil an order whose reservation was released.
         if (
           current.status !== "pending" ||
           current.inventoryState !== "reserved"
@@ -272,11 +341,17 @@ async function markCheckoutPaid(checkout, paymentData) {
         );
       }
     });
-
-    return markedPaid;
   } finally {
     await session.endSession();
   }
+
+  // Send seller alerts after the payment transaction succeeds.
+  // The dedupe key prevents duplicate alerts from repeated callbacks.
+  if (markedPaid) {
+    await notifySellersOfPaidCheckout(checkout._id);
+  }
+
+  return markedPaid;
 }
 
 
