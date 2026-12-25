@@ -216,15 +216,32 @@ function IndividualOrdersPage({ embedded = false }) {
                 )}
               </div>
 
-              <div className="individual-order-card__delivery">
-                <strong>Delivery information</strong>
-                <p>{order.delivery?.recipientName}</p>
-                <p>
-                  {order.delivery?.address}, {order.delivery?.city},{" "}
-                  {order.delivery?.state}
-                </p>
-                <p>{order.delivery?.phone}</p>
-              </div>
+            <div className="individual-order-card__delivery">
+  <strong>Delivery information</strong>
+
+  <p>
+    Recipient: {order.delivery?.recipientName}
+  </p>
+
+  <p>
+    Delivery phone: {order.delivery?.phone}
+  </p>
+
+  {order.delivery?.contactPhone && (
+    <p>
+      Your contact number: {order.delivery.contactPhone}
+    </p>
+  )}
+
+  <p>
+    Address: {order.delivery?.address}, {order.delivery?.city},{" "}
+    {order.delivery?.state}
+  </p>
+
+  {order.delivery?.note && (
+    <p>Note: {order.delivery.note}</p>
+  )}
+</div>
             </article>
           );
         })}
