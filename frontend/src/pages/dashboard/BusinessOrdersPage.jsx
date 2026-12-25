@@ -262,8 +262,6 @@ if (loading && !isPurchases) {
           </strong>
         </article>
       </div>
-      </>
-)}
 
       {error && (
         <div className="business-orders__alert is-error">
@@ -315,6 +313,8 @@ if (loading && !isPurchases) {
                 : "Try changing your search or status filter."}
             </p>
           </div>
+          </>
+)}
         ) : (
           filteredOrders.map((order) => {
             const StatusIcon =
