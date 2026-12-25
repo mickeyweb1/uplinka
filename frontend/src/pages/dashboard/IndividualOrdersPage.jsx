@@ -6,6 +6,7 @@ import {
   Package,
   RefreshCw,
   Truck,
+  PhoneCall
 } from "lucide-react";
 
 import { apiRequest } from "../../services/api.js";
@@ -140,21 +141,31 @@ function IndividualOrdersPage({ embedded = false }) {
                 </span>
               </div>
 
-              <div className="individual-order-card__seller">
-  <span>Sold by</span>
-  <strong>{order.sellerName}</strong>
+<div className="individual-order-card__seller">
+  <div className="individual-order-card__seller-info">
+    <span>Sold by</span>
+    <strong>{order.sellerName}</strong>
+  </div>
 
   {order.sellerContactPhone ? (
-    <a
-      className="individual-order-card__seller-contact"
-      href={`tel:${order.sellerContactPhone}`}
-    >
-      Contact seller: {order.sellerContactPhone}
-    </a>
+    <div className="individual-order-card__seller-contact-card">
+      <div>
+        <span>Seller's business phone</span>
+        <strong>{order.sellerContactPhone}</strong>
+      </div>
+
+      <a
+        href={`tel:${order.sellerContactPhone}`}
+        aria-label={`Call ${order.sellerName}`}
+      >
+        <PhoneCall size={17} />
+        Call seller
+      </a>
+    </div>
   ) : (
-    <span className="individual-order-card__no-contact">
-      Seller contact number unavailable.
-    </span>
+    <p className="individual-order-card__no-contact">
+      This seller has not added a business contact number.
+    </p>
   )}
 </div>
 
