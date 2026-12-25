@@ -302,6 +302,7 @@ if (loading && !isPurchases) {
         </select>
       </div>
 
+
       <div className="business-orders__list">
         {filteredOrders.length === 0 ? (
           <div className="business-orders__empty">
@@ -313,8 +314,6 @@ if (loading && !isPurchases) {
                 : "Try changing your search or status filter."}
             </p>
           </div>
-          </>
-)}
         ) : (
           filteredOrders.map((order) => {
             const StatusIcon =
@@ -484,6 +483,8 @@ if (loading && !isPurchases) {
           })
         )}
       </div>
+      </>
+)}
     </section>
   );
 }
