@@ -1719,20 +1719,20 @@ export const reviewOrderCancellation = async (req, res) => {
     }
 
     const paystackStatus = refundResult.data?.status;
-    const allowedStatuses = [
-      "pending",
-      "processing",
-      "needs_attention",
-    ];
+const statusMap = {
+  pending: "pending",
+  processing: "processing",
+  "needs-attention": "needs_attention",
+};
 
-    const refundStatus = allowedStatuses.includes(paystackStatus)
-      ? paystackStatus
-      : "pending";
+const refundStatus =
+  statusMap[refundResult.data?.status] || "pending";
 
     await Order.updateOne(
       {
         _id: order._id,
         refundReference,
+         refundStatus: "initiating",
       },
       {
         $set: {
