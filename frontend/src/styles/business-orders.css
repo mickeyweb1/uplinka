@@ -492,3 +492,65 @@
 .business-order-contact:hover {
   text-decoration: underline;
 }
+
+.individual-order-card__seller-info {
+  display: grid;
+  gap: 5px;
+}
+
+.individual-order-card__seller-contact-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--page-background);
+}
+
+.individual-order-card__seller-contact-card > div {
+  display: grid;
+  gap: 5px;
+}
+
+.individual-order-card__seller-contact-card > div span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.individual-order-card__seller-contact-card > div strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.individual-order-card__seller-contact-card > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: var(--green-dark);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.individual-order-card__seller-contact-card > a:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 480px) {
+  .individual-order-card__seller-contact-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .individual-order-card__seller-contact-card > a {
+    width: 100%;
+  }
+}
