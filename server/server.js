@@ -17,6 +17,7 @@ import productRoutes from "./routes/productRoutes.js";
 import campaignRoutes from "./routes/campaignRoutes.js";
 import adminCampaignRoutes from "./routes/adminCampaignRoutes.js";
 import opportunityRoutes from "./routes/opportunityRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import campaignApplicationRoutes from "./routes/campaignApplicationRoutes.js";
 import workspaceRoutes from "./routes/workspaceRoutes.js";
 import businessProfileRoutes from "./routes/businessProfileRoutes.js";
@@ -98,6 +99,7 @@ app.use("/api/campaign-applications", campaignApplicationRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin/campaigns", adminCampaignRoutes);
 
 app.use("/api/admin/seller-applications", adminSellerApplicationRoutes);
