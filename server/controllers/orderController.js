@@ -1087,7 +1087,376 @@ function verifyWebhookSignature(req) {
   return false;
 }
 
-// PAYSTACK WEBHOOK
+
+// NOTIFY BUYER AND SELLER ABOUT REFUND STATUS
+async function notifyRefundOrderParties(order, eventName) {
+  const messages = {
+    "refund.needs-attention": {
+      title: "Refund needs attention",
+      message: `The refund for order ${order.orderNumber} needs additional attention before it can continue.`,
+    },
+    "refund.failed": {
+      title: "Refund failed",
+      message: `The refund for order ${order.orderNumber} could not be completed. The cancellation request is open for the seller to review again.`,
+    },
+    "refund.processed": {
+      title: "Refund processed",
+      message: `Paystack has marked the refund for order ${order.orderNumber} as processed. Your bank may take additional time to reflect the funds.`,
+    },
+  };
+
+  const notification = messages[eventName];
+
+  if (!notification) return;
+
+  await createNotificationOnce({
+    recipient: order.buyer,
+    workspace: null,
+    order: order._id,
+    type: "order_refund",
+    title: notification.title,
+    message: notification.message,
+    href: "/dashboard/individual/orders",
+    dedupeKey: `refund-webhook:${order._id}:${eventName}:buyer`,
+  });
+
+  const workspace = await Workspace.findById(order.sellerWorkspace)
+    .select("owner members")
+    .lean();
+
+  const recipients = new Set();
+
+  if (workspace?.owner) {
+    recipients.add(workspace.owner.toString());
+  }
+
+  for (const member of workspace?.members || []) {
+    if (
+      ["owner", "admin"].includes(member.role) &&
+      member.user
+    ) {
+      recipients.add(member.user.toString());
+    }
+  }
+
+  for (const recipientId of recipients) {
+    await createNotificationOnce({
+      recipient: recipientId,
+      workspace: order.sellerWorkspace,
+      order: order._id,
+      type: "order_refund",
+      title: notification.title,
+      message: notification.message,
+      href: "/dashboard/business/orders",
+      dedupeKey: `refund-webhook:${order._id}:${eventName}:${recipientId}`,
+    });
+  }
+}
+
+
+// PROCESS PAYSTACK REFUND EVENTS
+async function processPaystackRefundWebhook(event) {
+  const eventStatuses = {
+    "refund.pending": "pending",
+    "refund.processing": "processing",
+    "refund.needs-attention": "needs_attention",
+    "refund.failed": "failed",
+    "refund.processed": "processed",
+  };
+
+  const nextStatus = eventStatuses[event?.event];
+
+  if (!nextStatus) return;
+
+  const data = event.data || {};
+
+  const refundReference =
+    typeof data.refund_reference === "string"
+      ? data.refund_reference.trim()
+      : "";
+
+  const transactionReference =
+    typeof data.transaction_reference === "string"
+      ? data.transaction_reference.trim()
+      : "";
+
+  const amountKobo = Number(data.amount);
+  const currency = data.currency;
+
+  if (
+    !Number.isSafeInteger(amountKobo) ||
+    amountKobo <= 0 ||
+    currency !== "NGN" ||
+    (!refundReference && !transactionReference)
+  ) {
+    console.warn("Paystack refund webhook has invalid details.");
+    return;
+  }
+
+  let checkout = null;
+
+  if (transactionReference) {
+    checkout = await Checkout.findOne({
+      reference: transactionReference,
+    })
+      .select("_id reference currency")
+      .lean();
+
+    if (!checkout) {
+      console.warn(
+        "Refund webhook transaction was not found:",
+        transactionReference
+      );
+      return;
+    }
+  }
+
+  // Prefer the unique refund reference supplied by Paystack.
+  let order = refundReference
+    ? await Order.findOne({ refundReference })
+    : null;
+
+  // Some Paystack webhook examples have a null refund_reference.
+  // Fall back only when exactly one order matches the transaction
+  // and amount. Never guess when multiple seller orders match.
+  if (!order && !refundReference && checkout) {
+    const candidates = await Order.find({
+      checkout: checkout._id,
+      paymentStatus: "refund_pending",
+      refundAmountKobo: amountKobo,
+      refundStatus: {
+        $in: [
+          "initiating",
+          "pending",
+          "processing",
+          "needs_attention",
+        ],
+      },
+    }).limit(2);
+
+    if (candidates.length !== 1) {
+      console.warn(
+        "Refund webhook could not be matched uniquely:",
+        transactionReference,
+        amountKobo
+      );
+      return;
+    }
+
+    order = candidates[0];
+  }
+
+  if (!order) {
+    console.warn("No order found for Paystack refund webhook.");
+    return;
+  }
+
+  if (
+    order.refundAmountKobo !== amountKobo ||
+    order.currency !== currency
+  ) {
+    console.warn(
+      "Paystack refund amount or currency did not match order:",
+      order.orderNumber
+    );
+    return;
+  }
+
+  if (
+    checkout &&
+    order.checkout.toString() !== checkout._id.toString()
+  ) {
+    console.warn(
+      "Paystack refund transaction did not match order:",
+      order.orderNumber
+    );
+    return;
+  }
+
+  const paystackRefundId =
+    data.id !== undefined && data.id !== null
+      ? Number(data.id)
+      : null;
+
+  // A processed refund is final. Ignore older events arriving late.
+  if (order.refundStatus === "processed") return;
+
+  // A failed refund can only move forward if Paystack later confirms
+  // that it was actually processed.
+  if (
+    order.refundStatus === "failed" &&
+    nextStatus !== "processed" &&
+    nextStatus !== "failed"
+  ) {
+    return;
+  }
+
+  // FINAL SUCCESS: restore this order's product inventory exactly once.
+  if (nextStatus === "processed") {
+    const session = await mongoose.startSession();
+    let processedOrder = null;
+
+    try {
+      await session.withTransaction(async () => {
+        const currentOrder = await Order.findById(order._id)
+          .session(session);
+
+        if (!currentOrder) {
+          throw new Error("Order disappeared during refund processing.");
+        }
+
+        // Already restored by an earlier successful webhook.
+        if (currentOrder.inventoryRestoredAt) {
+          processedOrder = await Order.findOneAndUpdate(
+            {
+              _id: currentOrder._id,
+              inventoryRestoredAt: { $ne: null },
+            },
+            {
+              $set: {
+                refundStatus: "processed",
+                paymentStatus: "refunded",
+                status: "cancelled",
+                cancellationStatus: "cancelled",
+                refundedAt:
+                  currentOrder.refundedAt || new Date(),
+                refundFailureReason: "",
+                ...(paystackRefundId !== null
+                  ? { paystackRefundId }
+                  : {}),
+              },
+            },
+            { new: true, session }
+          );
+
+          return;
+        }
+
+        const restoredAt = new Date();
+
+        // Claim the one-time inventory restoration inside the same
+        // transaction as the product stock updates.
+        const claimedOrder = await Order.findOneAndUpdate(
+          {
+            _id: currentOrder._id,
+            refundReference: currentOrder.refundReference,
+            inventoryRestoredAt: null,
+          },
+          {
+            $set: {
+              refundStatus: "processed",
+              paymentStatus: "refunded",
+              status: "cancelled",
+              cancellationStatus: "cancelled",
+              refundedAt: restoredAt,
+              inventoryRestoredAt: restoredAt,
+              refundFailureReason: "",
+              ...(paystackRefundId !== null
+                ? { paystackRefundId }
+                : {}),
+            },
+          },
+          { new: true, session }
+        );
+
+        if (!claimedOrder) {
+          const latestOrder = await Order.findById(order._id)
+            .session(session);
+
+          if (latestOrder?.inventoryRestoredAt) {
+            processedOrder = latestOrder;
+            return;
+          }
+
+          throw new Error(
+            "Could not safely claim inventory restoration."
+          );
+        }
+
+        // Services do not have stock to restore.
+        for (const item of claimedOrder.items) {
+          if (item.productType !== "product") continue;
+
+          await restoreInventoryItem(
+            {
+              product: item.product,
+              variantId: item.variantId,
+              quantity: item.quantity,
+            },
+            session
+          );
+        }
+
+        processedOrder = claimedOrder;
+      });
+
+      if (!processedOrder) {
+        throw new Error(
+          "Refund transaction completed without an updated order."
+        );
+      }
+    } finally {
+      await session.endSession();
+    }
+
+    await notifyRefundOrderParties(
+      processedOrder,
+      "refund.processed"
+    );
+
+    return;
+  }
+
+  // PENDING, PROCESSING, NEEDS ATTENTION, OR FAILED
+  const update = {
+    refundStatus: nextStatus,
+  };
+
+  if (paystackRefundId !== null) {
+    update.paystackRefundId = paystackRefundId;
+  }
+
+  if (nextStatus === "failed") {
+    update.paymentStatus = "paid";
+    update.status =
+      order.statusBeforeCancellation ||
+      "awaiting_seller_confirmation";
+    update.cancellationStatus = "requested";
+    update.refundFailureReason = cleanText(
+      data.reason || data.message ||
+        "Paystack could not process the refund.",
+      300
+    );
+  } else {
+    update.paymentStatus = "refund_pending";
+  }
+
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      refundReference: order.refundReference,
+      refundStatus: { $nin: ["processed", "failed"] },
+    },
+    { $set: update },
+    { new: true }
+  );
+
+  if (
+    updatedOrder &&
+    [
+      "refund.needs-attention",
+      "refund.failed",
+    ].includes(event.event)
+  ) {
+    await notifyRefundOrderParties(
+      updatedOrder,
+      event.event
+    );
+  }
+}
+
+
+
 export const handlePaystackWebhook = async (req, res) => {
   try {
     if (!verifyWebhookSignature(req)) {
@@ -1096,6 +1465,20 @@ export const handlePaystackWebhook = async (req, res) => {
 
     const event = req.body;
 
+    const refundEvents = new Set([
+      "refund.pending",
+      "refund.processing",
+      "refund.needs-attention",
+      "refund.failed",
+      "refund.processed",
+    ]);
+
+    if (refundEvents.has(event?.event)) {
+      await processPaystackRefundWebhook(event);
+      return res.sendStatus(200);
+    }
+
+    // Keep the existing successful-payment webhook working.
     if (event?.event !== "charge.success") {
       return res.sendStatus(200);
     }
@@ -1128,10 +1511,11 @@ export const handlePaystackWebhook = async (req, res) => {
   } catch (error) {
     console.error("Paystack webhook error:", error.message);
 
-    // A server error allows Paystack to retry the event.
+    // Paystack can retry when the server returns an error.
     return res.sendStatus(500);
   }
 };
+
 
 // RECONCILE CHECKOUTS WITH UNRESOLVED PAYMENTS
 export const reconcilePendingCheckouts = async () => {
