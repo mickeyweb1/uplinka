@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const orderItemSchema = new mongoose.Schema(
@@ -7,46 +8,38 @@ const orderItemSchema = new mongoose.Schema(
       ref: "Product",
       required: true,
     },
-
     variantId: {
       type: String,
       default: "",
     },
-
     productName: {
       type: String,
       required: true,
       trim: true,
     },
-
     productType: {
       type: String,
       enum: ["product", "service"],
       required: true,
     },
-
     imageUrl: {
       type: String,
       default: "",
     },
-
     variantLabel: {
       type: String,
       default: "",
     },
-
     quantity: {
       type: Number,
       required: true,
       min: 1,
     },
-
     unitPriceKobo: {
       type: Number,
       required: true,
       min: 1,
     },
-
     lineTotalKobo: {
       type: Number,
       required: true,
@@ -64,42 +57,36 @@ const deliverySchema = new mongoose.Schema(
       trim: true,
       maxlength: 100,
     },
-
     phone: {
       type: String,
       required: true,
       trim: true,
       maxlength: 30,
     },
-
     contactPhone: {
-  type: String,
-  trim: true,
-  maxlength: 30,
-  default: "",
-},
-
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: "",
+    },
     address: {
       type: String,
       required: true,
       trim: true,
       maxlength: 300,
     },
-
     city: {
       type: String,
       required: true,
       trim: true,
       maxlength: 80,
     },
-
     state: {
       type: String,
       required: true,
       trim: true,
       maxlength: 80,
     },
-
     note: {
       type: String,
       trim: true,
@@ -149,11 +136,11 @@ const orderSchema = new mongoose.Schema(
     },
 
     sellerContactPhone: {
-  type: String,
-  trim: true,
-  maxlength: 30,
-  default: "",
-},
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: "",
+    },
 
     buyerName: {
       type: String,
@@ -208,7 +195,13 @@ const orderSchema = new mongoose.Schema(
 
     paymentStatus: {
       type: String,
-      enum: ["pending", "paid", "failed", "refunded"],
+      enum: [
+        "pending",
+        "paid",
+        "failed",
+        "refund_pending",
+        "refunded",
+      ],
       default: "pending",
     },
 
@@ -221,8 +214,103 @@ const orderSchema = new mongoose.Schema(
         "processing",
         "shipped",
         "delivered",
+        "cancellation_pending_refund",
+        "cancelled",
       ],
       default: "awaiting_payment",
+    },
+
+    // Buyer cancellation request
+    cancellationStatus: {
+      type: String,
+      enum: [
+        "none",
+        "requested",
+        "approved",
+        "rejected",
+        "cancelled",
+      ],
+      default: "none",
+    },
+
+    cancellationReason: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
+
+    cancellationRequestedAt: {
+      type: Date,
+      default: null,
+    },
+
+    cancellationReviewedAt: {
+      type: Date,
+      default: null,
+    },
+
+    cancellationReviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    cancellationReviewNote: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
+
+    // Paystack refund tracking
+    refundStatus: {
+      type: String,
+      enum: [
+        "not_requested",
+        "initiating",
+        "pending",
+        "processing",
+        "needs_attention",
+        "processed",
+        "failed",
+      ],
+      default: "not_requested",
+    },
+
+    refundReference: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    refundAmountKobo: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
+    paystackRefundId: {
+      type: Number,
+      default: null,
+    },
+
+    refundFailureReason: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
+
+    refundedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Prevents stock from being restored more than once.
+    inventoryRestoredAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }
@@ -231,5 +319,6 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ buyer: 1, createdAt: -1 });
 orderSchema.index({ sellerWorkspace: 1, createdAt: -1 });
 orderSchema.index({ checkout: 1 });
+orderSchema.index({ checkout: 1, refundStatus: 1 });
 
 export default mongoose.model("Order", orderSchema);
