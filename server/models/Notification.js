@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const notificationSchema = new mongoose.Schema(
@@ -9,8 +10,6 @@ const notificationSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Business notifications are scoped to a workspace.
-    // Buyer order updates use null so they appear in both workspaces.
     workspace: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Workspace",
@@ -25,7 +24,13 @@ const notificationSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: ["order_paid", "order_status"],
+      enum: [
+        "order_paid",
+        "order_status",
+        "order_cancel_request",
+        "order_cancel_update",
+        "order_refund",
+      ],
       required: true,
     },
 
