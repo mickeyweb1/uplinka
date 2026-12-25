@@ -87,7 +87,7 @@ function IndividualOrdersPage({ embedded = false }) {
 
 <p>
   {embedded
-    ? "View purchases made using this business account."
+    ? "View purchases made across your Personal and Business workspaces."
     : "View your purchases and track their progress."}
 </p>
         </div>
