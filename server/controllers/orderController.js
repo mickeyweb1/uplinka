@@ -1611,6 +1611,7 @@ export const reviewOrderCancellation = async (req, res) => {
       update.refundStatus = "initiating";
       update.refundReference = refundReference;
       update.refundAmountKobo = existingOrder.totalKobo;
+      update.statusBeforeCancellation = existingOrder.status;
       update.paymentStatus = "refund_pending";
       update.status = "cancellation_pending_refund";
       update.refundFailureReason = "";
