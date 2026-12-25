@@ -1423,3 +1423,106 @@ if (notification) {
     });
   }
 };
+
+
+// BUYER REQUESTS ORDER CANCELLATION
+export const requestOrderCancellation = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const reason = cleanText(req.body?.reason, 300);
+
+    if (!mongoose.isValidObjectId(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID.",
+      });
+    }
+
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a cancellation reason.",
+      });
+    }
+
+    // Atomic update prevents two requests from being accepted.
+    const order = await Order.findOneAndUpdate(
+      {
+        _id: orderId,
+        buyer: req.user._id,
+        paymentStatus: "paid",
+        cancellationStatus: "none",
+        status: {
+          $nin: ["shipped", "delivered", "cancelled"],
+        },
+      },
+      {
+        $set: {
+          cancellationStatus: "requested",
+          cancellationReason: reason,
+          cancellationRequestedAt: new Date(),
+        },
+      },
+      { new: true }
+    );
+
+    if (!order) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Order not found, already has a cancellation request, or can no longer be cancelled.",
+      });
+    }
+
+    const workspace = await Workspace.findById(
+      order.sellerWorkspace
+    )
+      .select("owner members")
+      .lean();
+
+    const recipients = new Set();
+
+    if (workspace?.owner) {
+      recipients.add(workspace.owner.toString());
+    }
+
+    for (const member of workspace?.members || []) {
+      if (
+        ["owner", "admin"].includes(member.role) &&
+        member.user
+      ) {
+        recipients.add(member.user.toString());
+      }
+    }
+
+    for (const recipientId of recipients) {
+      await createNotificationOnce({
+        recipient: recipientId,
+        workspace: order.sellerWorkspace,
+        order: order._id,
+        type: "order_cancel_request",
+        title: "Cancellation requested",
+        message: `The buyer requested cancellation of order ${order.orderNumber}.`,
+        href: "/dashboard/business/orders",
+        dedupeKey: `cancel-request:${order._id}:${recipientId}`,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Your cancellation request has been sent to the seller.",
+    });
+  } catch (error) {
+    console.error(
+      "Order cancellation request error:",
+      error.message
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to submit your cancellation request.",
+    });
+  }
+};
+
