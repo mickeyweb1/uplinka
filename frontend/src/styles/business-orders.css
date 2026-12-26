@@ -554,3 +554,190 @@
     width: 100%;
   }
 }
+
+/* CANCELLATION REVIEW */
+
+.business-orders__stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.business-order-cancellation {
+  display: grid;
+  gap: 13px;
+  border: 1px solid #ead9ad;
+  border-radius: 11px;
+  padding: 15px;
+  background: #fffbf0;
+}
+
+.business-order-cancellation__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #946200;
+}
+
+.business-order-cancellation__heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.business-order-cancellation__heading strong {
+  font-size: 13px;
+}
+
+.business-order-cancellation__heading span {
+  color: #826d43;
+  font-size: 11px;
+}
+
+.business-order-cancellation__reason {
+  display: grid;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 11px;
+  background: #fff;
+}
+
+.business-order-cancellation__reason span {
+  color: #826d43;
+  font-size: 10px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.business-order-cancellation__reason p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.business-order-cancellation label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.business-order-cancellation textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.business-order-cancellation textarea:focus {
+  border-color: var(--green);
+}
+
+.business-order-cancellation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.business-order-cancellation__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.business-order-cancellation__actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.business-order-cancellation__actions .is-reject {
+  border: 1px solid #e6b8b2;
+  background: #fff5f3;
+  color: #a33d32;
+}
+
+.business-order-cancellation__actions .is-approve {
+  border: 1px solid var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.business-order-cancellation > small {
+  color: #826d43;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.business-order-refund {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+  background: var(--page-background);
+  color: var(--green-dark);
+  font-size: 11px;
+}
+
+.business-order-refund__heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.business-order-refund > strong {
+  font-size: 13px;
+}
+
+.business-order-refund p {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.business-order-refund.is-rejected {
+  border-color: #e6b8b2;
+  background: #fff5f3;
+  color: #a33d32;
+}
+
+.business-order-card__footer > span strong.is-refunded {
+  color: #267044;
+}
+
+@media (max-width: 900px) {
+  .business-orders__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .business-order-cancellation {
+    padding: 12px;
+  }
+
+  .business-order-cancellation__actions {
+    flex-direction: column;
+  }
+
+  .business-order-cancellation__actions button {
+    width: 100%;
+  }
+}
