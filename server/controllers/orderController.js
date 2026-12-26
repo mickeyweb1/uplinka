@@ -76,23 +76,42 @@ function serializeOrder(order) {
   return {
     id: order._id.toString(),
     orderNumber: order.orderNumber,
+
     sellerName: order.sellerName,
     buyerName: order.buyerName,
     buyerEmail: order.buyerEmail,
+
     items: order.items,
     delivery: order.delivery,
+
     subtotalKobo: order.subtotalKobo,
     deliveryFeeKobo: order.deliveryFeeKobo,
     totalKobo: order.totalKobo,
     currency: order.currency,
+
     paymentStatus: order.paymentStatus,
-    sellerContactPhone:
-  order.sellerContactPhone ||
-  order.sellerWorkspace?.businessProfile?.phone ||
-  order.sellerWorkspace?.businessProfile?.whatsappNumber ||
-  order.sellerWorkspace?.phone ||
-  "",
     status: order.status,
+
+    sellerContactPhone:
+      order.sellerContactPhone ||
+      order.sellerWorkspace?.businessProfile?.phone ||
+      order.sellerWorkspace?.businessProfile?.whatsappNumber ||
+      order.sellerWorkspace?.phone ||
+      "",
+
+    // Cancellation information
+    cancellationStatus: order.cancellationStatus || "none",
+    cancellationReason: order.cancellationReason || "",
+    cancellationRequestedAt: order.cancellationRequestedAt || null,
+    cancellationReviewedAt: order.cancellationReviewedAt || null,
+    cancellationReviewNote: order.cancellationReviewNote || "",
+
+    // Refund information
+    refundStatus: order.refundStatus || "not_requested",
+    refundAmountKobo: order.refundAmountKobo || 0,
+    refundFailureReason: order.refundFailureReason || "",
+    refundedAt: order.refundedAt || null,
+
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
@@ -1628,13 +1647,15 @@ export const reconcilePendingCheckouts = async () => {
   }
 };
 
+
 // BUYER ORDER HISTORY
-// BUYER ORDER HISTORY — ALL WORKSPACES
 export const getMyOrders = async (req, res) => {
   try {
     const orders = await Order.find({
       buyer: req.user._id,
-      paymentStatus: "paid",
+      paymentStatus: {
+        $in: ["paid", "refund_pending", "refunded"],
+      },
     })
       .populate("sellerWorkspace", "phone businessProfile")
       .sort({ createdAt: -1 })
@@ -1653,6 +1674,7 @@ export const getMyOrders = async (req, res) => {
     });
   }
 };
+
 
 // BUSINESS ORDER MANAGEMENT
 export const getBusinessOrders = async (req, res) => {
@@ -1676,7 +1698,9 @@ export const getBusinessOrders = async (req, res) => {
 
     const orders = await Order.find({
       sellerWorkspace: req.workspace._id,
-      paymentStatus: "paid",
+      paymentStatus: {
+        $in: ["paid", "refund_pending", "refunded"],
+      },
     })
       .sort({ createdAt: -1 })
       .lean();
@@ -1867,22 +1891,50 @@ export const requestOrderCancellation = async (req, res) => {
       });
     }
 
-    // Atomic update prevents two requests from being accepted.
+    const requestedAt = new Date();
+
+    // Allow a fresh request when the seller rejected
+    // the previous request.
     const order = await Order.findOneAndUpdate(
       {
         _id: orderId,
         buyer: req.user._id,
         paymentStatus: "paid",
-        cancellationStatus: "none",
+
+        cancellationStatus: {
+          $in: ["none", "rejected"],
+        },
+
+        // Never allow a new request while a refund
+        // is already being processed or completed.
+        refundStatus: {
+          $nin: [
+            "initiating",
+            "pending",
+            "processing",
+            "needs_attention",
+            "processed",
+          ],
+        },
+
         status: {
-          $nin: ["shipped", "delivered", "cancelled"],
+          $nin: [
+            "shipped",
+            "delivered",
+            "cancelled",
+            "cancellation_pending_refund",
+          ],
         },
       },
       {
         $set: {
           cancellationStatus: "requested",
           cancellationReason: reason,
-          cancellationRequestedAt: new Date(),
+          cancellationRequestedAt: requestedAt,
+
+          cancellationReviewedAt: null,
+          cancellationReviewedBy: null,
+          cancellationReviewNote: "",
         },
       },
       { new: true }
@@ -1892,7 +1944,7 @@ export const requestOrderCancellation = async (req, res) => {
       return res.status(409).json({
         success: false,
         message:
-          "Order not found, already has a cancellation request, or can no longer be cancelled.",
+          "This order cannot be cancelled, or it already has an active cancellation or refund request.",
       });
     }
 
@@ -1917,6 +1969,10 @@ export const requestOrderCancellation = async (req, res) => {
       }
     }
 
+    const requestVersion =
+      order.cancellationRequestedAt?.getTime() ||
+      requestedAt.getTime();
+
     for (const recipientId of recipients) {
       await createNotificationOnce({
         recipient: recipientId,
@@ -1924,9 +1980,13 @@ export const requestOrderCancellation = async (req, res) => {
         order: order._id,
         type: "order_cancel_request",
         title: "Cancellation requested",
-        message: `The buyer requested cancellation of order ${order.orderNumber}.`,
+        message:
+          `The buyer requested cancellation of order ${order.orderNumber}. Reason: ${reason}`,
         href: "/dashboard/business/orders",
-        dedupeKey: `cancel-request:${order._id}:${recipientId}`,
+
+        // Each new request gets its own notification.
+        dedupeKey:
+          `cancel-request:${order._id}:${recipientId}:${requestVersion}`,
       });
     }
 
