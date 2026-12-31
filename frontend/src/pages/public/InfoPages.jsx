@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -19,10 +20,13 @@ import {
 
 import PublicLayout from '../../layouts/PublicLayout.jsx'
 import Button from '../../components/common/Button.jsx'
+import Reveal, { MediaBackdrop, MediaImage } from '../../components/common/Reveal.jsx'
 
-function PageIntro({ eyebrow, title, highlight, description }) {
+function PageIntro({ eyebrow, title, highlight, description, image = '/media/page-hero.jpg' }) {
   return (
-    <section className="info-hero">
+    <section className="info-hero info-hero--media">
+      <MediaBackdrop image={image} />
+
       <div className="container">
         <p className="section-eyebrow">{eyebrow}</p>
 
@@ -89,10 +93,18 @@ function PageCTA({
    ABOUT PAGE
 ========================= */
 
+const roadmap = [
+  { icon: UsersRound, stage: 'Part 1', title: 'Accounts and profiles', text: 'Individual and Business accounts with simple profiles that carry across the platform.' },
+  { icon: ShoppingBag, stage: 'Part 2', title: 'Products and storefronts', text: 'Businesses list products and services, and customers can browse and buy.' },
+  { icon: Megaphone, stage: 'Part 3', title: 'Promotion and referrals', text: 'Campaigns with clear terms, so promoters know what they are agreeing to.' },
+  { icon: BriefcaseBusiness, stage: 'Part 4', title: 'Tasks and jobs', text: 'Paid tasks and vacancies with stated requirements and payment terms.' },
+]
+
 export function AboutPage() {
   return (
     <PublicLayout>
       <PageIntro
+        image="/media/about-hero.jpg"
         eyebrow="About Uplinka"
         title="Making opportunities"
         highlight="more accessible."
@@ -232,6 +244,63 @@ export function AboutPage() {
               and individuals can collaborate and grow.
             </p>
           </article>
+        </div>
+      </section>
+
+      {/* Story with photo */}
+      <section className="info-section">
+        <div className="container info-split info-split--photo">
+          <Reveal>
+            <p className="section-eyebrow">Built for Nigeria</p>
+            <h2>Opportunity should not depend on who you already know.</h2>
+            <p>
+              Uplinka is being shaped around how Nigerian businesses, promoters and job seekers already
+              work, and around making those connections easier to find and easier to trust.
+            </p>
+
+            <ul className="info-check-list">
+              <li><CheckCircle2 size={18} /> Clear terms before you commit</li>
+              <li><CheckCircle2 size={18} /> One profile across every opportunity</li>
+              <li><CheckCircle2 size={18} /> Open to businesses and organisations of every size</li>
+            </ul>
+          </Reveal>
+
+          <Reveal delay={120} className="photo-stack">
+            <MediaImage
+              src="/media/about-story.jpg"
+              alt="People working together"
+              icon={UsersRound}
+              label="Connecting people"
+              className="media-frame--tall"
+            />
+            <div className="photo-stack__badge">
+              <Network size={18} /> Connect. Promote. Work. Grow.
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Roadmap */}
+      <section className="info-section info-section--soft">
+        <div className="container">
+          <div className="info-section__heading">
+            <p className="section-eyebrow">What we are building</p>
+            <h2>Four parts of one platform.</h2>
+            <p>
+              Features are described as available only once they are built and tested.
+            </p>
+          </div>
+
+          <ol className="roadmap">
+            {roadmap.map(({ icon: Icon, stage, title, text }, index) => (
+              <Reveal as="li" className="roadmap__item" key={title} delay={index * 110}>
+                <span className="roadmap__dot"><Icon size={18} /></span>
+                <span className="roadmap__stage">{stage}</span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -446,10 +515,86 @@ function StepList({ steps }) {
   )
 }
 
+function ProcessExplorer() {
+  const [mode, setMode] = useState('individual')
+  const [active, setActive] = useState(0)
+
+  const isIndividual = mode === 'individual'
+  const steps = isIndividual ? individualSteps : businessSteps
+  const progress = ((active + 1) / steps.length) * 100
+
+  function choose(next) {
+    setMode(next)
+    setActive(0)
+  }
+
+  return (
+    <div className="process-explorer">
+      <div className="process-explorer__tabs" role="tablist" aria-label="Choose an account type">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isIndividual}
+          className={isIndividual ? 'is-active' : ''}
+          onClick={() => choose('individual')}
+        >
+          <UsersRound size={18} /> I am an individual
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isIndividual}
+          className={!isIndividual ? 'is-active' : ''}
+          onClick={() => choose('business')}
+        >
+          <Building2 size={18} /> I run a business or organisation
+        </button>
+      </div>
+
+      <div className="process-explorer__body" role="tabpanel">
+        <div className="process-explorer__steps" key={mode}>
+          <div className="process-explorer__progress" aria-hidden="true">
+            <span style={{ width: `${progress}%` }} />
+          </div>
+
+          <ol>
+            {steps.map((step, index) => (
+              <li
+                key={step}
+                style={{ '--i': index }}
+                className={index === active ? 'is-active' : index < active ? 'is-done' : ''}
+              >
+                <button type="button" onClick={() => setActive(index)} aria-current={index === active ? 'step' : undefined}>
+                  <span>{index < active ? <CheckCircle2 size={16} /> : String(index + 1).padStart(2, '0')}</span>
+                  <p>{step}</p>
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          <Button to={isIndividual ? '/signup/individual' : '/signup/business'}>
+            {isIndividual ? 'Create an individual account' : 'Create a business account'} <ArrowRight size={17} />
+          </Button>
+        </div>
+
+        <MediaImage
+          key={`${mode}-img`}
+          src={isIndividual ? '/media/how-individual.jpg' : '/media/how-business.jpg'}
+          alt={isIndividual ? 'Individual finding opportunities' : 'Business owner at work'}
+          icon={isIndividual ? UsersRound : Store}
+          label={isIndividual ? 'For individuals' : 'For businesses'}
+          className="media-frame--tall process-explorer__image"
+        />
+      </div>
+    </div>
+  )
+}
+
 export function HowItWorksPage() {
   return (
     <PublicLayout>
       <PageIntro
+        image="/media/how-hero.jpg"
         eyebrow="How Uplinka works"
         title="A clearer path to"
         highlight="opportunity."
@@ -467,45 +612,7 @@ export function HowItWorksPage() {
             </p>
           </div>
 
-          <div className="info-process-grid">
-            <article className="info-process-card">
-              <div className="info-process-card__heading">
-                <span className="info-card__icon">
-                  <UsersRound size={24} />
-                </span>
-
-                <div>
-                  <p className="section-eyebrow">Individual account</p>
-                  <h3>For individuals</h3>
-                </div>
-              </div>
-
-              <StepList steps={individualSteps} />
-
-              <Button to="/signup/individual">
-                Create an individual account <ArrowRight size={17} />
-              </Button>
-            </article>
-
-            <article className="info-process-card">
-              <div className="info-process-card__heading">
-                <span className="info-card__icon">
-                  <Building2 size={24} />
-                </span>
-
-                <div>
-                  <p className="section-eyebrow">Business account</p>
-                  <h3>For businesses</h3>
-                </div>
-              </div>
-
-              <StepList steps={businessSteps} />
-
-              <Button to="/signup/business">
-                Create a business account <ArrowRight size={17} />
-              </Button>
-            </article>
-          </div>
+          <ProcessExplorer />
 
           <div className="info-notice">
             <ShieldCheck size={22} />
