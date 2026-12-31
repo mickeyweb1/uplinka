@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import PublicLayout from '../../layouts/PublicLayout.jsx'
 import Button from '../../components/common/Button.jsx'
-import Reveal from '../../components/common/Reveal.jsx'
+import Reveal, { MediaBackdrop, MediaImage } from '../../components/common/Reveal.jsx'
 
 const categories = [
   'Social media promotion',
@@ -95,13 +95,48 @@ const faqs = [
   },
 ]
 
+const moments = [
+  {
+    icon: Megaphone,
+    title: 'Promote',
+    text: 'Share products you believe in, with the terms in front of you from the start.',
+    src: '/media/promote.jpg',
+  },
+  {
+    icon: BriefcaseBusiness,
+    title: 'Work',
+    text: 'Pick up paid tasks and jobs that match your skills, using one profile.',
+    src: '/media/work.jpg',
+  },
+  {
+    icon: Store,
+    title: 'Grow',
+    text: 'Reach promoters, customers and talent who can help your business move.',
+    src: '/media/grow.jpg',
+  },
+]
+
+// Subtle 3D tilt on the hero panel (mouse only)
+function handleTilt(event) {
+  if (event.pointerType !== 'mouse') return
+  const rect = event.currentTarget.getBoundingClientRect()
+  const x = (event.clientX - rect.left) / rect.width - 0.5
+  const y = (event.clientY - rect.top) / rect.height - 0.5
+  event.currentTarget.style.setProperty('--tilt-x', `${(-y * 7).toFixed(2)}deg`)
+  event.currentTarget.style.setProperty('--tilt-y', `${(x * 9).toFixed(2)}deg`)
+}
+
+function resetTilt(event) {
+  event.currentTarget.style.removeProperty('--tilt-x')
+  event.currentTarget.style.removeProperty('--tilt-y')
+}
+
 function HomePage() {
   return (
     <PublicLayout>
       {/* HERO */}
-      <section className="hero-section">
-        <span className="hero-blob hero-blob--one" aria-hidden="true" />
-        <span className="hero-blob hero-blob--two" aria-hidden="true" />
+      <section className="hero-section hero-section--media">
+        <MediaBackdrop video="/media/hero.mp4" poster="/media/hero-poster.jpg" />
 
         <div className="container hero-grid">
           <div className="hero-copy">
@@ -126,7 +161,7 @@ function HomePage() {
             </ul>
           </div>
 
-          <div className="hero-visual">
+          <div className="hero-visual" onPointerMove={handleTilt} onPointerLeave={resetTilt}>
             <div className="hero-chip hero-chip--top">
               <Sparkles size={16} /> Terms shown upfront
             </div>
@@ -214,6 +249,48 @@ function HomePage() {
                 <p>{text}</p>
               </Reveal>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PEOPLE MOSAIC */}
+      <section className="moments-section">
+        <div className="container">
+          <div className="section-heading">
+            <p className="section-eyebrow">Built around everyday hustle</p>
+            <h2>Promote. Work. Grow.</h2>
+            <p className="section-lead">
+              Whether you sell, hire or are looking for your next step, Uplinka keeps everything in one place.
+            </p>
+          </div>
+
+          <div className="moments-grid">
+            {moments.map(({ icon: Icon, title, text, src }, index) => (
+              <Reveal as="article" className="moment" key={title} delay={index * 100}>
+                <MediaImage src={src} alt="" icon={Icon} label={title} />
+                <div className="moment__caption">
+                  <span className="moment__icon"><Icon size={18} /></span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* VIDEO BAND */}
+      <section className="video-band">
+        <MediaBackdrop video="/media/band.mp4" poster="/media/band-poster.jpg" lazy tone="deep" />
+        <div className="container video-band__inner">
+          <p className="section-eyebrow">One profile</p>
+          <h2>Four ways forward, one place to start.</h2>
+          <p>
+            Create an account, add your skills or your business, and explore promotion, referrals, tasks and jobs without starting over each time.
+          </p>
+          <div className="video-band__actions">
+            <Button to="/signup">Get started <ArrowRight size={18} /></Button>
+            <Button to="/marketplace" variant="secondary">Browse the marketplace</Button>
           </div>
         </div>
       </section>
