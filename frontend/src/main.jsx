@@ -13,6 +13,7 @@ import "./styles/business-tasks.css";
 import "./styles/auth-feedback.css";
 import "./styles/marketplace.css";
 import App from './App.jsx'
+import "./styles/media.css";
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
