@@ -204,3 +204,96 @@
 @media (prefers-reduced-motion: reduce) {
   .media-backdrop__img, .photo-stack__badge { animation: none; }
 }
+
+
+/* =================================
+   PLAYFUL LAYER: CAT, PAWS, SPARKLES, CARD GLOW
+================================= */
+
+.cat { position: fixed; left: 0; top: 0; z-index: 1300; width: 72px; height: 54px; pointer-events: none; will-change: transform; }
+.cat__flip { transform: scaleX(var(--face, 1)); }
+.cat__svg { display: block; overflow: visible; filter: drop-shadow(0 6px 6px rgba(16, 84, 60, .22)); }
+.cat.is-jump .cat__svg { animation: cat-jump .5s cubic-bezier(.3, 1.6, .5, 1); }
+
+.cat__legs, .cat__body, .cat__head, .cat__tail { transform-box: view-box; }
+.cat__leg { transform-box: fill-box; transform-origin: 50% 0; }
+.cat__tail { transform-origin: 16px 34px; animation: cat-wag 1.8s ease-in-out infinite alternate; }
+.cat__head { transform-origin: 59px 40px; transition: transform .4s ease; }
+.cat__eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: cat-blink 5s infinite; }
+.cat__eyes-closed { display: none; }
+
+.cat[data-state="walk"] .cat__leg--b1,
+.cat[data-state="walk"] .cat__leg--f2 { animation: cat-step .3s ease-in-out infinite alternate; }
+.cat[data-state="walk"] .cat__leg--b2,
+.cat[data-state="walk"] .cat__leg--f1 { animation: cat-step .3s ease-in-out infinite alternate-reverse; }
+.cat[data-state="walk"] .cat__body,
+.cat[data-state="walk"] .cat__head { animation: cat-bob .3s ease-in-out infinite alternate; }
+.cat[data-state="walk"] .cat__tail { animation: cat-wag .35s ease-in-out infinite alternate; }
+
+.cat[data-state="sleep"] .cat__svg { transform: translateY(4px); }
+.cat[data-state="sleep"] .cat__legs { transform-origin: 40px 55px; transform: scaleY(.3); }
+.cat[data-state="sleep"] .cat__head { transform: translate(2px, 5px) rotate(10deg); }
+.cat[data-state="sleep"] .cat__eyes { display: none; }
+.cat[data-state="sleep"] .cat__eyes-closed { display: block; }
+.cat[data-state="sleep"] .cat__tail { animation: none; transform: rotate(24deg); }
+
+.cat__zzz { position: absolute; left: 50%; top: -6px; margin-left: calc(var(--face, 1) * 16px); opacity: 0; transition: opacity .3s ease; }
+.cat[data-state="sleep"] .cat__zzz { opacity: 1; }
+.cat__zzz i { position: absolute; color: var(--green-dark); font-size: 13px; font-style: normal; font-weight: 800; opacity: 0; animation: cat-z 2.6s ease-in infinite; }
+.cat__zzz i:nth-child(2) { animation-delay: .8s; }
+.cat__zzz i:nth-child(3) { animation-delay: 1.6s; }
+
+.cat__bubble {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; padding: 6px 11px; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; color: var(--green-dark); font-size: 12px; font-weight: 800; white-space: nowrap;
+  box-shadow: var(--shadow-card); opacity: 0; transform: translate(-50%, 6px) scale(.9); transition: opacity .2s ease, transform .25s var(--ease-out);
+}
+.cat__bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; border: solid var(--border); border-width: 0 1px 1px 0;
+  background: #fff; transform: translateX(-50%) rotate(45deg);
+}
+.cat__bubble.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+.paw {
+  position: fixed; z-index: 1290; width: 11px; height: 11px; pointer-events: none; opacity: .6; transform: rotate(var(--rot, 0deg));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23D69A55'%3E%3Cellipse cx='12' cy='16' rx='5.5' ry='4.5'/%3E%3Ccircle cx='5.5' cy='10' r='2.3'/%3E%3Ccircle cx='10' cy='6' r='2.3'/%3E%3Ccircle cx='14.5' cy='6' r='2.3'/%3E%3Ccircle cx='19' cy='10' r='2.3'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  animation: paw-fade 2s ease-out forwards;
+}
+
+.spark { position: fixed; z-index: 1295; width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 2px; pointer-events: none; animation: spark .75s ease-out forwards; }
+
+.cat-toggle {
+  position: fixed; right: 16px; bottom: 16px; z-index: 1310; display: grid; width: 44px; height: 44px; place-items: center;
+  border: 1px solid var(--border); border-radius: 50%; background: #fff; color: var(--gold);
+  box-shadow: var(--shadow-card); cursor: pointer; transition: transform .2s var(--ease-out), color .2s ease;
+}
+.cat-toggle:hover { transform: scale(1.1) rotate(-8deg); color: var(--green); }
+.cat-toggle:focus-visible { outline: 3px solid rgba(23, 107, 77, .3); outline-offset: 3px; }
+.cat-toggle.is-off { color: var(--muted); opacity: .8; }
+
+/* Soft glow that follows the pointer inside cards */
+.type-card, .info-card, .journey-card, .audience-card, .info-process-card { position: relative; overflow: hidden; }
+.type-card::before, .info-card::before, .journey-card::before, .audience-card::before, .info-process-card::before, .moment::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(214, 154, 85, .20), transparent 65%);
+}
+.type-card:hover::before, .info-card:hover::before, .journey-card:hover::before,
+.audience-card:hover::before, .info-process-card:hover::before, .moment:hover::before { opacity: 1; }
+.moment::before { z-index: 2; }
+
+@keyframes cat-step { from { transform: rotate(-34deg); } to { transform: rotate(34deg); } }
+@keyframes cat-bob { from { transform: translateY(0); } to { transform: translateY(-1.8px); } }
+@keyframes cat-wag { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
+@keyframes cat-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes cat-jump { 0% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(-6deg); } 100% { transform: translateY(0); } }
+@keyframes cat-z { 0% { opacity: 0; transform: translate(0, 0) scale(.7); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--face, 1) * 10px), -24px) scale(1.2); } }
+@keyframes paw-fade { 0% { opacity: .6; } 100% { opacity: 0; } }
+@keyframes spark { from { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(220deg) scale(.2); } }
+
+@media (max-width: 640px) {
+  .cat-toggle { right: 12px; bottom: 12px; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paw, .spark { display: none; }
+  .cat__tail, .cat__eyes { animation: none; }
+}
