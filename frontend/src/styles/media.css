@@ -249,7 +249,7 @@
 .cat__lean { transform-origin: 50% 85%; transition: transform .25s ease; }
 .cat[data-state="walk"] .cat__lean { transform: rotate(calc(var(--face, 1) * 7deg)); }
 .cat__pop { transform-origin: 50% 60%; }
-.cat__flip { transform: scaleX(var(--face, 1)); }
+.cat__flip { transform: scaleX(var(--face, 1)); transform-origin: 50% 100%; transition: transform .35s var(--ease-out); }
 .cat__svg { display: block; overflow: visible; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .28)); }
 
 .cat__lean.is-hop { animation: cat-hop .5s cubic-bezier(.3, 1.6, .5, 1); }
@@ -284,6 +284,29 @@
 .cat[data-state="sleep"] .cat__eyes-closed { display: block; }
 .cat[data-state="sleep"] .cat__tail { animation: none; transform: rotate(24deg); }
 .cat[data-state="sleep"] .cat__strings { animation: none; }
+
+/* Standing pose: upright on the back legs whenever the cat is not running or sleeping */
+.cat__torso { transform-box: view-box; transform-origin: 20px 46px; transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.cat__leg { transition: transform .4s ease; }
+.cat[data-state="sit"] .cat__flip { transform: scaleX(var(--face, 1)) scale(.84); }
+.cat[data-state="sit"] .cat__torso { transform: translate(9px, 3px) rotate(-68deg); }
+.cat[data-state="sit"] .cat__head { transform: rotate(68deg); }
+.cat[data-state="sit"] .cat__emblem { transform-box: fill-box; transform-origin: center; transform: rotate(68deg); }
+.cat[data-state="sit"] .cat__tail { animation: cat-wag-stand 1.6s ease-in-out infinite alternate; }
+.cat[data-state="sit"] .cat__strings { animation: cat-strings-stand 1.4s ease-in-out infinite alternate; }
+.cat[data-state="sit"] .cat__bubble { bottom: calc(100% + 20px); }
+
+/* Arms: only drawn while standing (front legs take over when on all fours) */
+.cat__arm { display: none; transform-box: view-box; transform-origin: 0 0; }
+.cat__arm--near { transform: translate(57px, 37px) rotate(68deg); }
+.cat__arm--far { transform: translate(53px, 38px) rotate(68deg); }
+.cat[data-state="sit"] .cat__arm { display: block; }
+.cat[data-state="sit"] .cat__legs--front { opacity: 0; }
+
+/* Talking while standing: arms wave, head bobs */
+.cat[data-state="sit"][data-talk] .cat__head { animation: cat-headtalk-stand .34s ease-in-out infinite alternate; }
+.cat[data-state="sit"][data-talk] .cat__arm--near { animation: cat-arm-near .42s ease-in-out infinite alternate; }
+.cat[data-state="sit"][data-talk] .cat__arm--far { animation: cat-arm-far .55s ease-in-out infinite alternate-reverse; }
 
 /* Talking */
 .cat[data-talk] .cat__mouth { display: none; }
@@ -367,6 +390,11 @@
 @keyframes cat-strings { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
 @keyframes cat-ear { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(-14deg); } 96% { transform: rotate(4deg); } }
 @keyframes cat-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes cat-wag-stand { from { transform: rotate(44deg); } to { transform: rotate(76deg); } }
+@keyframes cat-strings-stand { from { transform: rotate(60deg); } to { transform: rotate(78deg); } }
+@keyframes cat-headtalk-stand { from { transform: rotate(68deg) translateY(0); } to { transform: rotate(63deg) translateY(-1.5px); } }
+@keyframes cat-arm-near { from { transform: translate(57px, 37px) rotate(68deg); } to { transform: translate(57px, 37px) rotate(6deg); } }
+@keyframes cat-arm-far { from { transform: translate(53px, 38px) rotate(68deg); } to { transform: translate(53px, 38px) rotate(24deg); } }
 @keyframes cat-talk { from { transform: scaleY(.35); } to { transform: scaleY(1.15); } }
 @keyframes cat-headtalk { from { transform: translateY(0) rotate(0); } to { transform: translateY(-1.5px) rotate(-4deg); } }
 @keyframes cat-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-20px) rotate(-8deg); } 100% { transform: translateY(0); } }
