@@ -561,7 +561,7 @@ export function CatCompanion() {
 
     function clamp() {
       x = Math.max(0, Math.min(window.innerWidth - CAT_W, x))
-      y = Math.max(0, Math.min(window.innerHeight - CAT_H, y))
+      y = Math.max(40, Math.min(window.innerHeight - CAT_H, y)) // headroom: the cat stands tall
     }
 
     function apply() {
@@ -856,11 +856,6 @@ export function CatCompanion() {
           <div className="cat__pop">
             <div className="cat__flip">
               <svg className="cat__svg" viewBox="0 0 80 60" width={CAT_W} height={CAT_H} aria-hidden="true">
-                <g className="cat__tail">
-                  <path className="c-rim-stroke" d="M16 34 C3 34 1 16 12 11" strokeWidth="8.4" fill="none" strokeLinecap="round" />
-                  <path className="c-fur-stroke" d="M16 34 C3 34 1 16 12 11" strokeWidth="6" fill="none" strokeLinecap="round" />
-                  <circle className="c-light" cx="12" cy="11" r="3.3" />
-                </g>
 
                 <g className="cat__legs">
                   <g className="cat__leg cat__leg--b1">
@@ -868,16 +863,26 @@ export function CatCompanion() {
                     <rect className="c-shoe" x="18.5" y="51" width="10" height="5" rx="2.5" />
                     <rect className="c-gold" x="19.5" y="54" width="8" height="1.2" rx=".6" />
                   </g>
+                  <g className="cat__leg cat__leg--b2">
+                    <rect className="c-fur" x="28" y="40" width="7" height="13" rx="3.5" />
+                    <rect className="c-shoe" x="26.5" y="51" width="10" height="5" rx="2.5" />
+                    <rect className="c-gold" x="27.5" y="54" width="8" height="1.2" rx=".6" />
+                  </g>
+                </g>
+
+                <g className="cat__torso">
+                <g className="cat__tail">
+                  <path className="c-rim-stroke" d="M16 34 C3 34 1 16 12 11" strokeWidth="8.4" fill="none" strokeLinecap="round" />
+                  <path className="c-fur-stroke" d="M16 34 C3 34 1 16 12 11" strokeWidth="6" fill="none" strokeLinecap="round" />
+                  <circle className="c-light" cx="12" cy="11" r="3.3" />
+                </g>
+
+                  <g className="cat__legs">
                   <g className="cat__leg cat__leg--f1">
                     <rect className="c-fur-dark" x="47" y="40" width="7" height="13" rx="3.5" />
                     <rect className="c-hood-dark" x="46.4" y="45.5" width="8.2" height="4.2" rx="1.6" />
                     <rect className="c-shoe" x="45.5" y="51" width="10" height="5" rx="2.5" />
                     <rect className="c-gold" x="46.5" y="54" width="8" height="1.2" rx=".6" />
-                  </g>
-                  <g className="cat__leg cat__leg--b2">
-                    <rect className="c-fur" x="28" y="40" width="7" height="13" rx="3.5" />
-                    <rect className="c-shoe" x="26.5" y="51" width="10" height="5" rx="2.5" />
-                    <rect className="c-gold" x="27.5" y="54" width="8" height="1.2" rx=".6" />
                   </g>
                   <g className="cat__leg cat__leg--f2">
                     <rect className="c-fur" x="55" y="40" width="7" height="13" rx="3.5" />
@@ -885,14 +890,14 @@ export function CatCompanion() {
                     <rect className="c-shoe" x="53.5" y="51" width="10" height="5" rx="2.5" />
                     <rect className="c-gold" x="54.5" y="54" width="8" height="1.2" rx=".6" />
                   </g>
-                </g>
+                  </g>
 
-                <g className="cat__body">
+                  <g className="cat__body">
                   <ellipse className="c-fur c-rim" cx="38" cy="36" rx="24" ry="13" />
                   <ellipse className="c-hood c-rim" cx="39" cy="37" rx="21" ry="12.5" />
                   <path className="c-hood-dark-stroke" d="M19.5 41 q19.5 11 39 0" fill="none" strokeWidth="3" strokeLinecap="round" />
                   <path className="c-hood-dark-stroke" d="M30 40 q9 4.2 18 0" fill="none" strokeWidth="1.2" strokeLinecap="round" />
-                  <text className="c-gold" x="34" y="36.5" fontSize="9.5" fontWeight="800" textAnchor="middle">U</text>
+                  <text className="c-gold cat__emblem" x="34" y="36.5" fontSize="9.5" fontWeight="800" textAnchor="middle">U</text>
                 </g>
 
                 <ellipse className="c-hood c-rim" cx="52" cy="31" rx="7.5" ry="11" />
@@ -902,7 +907,16 @@ export function CatCompanion() {
                   <circle className="c-gold" cx="50" cy="46.2" r="1.4" />
                 </g>
 
-                <g className="cat__head">
+                <g className="cat__arm cat__arm--far">
+                    <rect className="c-hood-dark c-rim" x="-3.8" y="-2" width="7.6" height="9" rx="3.4" />
+                    <rect className="c-fur-dark" x="-2.9" y="5.5" width="5.8" height="7.5" rx="2.9" />
+                  </g>
+                  <g className="cat__arm cat__arm--near">
+                    <rect className="c-hood c-rim" x="-3.8" y="-2" width="7.6" height="9" rx="3.4" />
+                    <rect className="c-fur" x="-2.9" y="5.5" width="5.8" height="7.5" rx="2.9" />
+                  </g>
+
+                  <g className="cat__head">
                   <polygon className="c-fur c-rim" points="48,20 49,5 59,15" />
                   <g className="cat__ear">
                     <polygon className="c-fur c-rim" points="59,15 69,5 70,20" />
@@ -934,6 +948,7 @@ export function CatCompanion() {
                     <ellipse cx="59.05" cy="35.6" rx="1.4" ry=".9" fill="#E58F8F" />
                   </g>
                   <path className="c-whisker" d="M66 30 l9 -2 M66 32.5 l9 1.5 M52 30 l-9 -2 M52 32.5 l-9 1.5" strokeWidth=".9" strokeLinecap="round" />
+                </g>
                 </g>
               </svg>
             </div>
