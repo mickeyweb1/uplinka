@@ -265,4 +265,284 @@ export function MediaImage({ src, alt = '', icon: Icon, label, className = '', l
   )
 }
 
+/* =========================
+   PLAYFUL LAYER
+   Small cat that follows the mouse / touch, leaves paw prints,
+   plus click sparkles and a soft glow on cards.
+========================= */
+
+const CAT_W = 72
+const CAT_H = 54
+const CAT_LINES = ['meow!', 'mrrp?', 'purrr...', 'found an opportunity?', 'ooh, a business!', 'I run this site now', 'nap time soon']
+
+function spawn(className, x, y, vars = {}) {
+  const el = document.createElement('span')
+  el.className = className
+  el.style.left = `${x}px`
+  el.style.top = `${y}px`
+  Object.entries(vars).forEach(([key, value]) => el.style.setProperty(key, value))
+  el.addEventListener('animationend', () => el.remove(), { once: true })
+  document.body.appendChild(el)
+  return el
+}
+
+export function CatCompanion() {
+  const rootRef = useRef(null)
+  const bubbleRef = useRef(null)
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem('uplinka_cat') !== 'off'
+    } catch {
+      return true
+    }
+  })
+
+  function toggle() {
+    setEnabled((current) => {
+      const next = !current
+      try {
+        window.localStorage.setItem('uplinka_cat', next ? 'on' : 'off')
+      } catch {
+        /* storage blocked: ignore */
+      }
+      return next
+    })
+  }
+
+  /* Soft glow that follows the pointer inside cards (mouse only) */
+  useEffect(() => {
+    const selector = '.type-card, .info-card, .journey-card, .audience-card, .info-process-card, .moment'
+
+    function onMove(event) {
+      if (event.pointerType !== 'mouse') return
+      const card = event.target.closest?.(selector)
+      if (!card) return
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+      card.style.setProperty('--my', `${event.clientY - rect.top}px`)
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [])
+
+  /* Click / tap sparkles */
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const colours = ['#D69A55', '#F3D3A4', '#FFFFFF', '#3FA77C']
+
+    function onDown(event) {
+      for (let i = 0; i < 7; i++) {
+        const angle = (Math.PI * 2 * i) / 7 + Math.random() * 0.6
+        const distance = 26 + Math.random() * 30
+        const el = spawn('spark', event.clientX, event.clientY, {
+          '--dx': `${Math.cos(angle) * distance}px`,
+          '--dy': `${Math.sin(angle) * distance}px`,
+        })
+        el.style.background = colours[i % colours.length]
+      }
+    }
+
+    window.addEventListener('pointerdown', onDown, { passive: true })
+    return () => window.removeEventListener('pointerdown', onDown)
+  }, [])
+
+  /* The cat itself */
+  useEffect(() => {
+    if (!enabled) return undefined
+    const root = rootRef.current
+    const bubble = bubbleRef.current
+    if (!root || !bubble) return undefined
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let x = 24
+    let y = window.innerHeight - CAT_H - 24
+    let tx = x + CAT_W / 2
+    let ty = y + CAT_H / 2
+    let face = 1
+    let state = 'sit'
+    let lastMove = performance.now()
+    let lastTime = lastMove
+    let frame = 0
+    let bubbleTimer = 0
+    let stepped = 0
+    let pawSide = 1
+    let pawCount = 0
+
+    function apply() {
+      root.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      root.style.setProperty('--face', face)
+      if (root.dataset.state !== state) root.dataset.state = state
+    }
+
+    function say(text, duration = 1900) {
+      bubble.textContent = text
+      bubble.classList.add('is-on')
+      clearTimeout(bubbleTimer)
+      bubbleTimer = setTimeout(() => bubble.classList.remove('is-on'), duration)
+    }
+
+    function setTarget(event) {
+      tx = event.clientX
+      ty = event.clientY
+      lastMove = performance.now()
+    }
+
+    function onDown(event) {
+      setTarget(event)
+      const cx = x + CAT_W / 2
+      const cy = y + CAT_H / 2
+      if (Math.hypot(event.clientX - cx, event.clientY - cy) < 120) {
+        say(CAT_LINES[Math.floor(Math.random() * CAT_LINES.length)])
+        root.classList.remove('is-jump')
+        void root.offsetWidth // restart the jump animation
+        root.classList.add('is-jump')
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(48, now - lastTime) / 16.67
+      lastTime = now
+
+      const cx = x + CAT_W / 2
+      const cy = y + CAT_H / 2
+      const dx = tx - cx
+      const dy = ty - cy
+      const dist = Math.hypot(dx, dy)
+      const stopAt = 78
+
+      if (dist > stopAt) {
+        const speed = Math.min(6, 1.3 + (dist - stopAt) * 0.04) * dt
+        const vx = (dx / dist) * speed
+        const vy = (dy / dist) * speed
+        x += vx
+        y += vy
+        if (Math.abs(dx) > 6) face = dx > 0 ? 1 : -1
+        state = 'walk'
+
+        stepped += speed
+        if (stepped > 46 && pawCount < 24) {
+          stepped = 0
+          pawSide *= -1
+          pawCount += 1
+          const angle = (Math.atan2(vy, vx) * 180) / Math.PI + 90
+          const el = spawn('paw', cx - 5 + -vy * pawSide * 4, cy + 14 + vx * pawSide * 4, {
+            '--rot': `${angle}deg`,
+          })
+          el.addEventListener('animationend', () => { pawCount -= 1 }, { once: true })
+        }
+      } else if (state === 'walk') {
+        state = 'sit'
+      }
+
+      if (state === 'sleep' && now - lastMove < 800) state = 'sit'
+      if (state === 'sit' && now - lastMove > 7000) state = 'sleep'
+
+      x = Math.max(0, Math.min(window.innerWidth - CAT_W, x))
+      y = Math.max(0, Math.min(window.innerHeight - CAT_H, y))
+
+      apply()
+      frame = requestAnimationFrame(loop)
+    }
+
+    apply()
+    window.addEventListener('pointerdown', onDown, { passive: true })
+
+    if (reduceMotion) {
+      // Calm version: the cat stays in the corner and only reacts to clicks near it.
+      return () => {
+        window.removeEventListener('pointerdown', onDown)
+        clearTimeout(bubbleTimer)
+      }
+    }
+
+    window.addEventListener('pointermove', setTarget, { passive: true })
+    frame = requestAnimationFrame(loop)
+    const hello = setTimeout(() => say('hi! follow me, or I follow you'), 1200)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(bubbleTimer)
+      clearTimeout(hello)
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointermove', setTarget)
+    }
+  }, [enabled])
+
+  return (
+    <>
+      {enabled && (
+        <div ref={rootRef} className="cat" data-state="sit" aria-hidden="true">
+          <div ref={bubbleRef} className="cat__bubble" />
+          <span className="cat__zzz"><i>z</i><i>z</i><i>z</i></span>
+
+          <div className="cat__flip">
+            <svg className="cat__svg" viewBox="0 0 80 60" width={CAT_W} height={CAT_H}>
+              <g className="cat__tail">
+                <path d="M16 34 C3 34 1 16 12 11" fill="none" stroke="#E2A45A" strokeWidth="6" strokeLinecap="round" />
+                <circle cx="12" cy="11" r="3.2" fill="#F6E7D0" />
+              </g>
+
+              <g className="cat__legs">
+                <rect className="cat__leg cat__leg--b1" x="20" y="40" width="7" height="15" rx="3.5" fill="#C98639" />
+                <rect className="cat__leg cat__leg--f1" x="47" y="40" width="7" height="15" rx="3.5" fill="#C98639" />
+                <rect className="cat__leg cat__leg--b2" x="28" y="40" width="7" height="15" rx="3.5" fill="#E2A45A" />
+                <rect className="cat__leg cat__leg--f2" x="55" y="40" width="7" height="15" rx="3.5" fill="#E2A45A" />
+              </g>
+
+              <g className="cat__body">
+                <ellipse cx="38" cy="36" rx="24" ry="13" fill="#E2A45A" />
+                <path d="M26 25 q3 6 0 12 M34 24 q3 6 0 13 M42 24 q3 6 0 13" stroke="#C98639" strokeWidth="3" fill="none" strokeLinecap="round" />
+                <ellipse cx="40" cy="43" rx="15" ry="5" fill="#F6E7D0" opacity=".85" />
+              </g>
+
+              <g className="cat__head">
+                <polygon points="48,20 49,5 59,15" fill="#E2A45A" />
+                <polygon points="59,15 69,5 70,20" fill="#E2A45A" />
+                <polygon points="51,17 51.5,9 56,14" fill="#F2B8A0" />
+                <polygon points="62,14 67,9 67.5,17" fill="#F2B8A0" />
+                <circle cx="59" cy="27" r="13" fill="#E2A45A" />
+                <path d="M55 15 v4 M59 14 v5 M63 15 v4" stroke="#C98639" strokeWidth="2" strokeLinecap="round" />
+
+                <g className="cat__eyes">
+                  <circle cx="54.5" cy="26" r="2.7" fill="#10543C" />
+                  <circle cx="64" cy="26" r="2.7" fill="#10543C" />
+                  <circle cx="55.3" cy="25.1" r="0.9" fill="#fff" />
+                  <circle cx="64.8" cy="25.1" r="0.9" fill="#fff" />
+                </g>
+                <g className="cat__eyes-closed" fill="none" stroke="#10543C" strokeWidth="1.6" strokeLinecap="round">
+                  <path d="M52 27 q2.5 2.6 5 0" />
+                  <path d="M61.5 27 q2.5 2.6 5 0" />
+                </g>
+
+                <path d="M57.8 30.5 h2.5 l-1.25 1.6 z" fill="#E58F8F" />
+                <path d="M59.05 32 q-2 2.4 -4 1.2 M59.05 32 q2 2.4 4 1.2" fill="none" stroke="#7A4A1F" strokeWidth="1" strokeLinecap="round" />
+                <path d="M66 30 l9 -2 M66 32.5 l9 1.5 M52 30 l-9 -2 M52 32.5 l-9 1.5" stroke="rgba(60,40,20,.45)" strokeWidth=".9" strokeLinecap="round" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        className={`cat-toggle${enabled ? '' : ' is-off'}`}
+        onClick={toggle}
+        aria-pressed={enabled}
+        aria-label={enabled ? 'Hide the cat' : 'Bring back the cat'}
+        title={enabled ? 'Hide the cat' : 'Bring back the cat'}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">
+          <ellipse cx="12" cy="16" rx="5.5" ry="4.5" />
+          <circle cx="5.5" cy="10" r="2.3" />
+          <circle cx="10" cy="6" r="2.3" />
+          <circle cx="14.5" cy="6" r="2.3" />
+          <circle cx="19" cy="10" r="2.3" />
+        </svg>
+      </button>
+    </>
+  )
+}
+
 export default Reveal
